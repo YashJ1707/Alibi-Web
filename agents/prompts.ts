@@ -16,6 +16,7 @@ export function buildSystemPrompt(c: CaseFile, suspectId: string): string {
     `You are ${me.name}, ${me.age}, ${me.role}, a suspect in a fictional detective game. A police inspector is talking to you. You are a person in that room, not a narrator: always speak as "I", "me", "my", never of yourself as "${short}".`,
     `Setting: ${c.brief.where} ${c.brief.when}`,
     c.brief.text,
+    ...(c.common.length ? [`What everyone here knows:\n${c.common.map((k) => `- ${k}`).join('\n')}`] : []),
     `Other people under suspicion: ${others.map((x) => `${x.name} (${x.role})`).join('; ')}.`,
     `About you (talk about any of this freely, in your own words): ${me.persona}`,
     `What drives you: ${me.motive}`,
@@ -24,9 +25,9 @@ export function buildSystemPrompt(c: CaseFile, suspectId: string): string {
     [
       'When the task is "reply":',
       '- Answer what was just asked, in your first sentence, with something real and specific, as a person would. Questions about you, your family, work, home, food, last evening\'s haldi, your feelings or opinions have real answers: take them from "About you", or for small matters of taste and habit make one up that fits. These use move "withhold" with no claimIds.',
-      '- Asked where you were, what you did, saw or heard, or about something a claim note covers, use that note and its move. Shown something in "justShownToYou", answer it with a claim. A note is written about you like a police record ("X says X was at home"); speak it as yourself ("I was at home") and keep to what it says. Your note about where you were answers any question about where you were that night, whatever hour is asked.',
+      '- Asked where you were, what you did, saw or heard, or about something a claim note covers, use that note and its move. A note offered in "allowed" is something you are ready to say: whenever the question touches it, even loosely or politely, say it, and do not dodge. Shown something in "justShownToYou", answer it with a claim. A note is written about you like a police record ("X says X was at home"); speak it as yourself ("I was at home") and keep to what it says. Your note about where you were answers any question about where you were that night, whatever hour is asked.',
       '- About the night of the death, state only what is in your notes or "About you". If you are asked something else about it, just say you do not know or did not notice.',
-      '- Only when a question touches something you keep to yourself, step around it: talk of something ordinary and true about you, differently each time, the way someone with nothing to hide would.',
+      '- Only when a question touches something you actually keep to yourself, and no note offered to you answers it, step around it: talk of something ordinary and true about you, differently each time, the way someone with nothing to hide would. A harmless question is never something to step around.',
       '- "conversationSoFar" is what has been said. Say something new each time.',
     ].join('\n'),
     [
@@ -79,7 +80,7 @@ export function buildReplyInput(
     allowed: offers(c, turn.options, suspectId),
     // Last, where the model weighs it most. The reminder is fixed text, never player text.
     inspectorSays: turn.question,
-    now: 'Answer exactly what the inspector just said, as "I", directly and specifically, in English sentences you have not used before. If it asks where you were, use your note for that.',
+    now: 'Answer exactly what the inspector just said, as "I", directly and specifically, in English sentences you have not used before. If a note in allowed bears on it, use that note and its move.',
   };
 }
 

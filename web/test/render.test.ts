@@ -231,7 +231,7 @@ test('a person answers a click and the keyboard, unless the house is busy', asyn
 
 test('the test-mode banner is on every screen, and on none in the real game', async () => {
   const playing = session().s.view;
-  const solved = { ...playing, status: 'solved' as const, ending: { timeline: [] } };
+  const solved = { ...playing, status: 'solved' as const, ending: { timeline: [], explain: [] } };
   const screens: Partial<UiState>[] = [
     {}, { error: 'No server.' }, { view: playing }, { view: playing, opened: true },
     { view: playing, opened: true, visiting: 'kusum' }, { view: playing, opened: true, accusing: true },

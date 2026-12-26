@@ -2,6 +2,7 @@
 // Times real lines and, given a folder, writes the audio there to listen to.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { loadCase } from '../engine/loader.ts';
 import { VoiceService } from './service.ts';
 import type { LineRef } from './service.ts';
 import { spoken } from './pronounce.ts';
@@ -15,6 +16,7 @@ const LINES: [string, LineRef['mood'], string][] = [
 ];
 
 const out = process.argv[2];
+const { suspects } = loadCase('haldi-night');
 const voice = VoiceService.installed();
 const began = performance.now();
 const seconds = (since: number) => ((performance.now() - since) / 1000).toFixed(2);
@@ -31,7 +33,8 @@ if (out) mkdirSync(out, { recursive: true });
 
 let failed = false;
 for (const [n, [suspectId, mood, line]] of LINES.entries()) {
-  const ref: LineRef = { gameId: 'check', suspectId, exchange: n, line, mood };
+  const cast = suspects.find((s) => s.id === suspectId)!.voice;
+  const ref: LineRef = { gameId: 'check', suspectId, exchange: n, line, mood, voice: cast };
   const asked = performance.now();
   voice.say(ref);
   const { parts } = voice.info(ref);

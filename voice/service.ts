@@ -2,6 +2,7 @@
 // server hands it: lines suspects really said.
 import { existsSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
+import type { Voice } from '../engine/types.ts';
 import type { Mood } from '../engine/view.ts';
 import { VoiceHelper } from './helper.ts';
 import { HELPER, MODEL_DIR, PYTHON, READY_FILE } from './paths.ts';
@@ -9,13 +10,32 @@ import { splitParts } from './parts.ts';
 import type { Part } from './parts.ts';
 import { spoken } from './pronounce.ts';
 
-/** The voices and speeds the player chose by ear. */
-const CAST: Record<string, { voice: string; calm: number; tense: number }> = {
-  meera: { voice: 'en_priya', calm: 0.95, tense: 1.05 },
-  kusum: { voice: 'hi_shivani', calm: 0.85, tense: 0.95 },
-  anand: { voice: 'en_arjun', calm: 1.0, tense: 1.12 },
-  rohit: { voice: 'en_dev', calm: 1.05, tense: 1.15 },
+/** The installed voices (helper.py), with the speeds the player chose by ear. */
+const VOICES: Record<string, { calm: number; tense: number }> = {
+  en_priya: { calm: 0.95, tense: 1.05 },
+  hi_shivani: { calm: 0.85, tense: 0.95 },
+  en_arjun: { calm: 1.0, tense: 1.12 },
+  en_dev: { calm: 1.05, tense: 1.15 },
 };
+const FALLBACK_VOICE = 'en_arjun';
+const PITCH = { min: 0.85, max: 1.15 };
+
+/** What the case asks for, made safe: an installed voice and a pitch near 1. */
+function chosen(voice: Voice | undefined): Voice {
+  const id = voice && Object.hasOwn(VOICES, voice.id) ? voice.id : FALLBACK_VOICE;
+  const pitch = voice && Number.isFinite(voice.pitch) ? Math.min(PITCH.max, Math.max(PITCH.min, voice.pitch)) : 1;
+  return { id, pitch };
+}
+
+/** Plays a WAV faster or slower by its stated sample rate, which raises or lowers the voice. */
+function repitch(wav: Buffer, pitch: number): Buffer {
+  if (pitch === 1 || wav.length < 44 || wav.toString('latin1', 0, 4) !== 'RIFF') return wav;
+  const out = Buffer.from(wav);
+  const rate = Math.round(wav.readUInt32LE(24) * pitch);
+  out.writeUInt32LE(rate, 24);
+  out.writeUInt32LE(rate * wav.readUInt16LE(32), 28);
+  return out;
+}
 
 const LINES_PER_GAME = 4;
 const MAX_GAMES = 8;
@@ -27,6 +47,8 @@ export interface LineRef {
   exchange: number;
   line: string;
   mood: Mood;
+  /** From the case file. Left out, or not installed: the fallback voice. */
+  voice?: Voice;
 }
 
 type Waiter = (wav: Buffer | null) => void;
@@ -34,7 +56,7 @@ type Waiter = (wav: Buffer | null) => void;
 interface Entry {
   /** Larger is newer, and goes first. */
   order: number;
-  suspectId: string;
+  voice: Voice;
   line: string;
   tense: boolean;
   parts: Part[];
@@ -97,7 +119,7 @@ export class VoiceService {
     for (const other of lines.values()) other.wanted = false;
     const parts = splitParts(ref.line);
     const entry: Entry = {
-      order: ++this.order, suspectId: ref.suspectId, line: ref.line,
+      order: ++this.order, voice: chosen(ref.voice), line: ref.line,
       tense: ref.mood === 'nervous' || ref.mood === 'angry',
       parts, audio: [], failed: [], waiters: parts.map(() => new Set()), wanted: true,
     };
@@ -121,20 +143,20 @@ export class VoiceService {
 
   /** A suspect has just said this: begin on it at once. */
   say(ref: LineRef): void {
-    if (!this.helper || !CAST[ref.suspectId]) return;
+    if (!this.helper) return;
     this.entry(ref);
     this.pump();
   }
 
   info(ref: LineRef): { available: boolean; parts: Part[] } {
-    const available = this.ready && CAST[ref.suspectId] !== undefined;
+    const available = this.ready;
     if (available) this.say(ref);
     return { available, parts: splitParts(ref.line) };
   }
 
   /** The audio of one part, once it is made. null if it cannot be. */
   part(ref: LineRef, index: number, signal?: AbortSignal): Promise<Buffer | null> {
-    if (!this.helper || !CAST[ref.suspectId]) return Promise.resolve(null);
+    if (!this.helper) return Promise.resolve(null);
     const entry = this.entry(ref);
     const done = entry.audio[index];
     if (done) return Promise.resolve(done);
@@ -172,9 +194,13 @@ export class VoiceService {
     if (!job) return;
     const { entry, index } = job;
     const { start, end } = entry.parts[index]!;
-    const cast = CAST[entry.suspectId]!;
-    helper.speak({ voice: cast.voice, speed: entry.tense ? cast.tense : cast.calm, text: spoken(entry.line.slice(start, end)) })
-      .then((wav) => {
+    const { id, pitch } = entry.voice;
+    const speeds = VOICES[id]!;
+    // Spoken slower by as much as the pitch then speeds it up, so the pace stays as chosen.
+    const speed = Math.round(((entry.tense ? speeds.tense : speeds.calm) / pitch) * 1000) / 1000;
+    helper.speak({ voice: id, speed, text: spoken(entry.line.slice(start, end)) })
+      .then((raw) => {
+        const wav = repitch(raw, pitch);
         entry.audio[index] = wav;
         for (const waiter of [...entry.waiters[index]!]) waiter(wav);
       }, () => {

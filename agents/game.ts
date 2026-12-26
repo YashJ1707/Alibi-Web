@@ -32,18 +32,23 @@ export class GameSession {
   private logger: Logger;
   private busy = false;
 
-  constructor({ caseFile, client, logger = fileLogger(), gameId = randomUUID() }:
-    { caseFile: CaseFile; client: LlmClient; logger?: Logger; gameId?: string }) {
+  constructor({ caseFile, client, logger = fileLogger(), gameId = randomUUID(), state }:
+    { caseFile: CaseFile; client: LlmClient; logger?: Logger; gameId?: string; state?: GameState }) {
     this.caseFile = caseFile;
     this.gameId = gameId;
     this.client = client;
     this.logger = logger;
-    this.state = engine.newGame(caseFile, gameId);
+    this.state = state ? structuredClone(state) : engine.newGame(caseFile, gameId);
   }
 
   /** True while a suspect is being called; actions are refused meanwhile. */
   get isBusy(): boolean {
     return this.busy;
+  }
+
+  /** The whole game, private parts included: for saving on this computer, never for the player. */
+  snapshot(): GameState {
+    return structuredClone(this.state);
   }
 
   get view(): PlayerView {

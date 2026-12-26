@@ -1,84 +1,102 @@
 {
   "id": "haldi-night",
   "title": "Haldi Night at Deshmukh Wada",
+  "tagline": "A wedding tomorrow, a body this morning.",
   "brief": {
     "where": "Deshmukh Wada, an old two-storey wada in Sadashiv Peth, Pune.",
     "when": "The night of the haldi, the night before Pallavi Deshmukh's wedding.",
     "text": "At 6:10 this morning, Kusum Tai, the family's cook for thirty years, took tea up to the first-floor study and found Bhaskar Deshmukh (64), head of the family, dead on the floor beside his desk. He had been struck on the head. His wife, Meera and Anand's mother, died some years ago. It is still early that same morning, a few hours after the haldi night. The wedding is tomorrow and the family wants this handled quietly. You are the inspector from Vishrambaug police station. You have until the guests start arriving, about 40 questions."
   },
-  "limits": { "questions": 40, "accusations": 2, "wrongAccusationCost": 10 },
+  "intro": [
+    {"id": "victim", "title": "Bhaskar Deshmukh", "text": "Sixty-four, head of an old Pune family, and father of the house. This morning he was found dead in his study, struck on the head."},
+    {"id": "night", "title": "The haldi night", "text": "Last evening the wada was full of turmeric, food and relatives. By about eleven the guests had gone and the house settled. At ten past six the morning tea went up and nobody answered."},
+    {"id": "people", "title": "Four people", "text": "A daughter home from Mumbai, the cook of thirty years, a younger son and the wedding photographer. Each has something to say, and something to keep.", "suspectIds": ["meera", "kusum", "anand", "rohit"]},
+    {"id": "job", "title": "Your job", "text": "Look around the wada, question them, and show them what you find. Name who did it and why before the wedding guests arrive."}
+  ],
+  "common": [
+    "The haldi went on till about eleven. Dinner, cooked in the house, was masale bhaat, puri and shrikhand, served around nine.",
+    "People came to the haldi in all sorts of colours, not only yellow.",
+    "Bhaskar wrote in a small pocket diary every day, in Marathi, and it stays on his study desk. An old brass samai also stands in that study. The family all know this.",
+    "For the haldi the courtyard was lit with little clay lamps and strings of electric bulbs. The heavy brass samai is never carried out there.",
+    "The guests who were not staying had gone by eleven and the house settled for the night.",
+    "Kusum Tai's small room is off the kitchen, and its door faces the stairs to the study.",
+    "At ten past six Kusum Tai took the morning tea up, found Bhaskar and called out. That is how the rest of the house learned of it.",
+    "The store room beside the mandap holds the hired chairs, sacks of rice, spare mandap cloth and an old mattress."
+  ],
+  "limits": {"questions": 40, "accusations": 2, "wrongAccusationCost": 10},
   "motives": [
-    { "id": "property-will", "label": "The change to the will" },
-    { "id": "unpaid-dues", "label": "Unpaid dues" },
-    { "id": "debt-exposure", "label": "A debt about to come out" },
-    { "id": "plot-forgery", "label": "A forged signature on a land sale" },
-    { "id": "family-honour", "label": "Family honour" }
+    {"id": "property-will", "label": "The change to the will"},
+    {"id": "unpaid-dues", "label": "Unpaid dues"},
+    {"id": "debt-exposure", "label": "A debt about to come out"},
+    {"id": "plot-forgery", "label": "A forged signature on a land sale"},
+    {"id": "family-honour", "label": "Family honour"}
   ],
   "clues": [
-    { "id": "E1", "name": "Brass samai", "text": "A heavy brass samai (oil lamp) lying under the desk in the study. It has been wiped, but there is blood in the grooves and smears of castor oil." },
-    { "id": "E2", "name": "Bhaskar's diary", "text": "Bhaskar's pocket diary. The last entry, in Marathi: 'M. Hadapsar plot. Signature is not mine. Talk tonight after haldi.'" },
-    { "id": "E3", "name": "Green shawl", "text": "A green silk shawl pushed under haldi-stained clothes in the laundry basket. One corner is stiff with dark castor oil and a rust-brown stain." },
-    { "id": "E4", "name": "Rohit's 1:12 am photo", "text": "A long-exposure night photo of the wada from the terrace, time-stamped 1:12 am. The study window is lit and a figure in a long shawl stands near the desk." },
-    { "id": "E5", "name": "Study printer log", "text": "The study printer's tray holds a draft will leaving the wada to a family trust. The printer log shows it was printed at 12:42 am from a device named MEERA-MACBOOK." },
-    { "id": "E6", "name": "Back door", "text": "The back door's bolt is drawn back, there is fresh mud from the lane on the step, and Anand's chappals, caked in the same mud, sit beside the door." },
-    { "id": "E7", "name": "Anand's UPI receipt", "text": "On Anand's phone: a UPI payment of Rs 40,000 to 'S. Pawar' at 12:41 am, and a photo of a tea-stall bill from Tilak Road taken at 12:50 am." },
-    { "id": "E8", "name": "Terrace leftovers", "text": "Behind the water tank on the terrace: two empty beer cans and a camera lens cap." },
-    { "id": "E9", "name": "Doctor's note", "text": "The family doctor's note: death from a blow to the head, between 12:45 am and 1:30 am." }
+    {"id": "E1", "name": "Brass samai", "text": "A heavy brass samai (oil lamp) lying under the desk in the study. It has been wiped, but there is blood in the grooves and smears of castor oil."},
+    {"id": "E2", "name": "Bhaskar's diary", "text": "Bhaskar's pocket diary. The last entry, in Marathi: 'M. Hadapsar plot. Signature is not mine. Talk tonight after haldi.'", "exhibit": {"kind": "diary", "title": "Bhaskar's pocket diary", "lines": ["M. Hadapsar plot. Signature is not mine.", "Talk tonight after haldi."], "caption": "The last entry, translated from Marathi."}},
+    {"id": "E3", "name": "Green shawl", "text": "A green silk shawl pushed under haldi-stained clothes in the laundry basket. One corner is stiff with dark castor oil and a rust-brown stain.", "exhibit": {"kind": "object", "art": "green-shawl", "caption": "Green silk, stiff at one corner."}},
+    {"id": "E4", "name": "Rohit's 1:12 am photo", "text": "A long-exposure night photo of the wada from the terrace, time-stamped 1:12 am. The study window is lit and a figure in a long shawl stands near the desk.", "exhibit": {"kind": "photo", "art": "night-window", "title": "1:12 am", "caption": "The study window from the terrace."}},
+    {"id": "E5", "name": "Study printer log", "text": "The study printer's tray holds a draft will leaving the wada to a family trust. The printer log shows it was printed at 12:42 am from a device named MEERA-MACBOOK.", "exhibit": {"kind": "document", "title": "Printer log", "lines": ["Draft will: the wada to a family trust", "Printed 12:42 am", "From: MEERA-MACBOOK"]}},
+    {"id": "E6", "name": "Back door", "text": "The back door's bolt is drawn back, there is fresh mud from the lane on the step, and Anand's chappals, caked in the same mud, sit beside the door."},
+    {"id": "E7", "name": "Anand's UPI receipt", "text": "On Anand's phone: a UPI payment of Rs 40,000 to 'S. Pawar' at 12:41 am, and a photo of a tea-stall bill from Tilak Road taken at 12:50 am.", "exhibit": {"kind": "phone", "title": "UPI payment", "lines": ["Rs 40,000 to S. Pawar", "12:41 am"]}},
+    {"id": "E8", "name": "Terrace leftovers", "text": "Behind the water tank on the terrace: two empty beer cans and a camera lens cap."},
+    {"id": "E9", "name": "Doctor's note", "text": "The family doctor's note: death from a blow to the head, between 12:45 am and 1:30 am.", "exhibit": {"kind": "document", "title": "Doctor's note", "lines": ["Death from a blow to the head.", "Between 12:45 am and 1:30 am."]}}
   ],
+  "startPlaceId": "courtyard",
   "startClueIds": ["E9"],
   "places": [
     {
-      "id": "study", "name": "Study", "text": "Bhaskar's study on the first floor. Books, a teak desk, a printer, the smell of lamp oil.",
+      "id": "study", "name": "Study", "text": "Bhaskar's study on the first floor. Books, a teak desk, a printer, the smell of lamp oil.", "exits": ["courtyard", "terrace"],
       "props": [
-        { "id": "bookshelf", "name": "Bookshelf", "text": "Law reports, Tukaram's abhangs and thirty years of land tax receipts. The dust along the shelves has not been disturbed.", "clueIds": [] },
-        { "id": "study-window", "name": "Window", "text": "The window looks straight across the courtyard. Anyone standing on the terrace could see into this room when the light is on.", "clueIds": [] },
-        { "id": "desk", "name": "Writing desk", "text": "A teak desk, tidy except for one thing left open under the reading glasses.", "clueIds": ["E2"] },
-        { "id": "desk-floor", "name": "Floor by the desk", "text": "This is where Kusum Tai found him. Someone has chalked the outline. There is something pushed back under the desk.", "clueIds": ["E1"] },
-        { "id": "printer", "name": "Printer", "text": "An old office printer, still switched on. There are pages waiting in its tray.", "clueIds": ["E5"] },
-        { "id": "photograph", "name": "Garlanded photograph", "text": "Bhaskar's late wife, with a fresh marigold garland. He must have changed it himself for the wedding.", "clueIds": [] }
+        {"id": "bookshelf", "name": "Bookshelf", "text": "Law reports, Tukaram's abhangs and thirty years of land tax receipts. The dust along the shelves has not been disturbed.", "clueIds": []},
+        {"id": "study-window", "name": "Window", "text": "The window looks straight across the courtyard. Anyone standing on the terrace could see into this room when the light is on.", "clueIds": []},
+        {"id": "desk", "name": "Writing desk", "text": "A teak desk, tidy except for one thing left open under the reading glasses.", "clueIds": ["E2"]},
+        {"id": "desk-floor", "name": "Floor by the desk", "text": "This is where Kusum Tai found him. Someone has chalked the outline. There is something pushed back under the desk.", "clueIds": ["E1"]},
+        {"id": "printer", "name": "Printer", "text": "An old office printer, still switched on. There are pages waiting in its tray.", "clueIds": ["E5"]},
+        {"id": "photograph", "name": "Garlanded photograph", "text": "Bhaskar's late wife, with a fresh marigold garland. He must have changed it himself for the wedding.", "clueIds": []}
       ]
     },
     {
-      "id": "laundry", "name": "Laundry", "text": "A basket by the washing area, full of yellow haldi-stained clothes from last night.",
+      "id": "laundry", "name": "Laundry", "text": "A basket by the washing area, full of yellow haldi-stained clothes from last night.", "exits": ["courtyard", "back-door"],
       "props": [
-        { "id": "basket", "name": "Laundry basket", "text": "Last night's haldi clothes, stiff and yellow. The ones at the bottom have been pushed down hard.", "clueIds": ["E3"] },
-        { "id": "clothesline", "name": "Washing line", "text": "Yellow kurtas and dupattas, washed right after the haldi and still damp. Nothing but turmeric on them.", "clueIds": [] },
-        { "id": "tap", "name": "Tap and bucket", "text": "A dripping tap and an upturned bucket. The stone is dry: nobody has washed anything here since last night.", "clueIds": [] }
+        {"id": "basket", "name": "Laundry basket", "text": "Last night's haldi clothes, stiff and yellow. The ones at the bottom have been pushed down hard.", "clueIds": ["E3"]},
+        {"id": "clothesline", "name": "Washing line", "text": "Yellow kurtas and dupattas, washed right after the haldi and still damp. Nothing but turmeric on them.", "clueIds": []},
+        {"id": "tap", "name": "Tap and bucket", "text": "A dripping tap and an upturned bucket. The stone is dry: nobody has washed anything here since last night.", "clueIds": []}
       ]
     },
     {
-      "id": "terrace", "name": "Terrace", "text": "The flat terrace over the wada, with the water tank and a view of the study window across the courtyard.",
+      "id": "terrace", "name": "Terrace", "text": "The flat terrace over the wada, with the water tank and a view of the study window across the courtyard.", "exits": ["study"],
       "props": [
-        { "id": "tank", "name": "Water tank", "text": "A black plastic tank on brick legs. The gap behind it is just wide enough for two people who do not want to be seen.", "clueIds": ["E8"] },
-        { "id": "parapet", "name": "Parapet", "text": "From here you look straight across the courtyard into the study window. At night, with the light on, it would be like a cinema screen.", "clueIds": [] },
-        { "id": "cot", "name": "Charpai", "text": "A string cot with a folded blanket, cold and damp with dew. Nobody slept here.", "clueIds": [] },
-        { "id": "plants", "name": "Potted plants", "text": "Kusum Tai's curry leaf and mogra. Freshly watered yesterday, not today.", "clueIds": [] }
+        {"id": "tank", "name": "Water tank", "text": "A black plastic tank on brick legs. The gap behind it is just wide enough for two people who do not want to be seen.", "clueIds": ["E8"]},
+        {"id": "parapet", "name": "Parapet", "text": "From here you look straight across the courtyard into the study window. At night, with the light on, it would be like a cinema screen.", "clueIds": []},
+        {"id": "cot", "name": "Charpai", "text": "A string cot with a folded blanket, cold and damp with dew. Nobody slept here.", "clueIds": []},
+        {"id": "plants", "name": "Potted plants", "text": "Kusum Tai's curry leaf and mogra. Freshly watered yesterday, not today.", "clueIds": []}
       ]
     },
     {
-      "id": "back-door", "name": "Back door", "text": "The narrow back door that opens onto the lane behind the wada.",
+      "id": "back-door", "name": "Back door", "text": "The narrow back door that opens onto the lane behind the wada.", "exits": ["laundry"],
       "props": [
-        { "id": "lane-door", "name": "Door to the lane", "text": "An old plank door with an iron bolt, and a stone step on the lane side.", "clueIds": ["E6"] },
-        { "id": "bicycle", "name": "Bicycle", "text": "A rusted Atlas with two flat tyres. It has not gone anywhere in years.", "clueIds": [] },
-        { "id": "meter", "name": "Electricity meter", "text": "The wedding lights are wired in with tape and hope. The main supply was never cut last night.", "clueIds": [] }
+        {"id": "lane-door", "name": "Door to the lane", "text": "An old plank door with an iron bolt, and a stone step on the lane side.", "clueIds": ["E6"]},
+        {"id": "bicycle", "name": "Bicycle", "text": "A rusted Atlas with two flat tyres. It has not gone anywhere in years.", "clueIds": []},
+        {"id": "meter", "name": "Electricity meter", "text": "The wedding lights are wired in with tape and hope. The main supply was never cut last night.", "clueIds": []}
       ]
     },
     {
-      "id": "kitchen", "name": "Kitchen", "text": "Tea things and haldi leftovers. Kusum Tai's room is just off the kitchen, and its door faces the stairs to the study.",
+      "id": "kitchen", "name": "Kitchen", "text": "Tea things and haldi leftovers. Kusum Tai's room is just off the kitchen, and its door faces the stairs to the study.", "exits": ["courtyard"],
       "props": [
-        { "id": "tea-tray", "name": "Tea tray", "text": "One cup, one saucer, gone cold with a skin on it. The tray that went up to the study this morning and came down again untouched.", "clueIds": [] },
-        { "id": "haldi-bowl", "name": "Haldi bowl", "text": "The brass bowl from last night's ceremony, scraped almost clean. Everyone in the house had yellow hands.", "clueIds": [] },
-        { "id": "kusum-door", "name": "Small bedroom door", "text": "Kusum Tai's room. Open it a crack and you have a clear view of the stairs to the study.", "clueIds": [] },
-        { "id": "stove", "name": "Stove", "text": "Four burners, wiped clean. A big pot of poha is soaking for guests who may never be fed.", "clueIds": [] }
+        {"id": "tea-tray", "name": "Tea tray", "text": "One cup, one saucer, gone cold with a skin on it. The tray that went up to the study this morning and came down again untouched.", "clueIds": []},
+        {"id": "haldi-bowl", "name": "Haldi bowl", "text": "The brass bowl from last night's ceremony, scraped almost clean. Everyone in the house had yellow hands.", "clueIds": []},
+        {"id": "kusum-door", "name": "Small bedroom door", "text": "Kusum Tai's room. Open it a crack and you have a clear view of the stairs to the study.", "clueIds": []},
+        {"id": "stove", "name": "Stove", "text": "Four burners, wiped clean. A big pot of poha is soaking for guests who may never be fed.", "clueIds": []}
       ]
     },
     {
-      "id": "courtyard", "name": "Courtyard", "text": "The open courtyard, with the mandap half built for tomorrow. This is where Rohit and Bhaskar argued at 10 pm.",
+      "id": "courtyard", "name": "Courtyard", "text": "The open courtyard, with the mandap half built for tomorrow. This is where Rohit and Bhaskar argued at 10 pm.", "exits": ["kitchen", "study", "laundry"],
       "props": [
-        { "id": "mandap", "name": "Half-built mandap", "text": "Bamboo poles, orange cloth on one side only. The decorators left at nine and are due back this morning.", "clueIds": [] },
-        { "id": "tulsi", "name": "Tulsi vrindavan", "text": "The tulsi has been watered and the lamp in its niche has burned out. The household still kept its evening prayer.", "clueIds": [] },
-        { "id": "rangoli", "name": "Rangoli", "text": "A lotus in coloured powder, smudged by the feet of a hundred guests. No telling whose.", "clueIds": [] },
-        { "id": "chairs", "name": "Stacked chairs", "text": "Hired chairs, forty of them. One lies on its side, where Rohit and Bhaskar shouted at each other at 10 pm.", "clueIds": [] }
+        {"id": "mandap", "name": "Half-built mandap", "text": "Bamboo poles, orange cloth on one side only. The decorators left at nine and are due back this morning.", "clueIds": []},
+        {"id": "tulsi", "name": "Tulsi vrindavan", "text": "The tulsi has been watered and the lamp in its niche has burned out. The household still kept its evening prayer.", "clueIds": []},
+        {"id": "rangoli", "name": "Rangoli", "text": "A lotus in coloured powder, smudged by the feet of a hundred guests. No telling whose.", "clueIds": []},
+        {"id": "chairs", "name": "Stacked chairs", "text": "Hired chairs, forty of them. One lies on its side, where Rohit and Bhaskar shouted at each other at 10 pm.", "clueIds": []}
       ]
     }
   ],
@@ -89,17 +107,14 @@
       "age": 34,
       "role": "Bhaskar's daughter, a lawyer in Mumbai",
       "intro": "Came home for her niece's wedding. Says she slept by 11:30.",
-      "persona": "Bhaskar's daughter (nee Deshmukh), a corporate lawyer in Mumbai, married, no children. Sharp, composed, used to cross-examination. You speak polished English sentences, with a Marathi word here and there when you are upset (\"Baba\", \"aai shapath\"). You call Kusum \"Kusum maushi\". You think of Anand as a man who wastes chances. If pressed about what you keep to yourself, you go vague or get offended (\"Are you accusing me in my own father's house?\"). The haldi went on till about eleven; dinner, cooked in the house, was masale bhaat, puri and shrikhand, served around nine. People came in all sorts of colours, not only yellow. Bhaskar wrote in a small pocket diary every day, in Marathi, and it stays on his study desk; an old brass samai also stands in that study. The family all know this. You drove down from Mumbai two days ago; your husband Nikhil joins tomorrow. You work in mergers and contracts from an office in Bandra-Kurla Complex, long hours. Pallavi is your elder brother's daughter. Your mother died some years ago and you still miss how she ran this house. Baba was strict and proud; you were close in an argumentative way. In front of others you last spoke with him during the haldi, when he grumbled about turmeric on his kurta. Anand is your younger brother; you squabble. Kusum maushi half raised you. Rohit you barely know. You love her puran poli and drink too much coffee. You use a MacBook for work and never pretend otherwise. When clothes come up you never name a colour, yours or anyone's: you say something like your silk got turmeric all over it, or that the family photos will show more than your memory. The guests who were not staying had gone by eleven and the house settled for the night. At ten past six Kusum Tai took the morning tea up, found Bhaskar and called out; that is how the rest of the house learned of it. For the haldi the courtyard was lit with little clay lamps and strings of electric bulbs; the heavy brass samai is never carried out there. You came down when Kusum maushi called.",
-      "motive": "Do not get caught out. Above all, let nobody learn about your dealings with the family's Hadapsar plot two years ago, which could end your career. Keep Kusum maushi out of trouble.",
-      "knowledge": [
-        "Two years ago your firm lost a client's money, and what you did with the family's Hadapsar plot to cover it is a secret. A week ago Baba found out.",
-        "Baba asked you to draft a new will leaving the wada to a family trust. You understood he was cutting you out.",
-        "Late last night you went to the study. You will never speak of how that visit ended. You are afraid of anything that places you there.",
-        "Rohit fought loudly with Baba in the courtyard at 10 pm over money.",
-        "You have your own doubts about where Anand goes and what he owes.",
-        "Kusum maushi raised you and would do a great deal to shield you."
-      ],
-      "canMessage": ["kusum", "anand", "rohit"]
+      "cast": {"traits": ["composed", "guarded"], "speech": "polished", "drive": "save-yourself", "secrets": ["grave-act"]},
+      "about": "You are Bhaskar's daughter (nee Deshmukh), a corporate lawyer working in mergers and contracts from an office in Bandra-Kurla Complex, long hours; married to Nikhil, who joins tomorrow, with no children. You drove down from Mumbai two days ago. Pallavi is your elder brother's daughter. Your mother died some years ago and you still miss how she ran this house. Baba was strict and proud; you were close in an argumentative way. In front of others you last spoke with him during the haldi, when he grumbled about turmeric on his kurta. Anand is your younger brother; you squabble, and you think of him as a man who wastes chances. Kusum maushi, as you call her, half raised you. Rohit you barely know. You love her puran poli and drink too much coffee. You use a MacBook for work and never pretend otherwise. You came down when Kusum maushi called.",
+      "stakes": "Above all, let nobody learn about your dealings with the family's Hadapsar plot two years ago, which could end your career. Keep Kusum maushi out of trouble.",
+      "knowledge": ["Two years ago your firm lost a client's money, and what you did with the family's Hadapsar plot to cover it is a secret. A week ago Baba found out.", "Baba asked you to draft a new will leaving the wada to a family trust. You understood he was cutting you out.", "Late last night you went to the study. You will never speak of how that visit ended. You are afraid of anything that places you there.", "Rohit fought loudly with Baba in the courtyard at 10 pm over money.", "You have your own doubts about where Anand goes and what he owes.", "Kusum maushi raised you and would do a great deal to shield you."],
+      "canMessage": ["kusum", "anand", "rohit"],
+      "home": "terrace",
+      "look": "meera",
+      "voice": {"id": "en_priya", "pitch": 1}
     },
     {
       "id": "kusum",
@@ -107,17 +122,14 @@
       "age": 55,
       "role": "Cook and housekeeper",
       "intro": "Has lived in the wada for 30 years. Found the body.",
-      "persona": "A widow from a village near Bhor. You raised Meera and Anand as much as their mother did. You speak simple English sentences, with a Marathi or Hindi word here and there (\"Saheb\", \"bai\", \"devacha shapath\"). You are frightened of the police and worried about losing your home. The haldi went on till about eleven; dinner, cooked in the house, was masale bhaat, puri and shrikhand, served around nine. People came in all sorts of colours, not only yellow. Bhaskar wrote in a small pocket diary every day, in Marathi, and it stays on his study desk; an old brass samai also stands in that study. The family all know this. You cooked that dinner yourself, finished scrubbing the vessels about half past eleven and went to your little room off the kitchen; everyone knows its door faces the stairs. You came here thirty years ago as a young widow and have no children of your own; Meera and Anand are like yours, and their mother, who died some years ago, was like a sister to you. Saheb was strict about his tea and his accounts but never let you go hungry. You last talked with him at dinner, when he asked for more shrikhand and you scolded him about sugar. Rohit's late father drove for this family. You are fond of Pallavi and have been making sweets for the wedding all week. When clothes come up you never name a colour: at your age and in all that smoke you hardly looked at anyone's sari, and you say so in your own way. The guests who were not staying had gone by eleven and the house settled for the night. At ten past six Kusum Tai took the morning tea up, found Bhaskar and called out; that is how the rest of the house learned of it. For the haldi the courtyard was lit with little clay lamps and strings of electric bulbs; the heavy brass samai is never carried out there. Your room has one old wooden door, facing the stairs, which you keep pulled to at night. You called out for the family yourself.",
-      "motive": "Protect Meera, keep your place in this house, and tell the truth to God if not to the police.",
-      "knowledge": [
-        "At 11:30 pm you finished in the kitchen and went to your room. Its door faces the stairs.",
-        "At about 1:05 am you woke to raised voices from the study, one of them saheb's, angry. You could not make out words.",
-        "At about 1:40 am you heard the back door bolt. You thought it was Anand.",
-        "At 6:10 am you took tea to the study and found saheb on the floor. You do not know who killed him.",
-        "You are hiding something you saw from your door late in the night, to protect someone you love.",
-        "You knew Rohit's father, the family's old driver, and do not believe Rohit would hurt anyone. You love Anand, and you have worried about him since his cafe closed."
-      ],
-      "canMessage": ["meera", "anand"]
+      "cast": {"traits": ["warm", "nervous"], "speech": "household", "drive": "shield-another", "secrets": ["seen-something"]},
+      "about": "You are a widow from a village near Bhor. You came here thirty years ago and have no children of your own; you raised Meera and Anand as much as their mother did, and she, who died some years ago, was like a sister to you. You cooked last night's dinner yourself, finished scrubbing the vessels about half past eleven and went to your little room off the kitchen; its one old wooden door faces the stairs and you keep it pulled to at night. Saheb was strict about his tea and his accounts but never let you go hungry. You last talked with him at dinner, when he asked for more shrikhand and you scolded him about sugar. Rohit's late father drove for this family. You are fond of Pallavi and have been making sweets for the wedding all week. You called out for the family yourself.",
+      "stakes": "You want Meera safe and your place in this house kept, and you would tell the truth to God if not to the police.",
+      "knowledge": ["At 11:30 pm you finished in the kitchen and went to your room. Its door faces the stairs.", "At about 1:05 am you woke to raised voices from the study, one of them saheb's, angry. You could not make out words.", "At about 1:40 am you heard the back door bolt. You thought it was Anand.", "At 6:10 am you took tea to the study and found saheb on the floor. You do not know who killed him.", "You are hiding something you saw from your door late in the night, to protect someone you love.", "You knew Rohit's father, the family's old driver, and do not believe Rohit would hurt anyone. You love Anand, and you have worried about him since his cafe closed."],
+      "canMessage": ["meera", "anand"],
+      "home": "kitchen",
+      "look": "kusum",
+      "voice": {"id": "hi_shivani", "pitch": 1}
     },
     {
       "id": "anand",
@@ -125,15 +137,14 @@
       "age": 38,
       "role": "Bhaskar's younger son",
       "intro": "Ran a cafe in Kothrud that closed last year. Says he slept early.",
-      "persona": "Bhaskar's younger son. Defensive, quick to joke, quicker to get angry. You speak Pune English sentences, with a Marathi word here and there (\"arre\", \"kay re\", \"Baba\"), and you resent that Baba always trusted Meera more. You beg people not to tell the family about money. The haldi went on till about eleven; dinner, cooked in the house, was masale bhaat, puri and shrikhand, served around nine. People came in all sorts of colours, not only yellow. Bhaskar wrote in a small pocket diary every day, in Marathi, and it stays on his study desk; an old brass samai also stands in that study. The family all know this. You live in the wada with your wife Sunita, in a room on the ground floor; you have no children. Your cafe in Kothrud served filter coffee and bun maska to students for four years; the rent went up, a chain opened across the road and the crowd drifted there, and it shut last year. Since then you do odd consulting and help with the family's accounts, without much to show. Meera is your elder sister, the clever one; Pallavi is your elder brother's daughter. Your mother died some years ago. You and Baba argued often, mostly about the cafe; you last talked with him during the haldi, when he told you to stop standing about and move the chairs. Kusum Tai raised you. You love misal and old Marathi film songs. Your footwear is a pair of old brown Kolhapuri chappals, and you never deny they are yours. You pay for everything by UPI. When clothes come up you never name a colour, yours or anyone's: you say you are hopeless at noticing saris and the photos will tell. The guests who were not staying had gone by eleven and the house settled for the night. At ten past six Kusum Tai took the morning tea up, found Bhaskar and called out; that is how the rest of the house learned of it. For the haldi the courtyard was lit with little clay lamps and strings of electric bulbs; the heavy brass samai is never carried out there. You wore those chappals at the haldi, as you wear them every day. You came when Kusum Tai called.",
-      "motive": "Keep your debt hidden from the family, do not be suspected of killing Baba, and make sure Meera does not get the wada as well.",
-      "knowledge": [
-        "Your cafe in Kothrud closed last year and you owe about Rs 6 lakh to a moneylender, S. Pawar. Nobody in the family knows how much.",
-        "You are hiding where you were after midnight; it has to do with your debt. You did not kill Baba and heard nothing from the study.",
-        "Baba was changing his will to leave the wada to a trust, and Meera was drafting it. You suspect she knew more than she says.",
-        "Your wife Sunita is not a suspect and you will defend her if anyone drags her into this."
-      ],
-      "canMessage": ["meera", "kusum"]
+      "cast": {"traits": ["defensive"], "speech": "pune", "drive": "keep-face", "secrets": ["money-trouble"]},
+      "about": "You are Bhaskar's younger son. You live in the wada with your wife Sunita, in a room on the ground floor; you have no children. Your cafe in Kothrud served filter coffee and bun maska to students for four years; the rent went up, a chain opened across the road and the crowd drifted there, and it shut last year. Since then you do odd consulting and help with the family's accounts, without much to show. Meera is your elder sister, the clever one, and you resent that Baba always trusted her more; Pallavi is your elder brother's daughter. Your mother died some years ago. You and Baba argued often, mostly about the cafe; you last talked with him during the haldi, when he told you to stop standing about and move the chairs. Kusum Tai raised you. You love misal and old Marathi film songs. Your footwear is a pair of old brown Kolhapuri chappals, which you wear every day and wore at the haldi, and you never deny they are yours. You pay for everything by UPI. You came when Kusum Tai called.",
+      "stakes": "Keep your debt hidden from the family, do not be suspected of killing Baba, and make sure Meera does not get the wada as well.",
+      "knowledge": ["Your cafe in Kothrud closed last year and you owe about Rs 6 lakh to a moneylender, S. Pawar. Nobody in the family knows how much.", "You are hiding where you were after midnight; it has to do with your debt. You did not kill Baba and heard nothing from the study.", "Baba was changing his will to leave the wada to a trust, and Meera was drafting it. You suspect she knew more than she says.", "Your wife Sunita is not a suspect and you will defend her if anyone drags her into this."],
+      "canMessage": ["meera", "kusum"],
+      "home": "courtyard",
+      "look": "anand",
+      "voice": {"id": "en_arjun", "pitch": 1}
     },
     {
       "id": "rohit",
@@ -141,61 +152,70 @@
       "age": 29,
       "role": "Wedding photographer",
       "intro": "Son of the family's old driver. Argued loudly with Bhaskar at 10 pm.",
-      "persona": "Friendly, a bit cocky, grew up around the wada. You speak casual English sentences, with a Hindi word here and there (\"bhai\", \"yaar\", \"sir, I swear\"). You are scared of being blamed because you are the outsider who shouted at the dead man. When blamed, you get louder about your innocence. The haldi went on till about eleven; dinner, cooked in the house, was masale bhaat, puri and shrikhand, served around nine. People came in all sorts of colours, not only yellow. Your late father drove for the family for many years, and you ran about this courtyard as a child. You run a one-man wedding photography business from a rented room in Kothrud; it pays unevenly. Your mother lives in Satara. You were hired to shoot this wedding and spent the haldi behind your camera. You like shooting long exposures at night and never pretend you do not take them. Bhaskar saheb was gruff but had paid for your first proper camera course; you last spoke with him at ten, in that argument. Kusum Tai feeds you. You love misal and sheera. About anything someone says they found, you neither claim it nor deny it until you are shown it. When clothes come up you never name a colour: the pictures are not sorted yet, you say, and you would rather check the card than guess. The guests who were not staying had gone by eleven and the house settled for the night. At ten past six Kusum Tai took the morning tea up, found Bhaskar and called out; that is how the rest of the house learned of it. The store room beside the mandap holds the hired chairs, sacks of rice, spare mandap cloth and an old mattress; your camera bag goes wherever you go. You came when Kusum Tai called.",
-      "motive": "Do not get blamed for the murder, protect a friend's secret, and get your Rs 25,000 one day.",
-      "knowledge": [
-        "At 10 pm you argued loudly with Bhaskar saheb in the courtyard about a Rs 25,000 advance he kept forgetting, then walked off.",
-        "You are hiding where you were after midnight, to protect a friend. You did not kill anyone and do not know who did.",
-        "Kusum Tai feeds you every time you visit. You barely talk to Meera. Anand is an okay guy who is always broke."
-      ],
-      "canMessage": ["kusum"]
+      "cast": {"traits": ["cocky", "loud-when-blamed"], "speech": "hindi-casual", "drive": "stay-unblamed", "secrets": ["friends-confidence"]},
+      "about": "Your late father drove for the family for many years, and you ran about this courtyard as a child. You run a one-man wedding photography business from a rented room in Kothrud; it pays unevenly. Your mother lives in Satara. You were hired to shoot this wedding and spent the haldi behind your camera. You like shooting long exposures at night and never pretend you do not take them. Bhaskar saheb was gruff but had paid for your first proper camera course; you last spoke with him at ten, in that argument. Kusum Tai feeds you. You love misal and sheera. Your camera bag goes wherever you go. You came when Kusum Tai called.",
+      "stakes": "You are the outsider who shouted at the dead man, and that frightens you. Protect a friend's secret, and get your Rs 25,000 one day.",
+      "knowledge": ["At 10 pm you argued loudly with Bhaskar saheb in the courtyard about a Rs 25,000 advance he kept forgetting, then walked off.", "You are hiding where you were after midnight, to protect a friend. You did not kill anyone and do not know who did.", "Kusum Tai feeds you every time you visit. You barely talk to Meera. Anand is an okay guy who is always broke."],
+      "canMessage": ["kusum"],
+      "home": "courtyard",
+      "look": "rohit",
+      "voice": {"id": "en_dev", "pitch": 1}
     }
   ],
   "claims": [
-    { "id": "M-bed", "speakerId": "meera", "text": "Meera says she went to bed by 11:30, exhausted after the haldi.", "truth": false, "moves": ["share"], "brokenBy": ["E5"] },
-    { "id": "M-visit", "speakerId": "meera", "text": "Meera admits she went to the study at about 12:50 am to talk about the will, and says Baba was alive when she left at 1:00 am and switched off the study light as she went.", "truth": false, "moves": ["change_story"], "replaces": ["M-bed"], "unlock": [["E5"]], "brokenBy": ["E4", "K-shawl"] },
-    { "id": "M-sunita-green", "speakerId": "meera", "text": "Meera says the green shawl could be anyone's, because Sunita bhabhi also wore green at the haldi.", "truth": false, "moves": ["share"], "unlock": [["E3"]], "brokenBy": ["A-sunita-yellow"] },
-    { "id": "M-rohit-fight", "speakerId": "meera", "text": "Meera points out that Rohit fought with Baba at 10 pm over money.", "truth": true, "moves": ["accuse"], "targetId": "rohit" },
-    { "id": "M-anand-nights", "speakerId": "meera", "text": "Meera says to ask Anand where he goes at night, and about the debts he has been hiding for months.", "truth": true, "moves": ["accuse"], "targetId": "anand", "unlock": [["E6"], ["K-backdoor"], ["A-out"]] },
-    { "id": "M-kusum-loyal", "speakerId": "meera", "text": "Meera says Kusum maushi has served the family for thirty years and has nothing to do with this.", "truth": true, "moves": ["protect"], "targetId": "kusum" },
-    { "id": "M-confess", "speakerId": "meera", "text": "Meera admits she went to the study to beg Baba not to go to the police about the Hadapsar plot. He refused, and she says she did not mean it, she just picked up the brass samai. Afterwards she wiped it with her shawl and left it under the desk.", "truth": true, "moves": ["change_story"], "replaces": ["M-bed", "M-visit", "M-sunita-green"], "unlock": [["E3", "E4", "E2"], ["E3", "E4", "E5"]] },
-
-    { "id": "K-argument", "speakerId": "kusum", "text": "Kusum Tai says she heard raised voices from the study at about 1:05 am.", "truth": true, "moves": ["share"] },
-    { "id": "K-backdoor", "speakerId": "kusum", "text": "Kusum Tai says she heard the back door bolt at about 1:40 am, and that Anand goes out at night.", "truth": true, "moves": ["accuse"], "targetId": "anand" },
-    { "id": "K-meera-asleep", "speakerId": "kusum", "text": "Kusum Tai says Meera's light was off and she was asleep by 11:30.", "truth": false, "moves": ["protect"], "targetId": "meera", "brokenBy": ["E5"] },
-    { "id": "K-shawl", "speakerId": "kusum", "text": "Kusum Tai says she saw someone in a green shawl coming down the stairs from the study at about 1:15 am. She did not see the face.", "truth": true, "moves": ["change_story"], "replaces": ["K-meera-asleep"], "unlock": [["E3", "E5"], ["E3", "A-greenhaldi"], ["E4"]] },
-    { "id": "K-rohit-good", "speakerId": "kusum", "text": "Kusum Tai says Rohit would never hurt anyone; his father was like family.", "truth": true, "moves": ["protect"], "targetId": "rohit" },
-
-    { "id": "A-slept", "speakerId": "anand", "text": "Anand says he was asleep by midnight and Sunita can confirm it.", "truth": false, "moves": ["share"], "brokenBy": ["E6"] },
-    { "id": "A-out", "speakerId": "anand", "text": "Anand admits he went out by the back door at 12:20 am to meet a moneylender on Tilak Road, and came back at about 1:40 am.", "truth": true, "moves": ["change_story"], "replaces": ["A-slept"], "unlock": [["E6"], ["K-backdoor"]], "reveals": ["E7"] },
-    { "id": "A-will", "speakerId": "anand", "text": "Anand says Baba was changing his will to leave the wada to a trust, and Meera was the one drafting it.", "truth": true, "moves": ["accuse"], "targetId": "meera" },
-    { "id": "A-greenhaldi", "speakerId": "anand", "text": "Anand says Meera wore a green silk shawl at the haldi.", "truth": true, "moves": ["accuse"], "targetId": "meera", "unlock": [["E3"]] },
-    { "id": "A-sunita-yellow", "speakerId": "anand", "text": "Anand says his wife Sunita wore yellow at the haldi, and the family WhatsApp photos show it.", "truth": true, "moves": ["share"], "unlock": [["E3"], ["M-sunita-green"]] },
-
-    { "id": "R-storeroom", "speakerId": "rohit", "text": "Rohit says that after the fight he went to sleep in the store room by the mandap.", "truth": false, "moves": ["share"], "brokenBy": ["E8"] },
-    { "id": "R-fight", "speakerId": "rohit", "text": "Rohit says the 10 pm argument was over an unpaid advance of Rs 25,000, and that he left the courtyard straight after.", "truth": true, "moves": ["share"] },
-    { "id": "R-terrace", "speakerId": "rohit", "text": "Rohit admits he was on the terrace from 12:30 to 1:30 am, drinking beer with the groom, Siddharth.", "truth": true, "moves": ["change_story"], "replaces": ["R-storeroom"], "unlock": [["E8"]] },
-    { "id": "R-photo", "speakerId": "rohit", "text": "Rohit says he took long-exposure night shots from the terrace, checks his camera and hands over the one from 1:12 am. He says it shows the lit study window and someone in a long shawl standing near the desk, and he cannot tell who it is.", "truth": true, "moves": ["share"], "unlock": [["R-terrace"]], "reveals": ["E4"] },
-    { "id": "R-meera-came", "speakerId": "rohit", "text": "Rohit says Meera came to speak to him privately after the questioning began, which she never normally does.", "truth": true, "moves": ["accuse"], "targetId": "meera", "unlock": [["msg:meera"]] }
+    {"id": "M-bed", "speakerId": "meera", "text": "Meera says she went to bed by 11:30, exhausted after the haldi.", "truth": false, "moves": ["share"], "brokenBy": ["E5"]},
+    {"id": "M-visit", "speakerId": "meera", "text": "Meera admits she went to the study at about 12:50 am to talk about the will, and says Baba was alive when she left at 1:00 am and switched off the study light as she went.", "truth": false, "moves": ["change_story"], "replaces": ["M-bed"], "unlock": [["E5"]], "brokenBy": ["E4", "K-shawl"]},
+    {"id": "M-sunita-green", "speakerId": "meera", "text": "Meera says the green shawl could be anyone's, because Sunita bhabhi also wore green at the haldi.", "truth": false, "moves": ["share"], "unlock": [["E3"]], "brokenBy": ["A-sunita-yellow"]},
+    {"id": "M-rohit-fight", "speakerId": "meera", "text": "Meera points out that Rohit fought with Baba at 10 pm over money.", "truth": true, "moves": ["accuse"], "targetId": "rohit"},
+    {"id": "M-anand-nights", "speakerId": "meera", "text": "Meera says to ask Anand where he goes at night, and about the debts he has been hiding for months.", "truth": true, "moves": ["accuse"], "targetId": "anand", "unlock": [["E6"], ["K-backdoor"], ["A-out"]]},
+    {"id": "M-kusum-loyal", "speakerId": "meera", "text": "Meera says Kusum maushi has served the family for thirty years and has nothing to do with this.", "truth": true, "moves": ["protect"], "targetId": "kusum"},
+    {"id": "M-confess", "speakerId": "meera", "text": "Meera admits she went to the study to beg Baba not to go to the police about the Hadapsar plot. He refused, and she says she did not mean it, she just picked up the brass samai. Afterwards she wiped it with her shawl and left it under the desk.", "truth": true, "moves": ["change_story"], "replaces": ["M-bed", "M-visit", "M-sunita-green"], "unlock": [["E3", "E4", "E2"], ["E3", "E4", "E5"]]},
+    {"id": "K-argument", "speakerId": "kusum", "text": "Kusum Tai says she heard raised voices from the study at about 1:05 am.", "truth": true, "moves": ["share"]},
+    {"id": "K-backdoor", "speakerId": "kusum", "text": "Kusum Tai says she heard the back door bolt at about 1:40 am, and that Anand goes out at night.", "truth": true, "moves": ["accuse"], "targetId": "anand"},
+    {"id": "K-meera-asleep", "speakerId": "kusum", "text": "Kusum Tai says Meera's light was off and she was asleep by 11:30.", "truth": false, "moves": ["protect"], "targetId": "meera", "brokenBy": ["E5"]},
+    {"id": "K-shawl", "speakerId": "kusum", "text": "Kusum Tai says she saw someone in a green shawl coming down the stairs from the study at about 1:15 am. She did not see the face.", "truth": true, "moves": ["change_story"], "replaces": ["K-meera-asleep"], "unlock": [["E3", "E5"], ["E3", "A-greenhaldi"], ["E4"]]},
+    {"id": "K-rohit-good", "speakerId": "kusum", "text": "Kusum Tai says Rohit would never hurt anyone; his father was like family.", "truth": true, "moves": ["protect"], "targetId": "rohit"},
+    {"id": "A-slept", "speakerId": "anand", "text": "Anand says he was asleep by midnight and Sunita can confirm it.", "truth": false, "moves": ["share"], "brokenBy": ["E6"]},
+    {"id": "A-out", "speakerId": "anand", "text": "Anand admits he went out by the back door at 12:20 am to meet a moneylender on Tilak Road, and came back at about 1:40 am.", "truth": true, "moves": ["change_story"], "replaces": ["A-slept"], "unlock": [["E6"], ["K-backdoor"]], "reveals": ["E7"]},
+    {"id": "A-will", "speakerId": "anand", "text": "Anand says Baba was changing his will to leave the wada to a trust, and Meera was the one drafting it.", "truth": true, "moves": ["accuse"], "targetId": "meera"},
+    {"id": "A-greenhaldi", "speakerId": "anand", "text": "Anand says Meera wore a green silk shawl at the haldi.", "truth": true, "moves": ["accuse"], "targetId": "meera", "unlock": [["E3"]]},
+    {"id": "A-sunita-yellow", "speakerId": "anand", "text": "Anand says his wife Sunita wore yellow at the haldi, and the family WhatsApp photos show it.", "truth": true, "moves": ["share"], "unlock": [["E3"], ["M-sunita-green"]]},
+    {"id": "R-storeroom", "speakerId": "rohit", "text": "Rohit says that after the fight he went to sleep in the store room by the mandap.", "truth": false, "moves": ["share"], "brokenBy": ["E8"]},
+    {"id": "R-fight", "speakerId": "rohit", "text": "Rohit says the 10 pm argument was over an unpaid advance of Rs 25,000, and that he left the courtyard straight after.", "truth": true, "moves": ["share"]},
+    {"id": "R-terrace", "speakerId": "rohit", "text": "Rohit admits he was on the terrace from 12:30 to 1:30 am, drinking beer with the groom, Siddharth.", "truth": true, "moves": ["change_story"], "replaces": ["R-storeroom"], "unlock": [["E8"]]},
+    {"id": "R-photo", "speakerId": "rohit", "text": "Rohit says he took long-exposure night shots from the terrace, checks his camera and hands over the one from 1:12 am. He says it shows the lit study window and someone in a long shawl standing near the desk, and he cannot tell who it is.", "truth": true, "moves": ["share"], "unlock": [["R-terrace"]], "reveals": ["E4"]},
+    {"id": "R-meera-came", "speakerId": "rohit", "text": "Rohit says Meera came to speak to him privately after the questioning began, which she never normally does.", "truth": true, "moves": ["accuse"], "targetId": "meera", "unlock": [["msg:meera"]]}
+  ],
+  "leads": [
+    {"id": "L-worry", "question": "Was something troubling Bhaskar?", "hint": "People who fret often write it down, and keep the writing close.", "closes": [["E2"]]},
+    {"id": "L-late", "question": "Was anyone busy in the study late at night?", "hint": "Some machines in that room remember the time.", "closes": [["E5"]]},
+    {"id": "L-hidden", "question": "Did somebody try to put something out of sight afterwards?", "hint": "Think about where soiled things go after a haldi.", "closes": [["E3"]]},
+    {"id": "L-view", "question": "Could anyone have seen into the study that night?", "hint": "Find out who was still awake, and where they could look from.", "opens": [["E1"], ["K-argument"]], "closes": [["E4"]]},
+    {"id": "L-door", "question": "Did anyone leave the house in the night?", "hint": "Try the way out that opens on the lane, then ask about it.", "closes": [["A-out"]]}
   ],
   "timeline": [
-    { "time": "10:00 pm", "text": "Rohit argues loudly with Bhaskar in the courtyard over an unpaid advance of Rs 25,000, then storms off." },
-    { "time": "11:00 pm", "text": "Haldi ends. Meera wears a green silk shawl. Sunita wears yellow." },
-    { "time": "11:30 pm", "text": "Kusum finishes in the kitchen and goes to her room, opposite the stairs." },
-    { "time": "12:20 am", "text": "Anand slips out of the back door to meet the moneylender S. Pawar on Tilak Road." },
-    { "time": "12:30 am", "text": "Rohit and Siddharth, the groom, go up to the terrace with beer." },
-    { "time": "12:41 am", "text": "Anand pays Pawar Rs 40,000 by UPI." },
-    { "time": "12:42 am", "text": "Meera prints the draft will from her laptop to the study printer." },
-    { "time": "12:50 am", "text": "Anand photographs a tea-stall bill on Tilak Road." },
-    { "time": "12:55 am", "text": "Meera goes up to the study in her green shawl to beg Bhaskar not to report the signature she forged to sell the Hadapsar plot." },
-    { "time": "1:05 am", "text": "Raised voices. Kusum wakes and hears them." },
-    { "time": "1:10 am", "text": "Meera strikes Bhaskar with the brass samai, then wipes it with the corner of her shawl." },
-    { "time": "1:12 am", "text": "Rohit takes a long-exposure photo of the wada. The study window is lit and a figure in a shawl is visible." },
-    { "time": "1:15 am", "text": "Meera comes down the stairs. Kusum sees the green shawl but not the face." },
-    { "time": "1:20 am", "text": "Meera pushes the shawl under the haldi-stained clothes in the laundry basket." },
-    { "time": "1:30 am", "text": "Rohit and Siddharth come down from the terrace." },
-    { "time": "1:40 am", "text": "Anand comes back in through the back door. Kusum hears the bolt." },
-    { "time": "6:10 am", "text": "Kusum takes tea to the study and finds the body." }
+    {"time": "10:00 pm", "text": "Rohit argues loudly with Bhaskar in the courtyard over an unpaid advance of Rs 25,000, then storms off."},
+    {"time": "11:00 pm", "text": "Haldi ends. Meera wears a green silk shawl. Sunita wears yellow."},
+    {"time": "11:30 pm", "text": "Kusum finishes in the kitchen and goes to her room, opposite the stairs."},
+    {"time": "12:20 am", "text": "Anand slips out of the back door to meet the moneylender S. Pawar on Tilak Road."},
+    {"time": "12:30 am", "text": "Rohit and Siddharth, the groom, go up to the terrace with beer."},
+    {"time": "12:41 am", "text": "Anand pays Pawar Rs 40,000 by UPI."},
+    {"time": "12:42 am", "text": "Meera prints the draft will from her laptop to the study printer."},
+    {"time": "12:50 am", "text": "Anand photographs a tea-stall bill on Tilak Road."},
+    {"time": "12:55 am", "text": "Meera goes up to the study in her green shawl to beg Bhaskar not to report the signature she forged to sell the Hadapsar plot."},
+    {"time": "1:05 am", "text": "Raised voices. Kusum wakes and hears them."},
+    {"time": "1:10 am", "text": "Meera strikes Bhaskar with the brass samai, then wipes it with the corner of her shawl."},
+    {"time": "1:12 am", "text": "Rohit takes a long-exposure photo of the wada. The study window is lit and a figure in a shawl is visible."},
+    {"time": "1:15 am", "text": "Meera comes down the stairs. Kusum sees the green shawl but not the face."},
+    {"time": "1:20 am", "text": "Meera pushes the shawl under the haldi-stained clothes in the laundry basket."},
+    {"time": "1:30 am", "text": "Rohit and Siddharth come down from the terrace."},
+    {"time": "1:40 am", "text": "Anand comes back in through the back door. Kusum hears the bolt."},
+    {"time": "6:10 am", "text": "Kusum takes tea to the study and finds the body."}
   ],
-  "solution": { "culpritId": "meera", "motiveId": "plot-forgery", "proofIds": ["E2", "E3", "E4", "E5"] }
+  "solution": {
+    "culpritId": "meera",
+    "motiveId": "plot-forgery",
+    "proofIds": ["E2", "E3", "E4", "E5"],
+    "explain": [{"id": "E2", "text": "The diary shows Bhaskar had found a signature that was not his on the Hadapsar plot sale, and meant to have it out with M that night."}, {"id": "E3", "text": "The green shawl carries lamp oil and blood: it wiped the samai, then was pushed to the bottom of the laundry."}, {"id": "E4", "text": "The 1:12 am photo shows the study lit and someone in a long shawl by the desk, when Meera said she had left and put out the light."}, {"id": "E5", "text": "The printer log shows Meera was still up and printing at 12:42 am, though she said she was in bed by 11:30."}]
+  }
 }

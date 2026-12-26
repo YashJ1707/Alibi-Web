@@ -20,6 +20,8 @@ One JSON file per case: `cases/<id>.json`. Shared building blocks: `cast/*.json`
 `prop: {id, name, text, clueIds, inside?: [prop], after?: propId}`
 - `inside`: found within this one; one level only. Not sent to the browser, not even its name, until the parent is examined.
 - `after`: a sibling that must be examined first (move the clothes, then see what was under them). Not sent until then.
+- A visible inner prop reaches the browser with `within: <parent id>`, so the page can draw a nested view. Top-level props have none.
+- Nothing shows that something is still waiting on an `after`: no count, gap or flag. Prop `text` must not mention it either.
 - The engine refuses to examine a prop the player cannot see yet, with the same message as an unknown one.
 - Prop ids appear in browser code, so keep them neutral: `basket-bottom`, not `murder-shawl`.
 

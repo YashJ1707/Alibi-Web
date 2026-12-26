@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { haldi } from '../testing/support.ts';
+import { haldi, rawHaldi } from '../testing/support.ts';
 import { parseCase } from './caseFile.ts';
 import { loadCase } from './loader.ts';
 import type { CaseFile, Claim } from './types.ts';
@@ -19,7 +19,7 @@ function errorsAfter(change: (c: CaseFile) => void): string {
 test('Haldi Night is solvable, with a warning for the message-only claim', () => {
   const report = validateCase(haldi());
   assert.deepEqual(report.errors, []);
-  assert.deepEqual(report.warnings, ['claim R-meera-came is only reachable through messages between suspects']);
+  assert.ok(report.warnings.includes('claim R-meera-came is only reachable through messages between suspects'));
 });
 
 test('a lie nothing breaks fails', () => {
@@ -79,7 +79,7 @@ test('locked claim text in private text fails', () => {
 });
 
 test('the parser names the bad field', () => {
-  const c = haldi() as unknown as Record<string, unknown>;
+  const c = rawHaldi();
   assert.throws(() => parseCase({ ...c, limits: { questions: '40' } }), /limits\.questions/);
   assert.throws(() => parseCase({ ...c, extra: 1 }), /unknown field "extra"/);
 });

@@ -1,0 +1,108 @@
+// Checks a saved game against its case before it is played on. A save is a file on disk, so
+// nothing in it is taken on trust: exact fields, and only ids the case has.
+import { propList } from './props.ts';
+import type { CaseFile, Exchange, GameState, MessageRecord, Notice, Source, SuspectState } from './types.ts';
+
+type Obj = Record<string, unknown>;
+
+function bad(): never {
+  // Says nothing about what was wrong: the message reaches the player.
+  throw new Error('That saved game is damaged or belongs to another case.');
+}
+function obj(v: unknown, required: string[], optional: string[] = []): Obj {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) bad();
+  const keys = Object.keys(v);
+  if (!keys.every((k) => required.includes(k) || optional.includes(k)) || !required.every((k) => keys.includes(k))) bad();
+  return v as Obj;
+}
+const text = (v: unknown): string => (typeof v === 'string' ? v : bad());
+const int = (v: unknown, max = Number.MAX_SAFE_INTEGER): number =>
+  (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max ? v : bad());
+const list = <T>(v: unknown, item: (x: unknown) => T): T[] => (Array.isArray(v) ? v.map(item) : bad());
+const oneOf = <T extends string>(v: unknown, allowed: ReadonlySet<string> | readonly T[]): T => {
+  const value = text(v);
+  const ok = Array.isArray(allowed) ? allowed.includes(value) : (allowed as ReadonlySet<string>).has(value);
+  return ok ? (value as T) : bad();
+};
+
+export function checkState(c: CaseFile, data: unknown): GameState {
+  const clueIds = new Set(c.clues.map((x) => x.id));
+  const claimIds = new Set(c.claims.map((x) => x.id));
+  const itemIds = new Set([...clueIds, ...claimIds]);
+  const suspectIds = new Set(c.suspects.map((x) => x.id));
+  const propIds = new Set(c.places.flatMap((p) => propList(p).map((x) => x.prop.id)));
+  const knownIds = new Set([...itemIds, ...c.suspects.map((s) => `msg:${s.id}`)]);
+  const ids = (v: unknown, allowed: Set<string>) => list(v, (x) => oneOf<string>(x, allowed));
+  const moves = ['protect', 'accuse', 'share', 'withhold', 'change_story'] as const;
+
+  const source = (v: unknown): Source => {
+    const via = (v as Obj | null)?.via;
+    if (via === 'message') {
+      const o = obj(v, ['via', 'afterSpeakingTo']);
+      return { via, afterSpeakingTo: oneOf<string>(o.afterSpeakingTo, suspectIds) };
+    }
+    obj(v, ['via']);
+    return { via: oneOf(via, ['shown', 'said'] as const) };
+  };
+  const exchange = (v: unknown): Exchange => {
+    const o = obj(v, ['question', 'shownIds', 'line', 'move', 'claimIds', 'revealedIds']);
+    return {
+      question: text(o.question), shownIds: ids(o.shownIds, itemIds), line: text(o.line),
+      move: oneOf(o.move, moves), claimIds: ids(o.claimIds, claimIds), revealedIds: ids(o.revealedIds, clueIds),
+    };
+  };
+  const message = (v: unknown): MessageRecord => {
+    const o = obj(v, ['round', 'from', 'to', 'line', 'move', 'claimIds']);
+    return {
+      round: int(o.round), from: oneOf<string>(o.from, suspectIds), to: oneOf<string>(o.to, suspectIds), line: text(o.line),
+      move: oneOf(o.move, ['protect', 'accuse', 'share', 'change_story'] as const), claimIds: ids(o.claimIds, itemIds),
+    };
+  };
+  const notice = (v: unknown): Notice => {
+    const o = obj(v, ['id', 'kind', 'text'], ['seen']);
+    const out: Notice = { id: int(o.id), kind: oneOf(o.kind, ['broken', 'story', 'seen', 'silent', 'verdict'] as const), text: text(o.text) };
+    if (o.seen !== undefined) {
+      const s = obj(o.seen, ['round', 'from', 'to']);
+      out.seen = { round: int(s.round), from: oneOf<string>(s.from, suspectIds), to: oneOf<string>(s.to, suspectIds) };
+    }
+    return out;
+  };
+
+  const o = obj(data, [
+    'gameId', 'caseId', 'status', 'questionsLeft', 'accusationsLeft', 'notebook', 'examined', 'broken', 'retired',
+    'wronglyAccused', 'active', 'round', 'notices', 'suspects',
+  ]);
+  const notebook = obj(o.notebook, ['clueIds', 'claimIds']);
+  let active: GameState['active'] = null;
+  if (o.active !== null) {
+    const a = obj(o.active, ['suspectId', 'asked']);
+    active = { suspectId: oneOf<string>(a.suspectId, suspectIds), asked: int(a.asked) };
+  }
+  const all = obj(o.suspects, [...suspectIds]);
+  const suspects = Object.fromEntries([...suspectIds].map((id): [string, SuspectState] => {
+    const s = obj(all[id], ['known', 'history', 'messages']);
+    const known = obj(s.known, [], [...knownIds]);
+    return [id, {
+      known: Object.fromEntries(Object.entries(known).map(([k, v]) => [k, source(v)])),
+      history: list(s.history, exchange),
+      messages: list(s.messages, message),
+    }];
+  }));
+  if (o.caseId !== c.id) bad();
+  return {
+    gameId: text(o.gameId),
+    caseId: c.id,
+    status: oneOf(o.status, ['playing', 'solved', 'failed'] as const),
+    questionsLeft: int(o.questionsLeft, c.limits.questions),
+    accusationsLeft: int(o.accusationsLeft, c.limits.accusations),
+    notebook: { clueIds: ids(notebook.clueIds, clueIds), claimIds: ids(notebook.claimIds, claimIds) },
+    examined: ids(o.examined, propIds),
+    broken: ids(o.broken, claimIds),
+    retired: ids(o.retired, claimIds),
+    wronglyAccused: ids(o.wronglyAccused, suspectIds),
+    active,
+    round: int(o.round),
+    notices: list(o.notices, notice),
+    suspects,
+  };
+}

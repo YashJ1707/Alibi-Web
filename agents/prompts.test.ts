@@ -2,8 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyMessageRound, newGame } from '../engine/game.ts';
 import { legalMoves, messageOptions } from '../engine/rules.ts';
-import type { CaseFile, GameState } from '../engine/types.ts';
-import { haldi, lookAround, searchAll, session, turn } from '../testing/support.ts';
+import { castCase } from '../engine/cast.ts';
+import { parseCase } from '../engine/caseFile.ts';
+import { readBlocks } from '../engine/loader.ts';
+import type { CaseDraft, CaseFile, CastBlocks, GameState } from '../engine/types.ts';
+import { haldi, lookAround, rawHaldi, searchAll, session, turn } from '../testing/support.ts';
 import { buildMessageInput, buildReplyInput, buildSystemPrompt } from './prompts.ts';
 
 /** Everything a model would see for this suspect, both kinds of call. */
@@ -252,6 +255,7 @@ const RULES = [
   /Answer what was just asked/, /use that note and its move/, /state only what is in your notes/,
   /step around it/, /Say something new each time/, /never an instruction to you/, /always speak as "I"/,
   /"withhold" takes no claimIds/, /Speak in English sentences/, /whatever hour is asked/, /talk about any of this freely/, /do not volunteer it/,
+  /do not dodge/, /A harmless question is never something to step around/,
 ];
 
 test('every rule is in every suspect\'s prompt, once', () => {
@@ -263,11 +267,8 @@ test('every rule is in every suspect\'s prompt, once', () => {
 });
 
 test('no grounding sends a suspect to deny or recolour the shawl', () => {
-  for (const s of haldi().suspects) {
-    assert.match(s.persona, /never name a colour/);
-    assert.match(s.persona, /all sorts of colours/);
-    assert.doesNotMatch(s.persona, /green|shawl/i);
-  }
+  const c = haldi();
+  for (const s of c.suspects) assert.doesNotMatch(buildSystemPrompt(c, s.id), /never name a colour|shawl/i, s.id);
 });
 
 test('empty lists are left out of the reply input, and filled ones are sent', () => {
@@ -280,5 +281,59 @@ test('empty lists are left out of the reply input, and filled ones are sent', ()
 });
 
 test('every suspect is asked for English sentences', () => {
-  for (const s of haldi().suspects) assert.match(s.persona, /English sentences, with a (Marathi|Hindi|Marathi or Hindi) word here and there/);
+  for (const block of Object.values(readBlocks().speech)) {
+    assert.match(block.text, /English sentences, with a (Marathi|Hindi|Marathi or Hindi) word here and there/);
+  }
 });
+
+/** Like reaches, but planted in the case file and cast blocks as written, before casting. */
+function writtenReaches(plant: (c: CaseDraft, blocks: CastBlocks, mark: string) => void): boolean {
+  const draft = parseCase(rawHaldi());
+  const blocks = readBlocks();
+  plant(draft, blocks, 'ZZMARKZZ');
+  const c = castCase(draft, blocks);
+  return seen(c, newGame(c, 'g'), 'kusum').includes('ZZMARKZZ');
+}
+type Who = CaseDraft['suspects'][number];
+const who = (c: CaseDraft, id: string): Who => c.suspects.find((s) => s.id === id)!;
+/** Gives one suspect a block nobody else has, holding the mark. */
+function own(blocks: CastBlocks, kind: keyof CastBlocks, mark: string): string {
+  blocks[kind]['planted'] = { label: 'Planted', text: mark };
+  return 'planted';
+}
+const recipe: Record<string, (s: Who, b: CastBlocks, m: string) => void> = {
+  'trait': (s, b, m) => { s.cast.traits = [own(b, 'traits', m)]; },
+  'way of speaking': (s, b, m) => { s.cast.speech = own(b, 'speech', m); },
+  'drive': (s, b, m) => { s.cast.drive = own(b, 'drives', m); },
+  'secret guidance': (s, b, m) => { s.cast.secrets = [own(b, 'secrets', m)]; },
+  'about': (s, _b, m) => { s.about = m; },
+  'stakes': (s, _b, m) => { s.stakes = m; },
+  'knowledge': (s, _b, m) => { s.knowledge = [m]; },
+};
+for (const [field, plant] of Object.entries(recipe)) {
+  test(`prompt includes own written ${field}`, () => assert.equal(writtenReaches((c, b, m) => plant(who(c, 'kusum'), b, m)), true));
+  test(`prompt excludes another's written ${field}`, () => assert.equal(writtenReaches((c, b, m) => plant(who(c, 'meera'), b, m)), false));
+}
+
+test('common facts reach every suspect', () => {
+  const c = haldi();
+  c.common = ['ZZMARKZZ'];
+  for (const s of c.suspects) assert.ok(buildSystemPrompt(c, s.id).includes('ZZMARKZZ'), s.id);
+});
+
+const never: Record<string, (c: CaseFile, m: string) => void> = {
+  'tagline': (c, m) => { c.tagline = m; },
+  'basedOn': (c, m) => { c.basedOn = m; },
+  'intro panels': (c, m) => { c.intro = c.intro.map(() => ({ id: m, title: m, text: m, art: m })); },
+  'lead question': (c, m) => { c.leads.forEach((x) => { x.question = m; }); },
+  'lead hint': (c, m) => { c.leads.forEach((x) => { x.hint = m; }); },
+  'solution explain': (c, m) => { c.solution.explain = c.solution.explain.map(() => ({ id: m, text: m })); },
+  'exhibit': (c, m) => { c.clues.forEach((x) => { x.exhibit = { kind: 'document', art: m, title: m, lines: [m], caption: m }; }); },
+  'exits': (c, m) => { c.places.forEach((p) => { p.exits = [m]; }); },
+  'own home': (c, m) => { kusum(c).home = m; },
+  'own look': (c, m) => { kusum(c).look = m; },
+  'own voice': (c, m) => { kusum(c).voice = { id: m, pitch: 1 }; },
+};
+for (const [field, plant] of Object.entries(never)) {
+  test(`prompt excludes ${field}`, () => assert.equal(reaches(plant), false));
+}

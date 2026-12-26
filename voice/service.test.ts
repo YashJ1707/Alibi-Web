@@ -29,12 +29,13 @@ async function until(done: () => boolean) {
 }
 
 const ref = (line: string, exchange = 0, extra: Partial<LineRef> = {}): LineRef =>
-  ({ gameId: 'g', suspectId: 'meera', exchange, line, mood: 'calm', ...extra });
+  ({ gameId: 'g', suspectId: 'meera', exchange, line, mood: 'calm', voice: { id: 'en_priya', pitch: 1 }, ...extra });
 const request = (wav: Buffer | null) => JSON.parse(String(wav)) as { voice: string; speed: number; text: string };
 
 test('a part is spoken in the suspect\'s voice, converted, at the speed for the mood', async (t) => {
   const { voice } = await start(t);
-  const line = ref('I was at the wada all evening. I saw nothing at all.', 0, { suspectId: 'kusum', mood: 'nervous' });
+  const line = ref('I was at the wada all evening. I saw nothing at all.', 0,
+    { suspectId: 'kusum', mood: 'nervous', voice: { id: 'hi_shivani', pitch: 1 } });
   const info = voice.info(line);
   assert.equal(info.available, true);
   assert.equal(info.parts.length, 2);
@@ -43,11 +44,31 @@ test('a part is spoken in the suspect\'s voice, converted, at the speed for the 
   assert.equal(await voice.part(line, 2), null);
 });
 
-test('a suspect without a voice is silent', async (t) => {
+test('a voice that is not installed, or none, falls back, and the pitch is kept near 1', async (t) => {
   const { voice } = await start(t);
-  const line = ref('Hello there, inspector.', 0, { suspectId: 'nobody' });
-  assert.equal(voice.info(line).available, false);
-  assert.equal(await voice.part(line, 0), null);
+  const cases: [LineRef['voice'], string, number][] = [
+    [{ id: 'no_such_voice', pitch: 1 }, 'en_arjun', 1],
+    [{ id: 'constructor', pitch: Number.NaN }, 'en_arjun', 1],
+    [undefined, 'en_arjun', 1],
+    [{ id: 'en_priya', pitch: 1.1 }, 'en_priya', 0.864],
+    [{ id: 'en_priya', pitch: 9 }, 'en_priya', 0.826],
+  ];
+  for (const [i, [asked, id, speed]] of cases.entries()) {
+    const line = ref('Hello there, inspector.', i, { voice: asked });
+    assert.deepEqual(request(await voice.part(line, 0)), { voice: id, speed, text: 'Hello there, inspector.' });
+  }
+});
+
+test('pitch is applied by changing the sample rate of the audio', async (t) => {
+  const wav = Buffer.alloc(46);
+  wav.write('RIFF', 0);
+  wav.writeUInt32LE(24000, 24);
+  wav.writeUInt16LE(2, 32);
+  const { voice, helper } = await start(t);
+  helper.speak = async () => wav;
+  const out = (await voice.part(ref('Hello there, inspector.', 0, { voice: { id: 'en_dev', pitch: 1.1 } }), 0))!;
+  assert.deepEqual([out.readUInt32LE(24), out.readUInt32LE(28)], [26400, 52800]);
+  assert.equal(wav.readUInt32LE(24), 24000, 'the original is left alone');
 });
 
 test('a newer line goes first and the unasked parts of the older one are dropped', async (t) => {

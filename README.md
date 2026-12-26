@@ -41,6 +41,21 @@ down on your own computer instead. The text box is always there.
 
 The same case can be played in the terminal with `npm run play -- haldi-night`.
 
+It can also be played one action per command, which suits a scripted or blind playtester. The game is
+saved between commands under `state/turns/`:
+
+```bash
+node cli/turn.ts help
+node cli/turn.ts new haldi-night            # add --fake for scripted suspects, no model calls
+node cli/turn.ts go study
+node cli/turn.ts examine printer
+node cli/turn.ts talk meera "Where were you last night?" --show E5
+node cli/turn.ts end
+```
+
+Other commands: `look`, `notebook`, `leads`, `hint`, `accuse <suspect> <motive>`. Use `--save <name>`
+to keep more than one game.
+
 ## Develop
 
 ```bash
@@ -52,7 +67,9 @@ npm run validate-case -- haldi-night
 ```
 
 `engine/` owns the truth, `agents/` runs one suspect per character, `server/` is the HTTP API,
-`web/` is the page, `cases/` holds one JSON file per case. Model calls are logged to `logs/`.
+`web/` is the page, `cases/` holds one JSON file per case (format: [docs/case-format.md](docs/case-format.md)),
+and `cast/` the traits, ways of speaking, drives and secrets that suspects are put together from.
+Model calls are logged to `logs/`.
 Don't open the case file if you mean to play it.
 
 ## Legacy

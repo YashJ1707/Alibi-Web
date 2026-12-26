@@ -1,5 +1,6 @@
 // State transitions. Every function returns a new state and leaves its input alone.
 import { GameError } from './errors.ts';
+import { propList, visibleProps } from './props.ts';
 import { isConfession, legalMoves, satisfied, suspectState } from './rules.ts';
 import type { CaseFile, Claim, GameState, Message, MoveOption, Notice, Reply, Source, Suspect } from './types.ts';
 
@@ -45,7 +46,9 @@ export function addNotice(state: GameState, kind: Notice['kind'], text: string):
 /** Looking is free: the budget is for questions. Looking again changes nothing. */
 export function examine(c: CaseFile, state: GameState, propId: string): { state: GameState; found: string[] } {
   assertPlaying(state);
-  const prop = c.places.flatMap((p) => p.props).find((p) => p.id === propId);
+  const place = c.places.find((p) => propList(p).some((x) => x.prop.id === propId));
+  // A prop not yet visible is refused exactly like one that does not exist.
+  const prop = place && visibleProps(place, new Set(state.examined)).find((x) => x.prop.id === propId)?.prop;
   if (!prop) throw new GameError('There is nothing like that to look at.');
   if (state.examined.includes(propId)) return { state, found: [] };
   const next = structuredClone(state);
@@ -120,6 +123,7 @@ export function applyReply(
   const next = structuredClone(state);
   const s = suspectState(next, suspectId);
   let changed: Claim | undefined;
+  const revealedIds: string[] = [];
   for (const id of reply.claimIds) {
     const claim = c.claims.find((x) => x.id === id)!;
     if (next.notebook.claimIds.includes(id)) continue;
@@ -128,6 +132,7 @@ export function applyReply(
     for (const clueId of claim.reveals ?? []) {
       if (!next.notebook.clueIds.includes(clueId)) next.notebook.clueIds.push(clueId);
       s.known[clueId] ??= { via: 'said' };
+      if (!revealedIds.includes(clueId)) revealedIds.push(clueId);
     }
     if (claim.replaces?.length) {
       next.retired.push(...claim.replaces.filter((old) => !next.retired.includes(old)));
@@ -136,7 +141,7 @@ export function applyReply(
     }
   }
   if (changed) push(next, 'story', storyNotice(c, next, changed, shownIds));
-  s.history.push({ question, shownIds: [...shownIds], line: reply.line, move: reply.move, claimIds: [...reply.claimIds] });
+  s.history.push({ question, shownIds: [...shownIds], line: reply.line, move: reply.move, claimIds: [...reply.claimIds], revealedIds });
   if (charge) {
     next.questionsLeft -= 1;
     if (next.active) next.active.asked += 1;

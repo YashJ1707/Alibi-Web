@@ -2,12 +2,17 @@ import { GameSession } from '../agents/game.ts';
 import { FakeLlmClient } from '../agents/fake.ts';
 import type { FakeScript } from '../agents/fake.ts';
 import type { CallLog } from '../agents/log.ts';
+import { readFileSync } from 'node:fs';
 import * as game from '../engine/game.ts';
 import { loadCase } from '../engine/loader.ts';
 import { legalMoves } from '../engine/rules.ts';
 import type { CaseFile, GameState, Reply } from '../engine/types.ts';
 
 export const haldi = (): CaseFile => loadCase('haldi-night');
+
+/** The case file as written, before parsing and casting. */
+export const rawHaldi = (): Record<string, unknown> =>
+  JSON.parse(readFileSync(new URL('../cases/haldi-night.json', import.meta.url), 'utf8')) as Record<string, unknown>;
 
 export function session(script?: FakeScript) {
   const caseFile = haldi();

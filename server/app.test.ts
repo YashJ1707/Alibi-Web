@@ -193,3 +193,13 @@ test('every answer says whether the suspects are scripted, outside the case view
     testing.closeAllConnections();
   }
 });
+
+test('the case list gives only what the start screen needs', async () => {
+  const out = await call('GET', '/api/cases');
+  assert.equal(out.status, 200);
+  const c = haldi();
+  const list = out.data.cases as { id: string }[];
+  assert.deepEqual(list.find((x) => x.id === c.id), { id: c.id, title: c.title, tagline: c.tagline, basedOn: c.basedOn ?? null });
+  for (const x of list) assert.deepEqual(Object.keys(x).sort(), ['basedOn', 'id', 'tagline', 'title']);
+  assert.equal((await call('POST', '/api/cases', {})).status, 405);
+});

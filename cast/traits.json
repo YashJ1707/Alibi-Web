@@ -1,0 +1,9 @@
+{
+  "composed": { "label": "Composed", "text": "You stay sharp and measured, and you are used to being cross-examined." },
+  "guarded": { "label": "Guarded", "text": "When pushed on a sore point you turn vague or take offence (\"Are you accusing me?\")." },
+  "defensive": { "label": "Defensive", "text": "You bristle easily, are quick to joke and quicker to get angry." },
+  "warm": { "label": "Warm", "text": "You are motherly and plain-hearted, and you fuss over people's food and health." },
+  "nervous": { "label": "Nervous", "text": "The police frighten you, and it shows in how you answer." },
+  "cocky": { "label": "Cocky", "text": "You are friendly and a bit sure of yourself." },
+  "loud-when-blamed": { "label": "Loud when blamed", "text": "When blamed you get louder about your innocence. About anything someone says they found, you neither claim it nor deny it until you are shown it." }
+}

@@ -6,7 +6,7 @@ import { GameSession, MAX_QUESTION } from '../agents/game.ts';
 import type { LlmClient } from '../agents/llm.ts';
 import type { Logger } from '../agents/log.ts';
 import { GameError } from '../engine/errors.ts';
-import { loadCase } from '../engine/loader.ts';
+import { listCases, loadCase } from '../engine/loader.ts';
 import type { ListenHelper } from '../voice/listen.ts';
 import type { VoiceService } from '../voice/service.ts';
 import { REAL_PORTS } from './ports.ts';
@@ -40,6 +40,8 @@ export interface AppOptions {
   voice?: VoiceService;
   /** Writes down the player's recordings. Left out: only the browser's own speech to text. */
   listener?: ListenHelper;
+  /** Where the case files are, when not in cases/. */
+  casesDir?: string;
 }
 
 function send(res: ServerResponse, status: number, body: unknown): void {
@@ -112,7 +114,7 @@ function shownIds(body: Record<string, unknown>): string[] {
   return ids as string[];
 }
 
-export function createApp({ client, logger, webPorts = [REAL_PORTS.web], testMode = false, voice, listener }: AppOptions): Server {
+export function createApp({ client, logger, webPorts = [REAL_PORTS.web], testMode = false, voice, listener, casesDir }: AppOptions): Server {
   const games = new Map<string, GameSession>();
 
   const answer = (session: GameSession) => ({
@@ -130,7 +132,7 @@ export function createApp({ client, logger, webPorts = [REAL_PORTS.web], testMod
     if (!CASE_ID.test(caseId)) throw new HttpError(400, 'There is no such case.');
     let caseFile;
     try {
-      caseFile = loadCase(caseId);
+      caseFile = loadCase(caseId, casesDir);
     } catch (err) {
       const message = (err as Error).message;
       if (message.startsWith('No case called')) throw new HttpError(404, 'There is no such case.');
@@ -146,11 +148,14 @@ export function createApp({ client, logger, webPorts = [REAL_PORTS.web], testMod
     return session;
   }
 
+  const voiceOf = (gameId: string, suspectId: string) =>
+    games.get(gameId)?.caseFile.suspects.find((s) => s.id === suspectId)?.voice;
+
   /** Starts on the new line without holding up, or failing, the text reply. */
   function speak(session: GameSession, suspectId: string): void {
     try {
       const { view } = session;
-      const ref = lineRef(view, suspectId, (view.transcripts[suspectId]?.length ?? 0) - 1);
+      const ref = lineRef(view, suspectId, (view.transcripts[suspectId]?.length ?? 0) - 1, voiceOf(session.gameId, suspectId));
       if (ref) voice?.say(ref);
     } catch (err) {
       console.error(err);
@@ -179,12 +184,16 @@ export function createApp({ client, logger, webPorts = [REAL_PORTS.web], testMod
       if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
       return send(res, 201, answer(newGame(await readBody(req))));
     }
+    if (path === '/api/cases') {
+      if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed.');
+      return send(res, 200, { cases: listCases(casesDir) });
+    }
     if (path === '/api/transcribe') {
       if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
       return send(res, 200, { text: await transcribe(req) });
     }
     const spoken = VOICE_PATH.exec(path);
-    if (spoken) return voiceRoute(voice, spoken, (id) => games.get(id)?.view, req, res);
+    if (spoken) return voiceRoute(voice, spoken, (id) => games.get(id)?.view, req, res, voiceOf);
     const match = GAME_PATH.exec(path);
     if (!match) throw new HttpError(404, 'Not found.');
     const [, gameId, action] = match;
