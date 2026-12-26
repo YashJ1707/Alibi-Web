@@ -1,0 +1,22 @@
+{
+  "evidence": {
+    "E1": {"name": "Brass samai", "text": "A heavy brass samai (oil lamp) lying under the desk in the study. It has been wiped, but there is blood in the grooves and smears of castor oil."},
+    "E2": {"name": "Bhaskar's diary", "text": "Bhaskar's pocket diary. The last entry, in Marathi: 'M. Hadapsar plot. Signature is not mine. Talk tonight after haldi.'"},
+    "E3": {"name": "Green shawl", "text": "A green silk shawl pushed under haldi-stained clothes in the laundry basket. One corner is stiff with dark castor oil and a rust-brown stain."},
+    "E4": {"name": "Rohit's 1:12 am photo", "text": "A long-exposure night photo of the wada from the terrace, time-stamped 1:12 am. The study window is lit and a figure in a long shawl stands near the desk."},
+    "E5": {"name": "Study printer log", "text": "The study printer's tray holds a draft will leaving the wada to a family trust. The printer log shows it was printed at 12:42 am from a device named MEERA-MACBOOK."},
+    "E6": {"name": "Back door", "text": "The back door's bolt is drawn back, and there is fresh mud from the lane on the step. Someone went out and came back in during the night."},
+    "E7": {"name": "Anand's UPI receipt", "text": "On Anand's phone: a UPI payment of Rs 40,000 to 'S. Pawar' at 12:41 am, and a photo of a tea-stall bill from Tilak Road taken at 12:50 am."},
+    "E8": {"name": "Terrace leftovers", "text": "Behind the water tank on the terrace: two empty beer cans and a camera lens cap."},
+    "E9": {"name": "Doctor's note", "text": "The family doctor's note: death from a blow to the head, between 12:45 am and 1:30 am."}
+  },
+  "places": {
+    "study": {"finds": ["E1", "E2", "E5"], "text": "Bhaskar's study on the first floor. Books, a teak desk, a printer, the smell of lamp oil."},
+    "laundry": {"finds": ["E3"], "text": "A basket by the washing area, full of yellow haldi-stained clothes from last night."},
+    "terrace": {"finds": ["E8"], "text": "The flat terrace over the wada, with the water tank and a view of the study window across the courtyard."},
+    "back-door": {"finds": ["E6"], "text": "The narrow back door that opens onto the lane behind the wada."},
+    "kitchen": {"finds": [], "text": "Tea things and haldi leftovers. Kusum Tai's room is just off the kitchen, and its door faces the stairs to the study."},
+    "courtyard": {"finds": [], "text": "The open courtyard, with the mandap half built for tomorrow. This is where Rohit and Bhaskar argued at 10 pm."}
+  },
+  "start_notebook": ["E9"]
+}

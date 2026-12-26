@@ -1,0 +1,57 @@
+{
+  "suspects": ["anand", "kusum", "meera", "rohit"],
+  "question_budget": 40,
+  "wrong_accusation_cost": 10,
+  "max_accusations": 2,
+  "start_clock": "06:40",
+  "minutes_per_question": 2,
+  "minutes_per_search": 8,
+
+  "disclose_allowed": {
+    "kusum": ["T-kusum-argument", "T-kusum-backdoor", "T-kusum-shawl"],
+    "anand": ["T-anand-out", "T-anand-greenhaldi", "T-anand-sunita-yellow", "T-anand-will"],
+    "meera": ["T-meera-rohit-fight", "T-meera-sunita-green", "T-meera-visit"],
+    "rohit": ["T-rohit-fight", "T-rohit-terrace", "T-rohit-meera-asked"]
+  },
+  "disclose_requires_flag": {
+    "T-rohit-meera-asked": "rohit.meera_asked"
+  },
+  "handover_allowed": {
+    "anand": ["E7"],
+    "rohit": ["E4"]
+  },
+
+  "tell_channels": {
+    "kusum": ["meera"],
+    "meera": ["kusum", "anand"],
+    "anand": ["meera", "kusum"],
+    "rohit": []
+  },
+  "tell_hints": {
+    "kusum>meera": "Through the kitchen window you see Kusum Tai whispering to Meera.",
+    "meera>kusum": "Meera slips into the kitchen and closes the door behind her.",
+    "meera>anand": "Meera and Anand talk sharply on the stairs, then stop when they see you.",
+    "anand>meera": "Anand catches Meera by the arm in the corridor and says something under his breath.",
+    "anand>kusum": "Anand goes into the kitchen and asks Kusum Tai for tea, then lingers."
+  },
+
+  "approaches": {
+    "meera>rohit:photos": {
+      "target_hears": "Early this morning Meera came up to you while you were packing your camera bag. She asked, very casually, whether you took any photos last night, and said it would be better not to show the police anything 'that embarrasses the family'.",
+      "set_flag": "rohit.meera_asked",
+      "hint": "In the courtyard, Meera stops beside Rohit's camera bag and talks to him quietly."
+    }
+  },
+
+  "blame_hearing": {
+    "meera>rohit": false,
+    "meera>anand": true,
+    "anand>meera": true,
+    "kusum>anand": true,
+    "anand>rohit": false
+  },
+
+  "confession": {
+    "meera": {"all": ["E3", "E4"], "any": ["E2", "E5"]}
+  }
+}

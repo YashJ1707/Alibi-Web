@@ -1,0 +1,3 @@
+state/
+.claude/agents/case/
+__pycache__/

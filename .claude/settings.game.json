@@ -1,0 +1,24 @@
+{
+  "agent": "game-master",
+  "permissions": {
+    "allow": [
+      "Bash(python3 tools/tick.py *)",
+      "Bash(python3 tools/judge.py *)",
+      "Read(./cases/*/public/**)",
+      "Read(./state/active_case.json)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Write|Edit|MultiEdit|NotebookEdit|Glob|Grep|Bash|WebFetch|WebSearch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.py\""
+          }
+        ]
+      }
+    ]
+  }
+}
