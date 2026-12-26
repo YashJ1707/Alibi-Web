@@ -93,6 +93,20 @@ test('refusals: no save, unknown words, things elsewhere or out of sight, bad na
   assert.match((await run('look', '--save', '../x')).out, /save name/);
 });
 
+test('--fake is refused on a game started as real, which stays real', async () => {
+  const { run, dir, client } = game();
+  await run('new', 'haldi-night');
+  const path = join(dir, 'default.json');
+  const before = readFileSync(path, 'utf8');
+  const result = await run('talk', 'kusum', 'Well?', '--fake');
+  assert.equal(result.code, 1);
+  assert.match(result.out, /started with real suspects/);
+  assert.equal(client.requests.length, 0);
+  assert.equal(readFileSync(path, 'utf8'), before);
+  await run('new', 'haldi-night', '--fake');
+  assert.equal((await run('look', '--fake')).code, 0);
+});
+
 test('a tampered save is refused and left alone', async () => {
   const { run, dir } = game();
   await run('new', 'haldi-night', '--save', 'mine');

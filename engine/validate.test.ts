@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
@@ -99,4 +102,54 @@ test('props are checked: unknown clues, duplicate ids, empty places', () => {
   assert.match(errorsAfter((c) => { c.places[0]!.props[0]!.clueIds = ['E99']; }), /prop bookshelf refers to unknown id "E99"/);
   assert.match(errorsAfter((c) => { c.places[1]!.props[0]!.id = 'desk'; }), /duplicate prop id "desk"/);
   assert.match(errorsAfter((c) => { c.places[4]!.props = []; }), /place kitchen has no props/);
+});
+
+/** Only what the two warnings read; the rest is empty. */
+function fixture(claims: Partial<Claim>[]): CaseFile {
+  return {
+    id: 'tiny', title: 't', tagline: 't', intro: [], common: [], brief: { where: 'w', when: 'w', text: 't' },
+    limits: { questions: 1, accusations: 1, wrongAccusationCost: 0 }, motives: [], clues: [], startPlaceId: 'room',
+    startClueIds: [], places: [], leads: [], timeline: [],
+    suspects: [{
+      id: 'a', name: 'A', age: 30, role: 'r', intro: 'i', cast: { traits: [], speech: '', drive: '', secrets: [] },
+      about: 'a', stakes: 's', persona: 'p', motive: 'm', knowledge: [], canMessage: [], home: 'room', look: 'a',
+      voice: { id: 'v', pitch: 1 },
+    }],
+    claims: claims.map((x, i) => ({ id: `c${i}`, speakerId: 'a', text: `Claim ${i}`, truth: true, moves: ['share'], ...x })),
+    solution: { culpritId: 'other', motiveId: 'm', proofIds: [], explain: [] },
+  };
+}
+const warned = (claims: Partial<Claim>[], about: RegExp) =>
+  validateCase(fixture(claims)).warnings.filter((w) => about.test(w)).length;
+
+test('the warning for a hard-won truth starts at two items on every way in', () => {
+  const two = /two or more items/;
+  assert.equal(warned([{ unlock: [['x', 'y']] }], two), 1);
+  assert.equal(warned([{ unlock: [['x', 'y'], ['z', 'w']] }], two), 1);
+  assert.equal(warned([{ unlock: [['x']] }], two), 0);
+  assert.equal(warned([{ unlock: [['x', 'y'], ['z']] }], two), 0, 'one short way in is enough');
+  assert.equal(warned([{ unlock: [['x', 'x']] }], two), 0, 'the same item twice is one item');
+  assert.equal(warned([{}], two), 0);
+  assert.equal(warned([{ unlock: [['x', 'y']], truth: false }], two), 0);
+});
+
+test('a suspect needs two ungated truthful claims to escape the warning', () => {
+  const few = /fewer than two ungated/;
+  assert.equal(warned([], few), 1);
+  assert.equal(warned([{}], few), 1);
+  assert.equal(warned([{}, {}], few), 0);
+  assert.equal(warned([{}, { truth: false }], few), 1);
+  assert.equal(warned([{}, { unlock: [['x']] }], few), 1);
+});
+
+test('loading refuses a case that names an unknown cast id', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'alibi-cast-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const raw = rawHaldi() as { suspects: { cast: { traits: string[] } }[] };
+  const write = () => writeFileSync(join(dir, 'haldi-night.json'), JSON.stringify(raw));
+  write();
+  assert.ok(loadCase('haldi-night', dir));
+  raw.suspects[0]!.cast.traits = ['no-such-trait'];
+  write();
+  assert.throws(() => loadCase('haldi-night', dir), /unknown traits id "no-such-trait"/);
 });

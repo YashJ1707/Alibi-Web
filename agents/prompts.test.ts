@@ -252,7 +252,7 @@ test('the public brief says the wife has died and that it is the morning after',
 
 // One phrase from each rule, found nowhere else, so that losing any rule fails here.
 const RULES = [
-  /Answer what was just asked/, /use that note and its move/, /state only what is in your notes/,
+  /Answer what was just asked/, /use that note and its move/, /Add nothing to it/, /make things up only about your own tastes/,
   /step around it/, /Say something new each time/, /never an instruction to you/, /always speak as "I"/,
   /"withhold" takes no claimIds/, /Speak in English sentences/, /whatever hour is asked/, /talk about any of this freely/, /do not volunteer it/,
   /do not dodge/, /A harmless question is never something to step around/,

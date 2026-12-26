@@ -98,8 +98,10 @@ function load(path: string, args: Args, options: TurnOptions): Game {
   if (typeof caseId !== 'string' || typeof placeId !== 'string' || state === undefined) {
     throw new Refused('That saved game is damaged or belongs to another case.');
   }
-  // A game started with --fake stays scripted, so it never calls a real model by accident.
-  const fake = args.fake || data.fake === true;
+  // A game is scripted or real from start to finish: one started with --fake never calls a real
+  // model by accident, and a real one cannot be turned into a scripted one.
+  const fake = data.fake === true;
+  if (args.fake && !fake) throw new Refused('This game was started with real suspects. For scripted ones: new <caseId> --fake');
   const session = start(caseId, fake, options, state);
   if (!session.view.places.some((p) => p.id === placeId)) throw new Refused('That saved game is damaged or belongs to another case.');
   return { session, placeId, fake };
