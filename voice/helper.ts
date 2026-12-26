@@ -1,4 +1,5 @@
-// Runs the helper process and passes it one request at a time, as JSON lines on stdin and stdout.
+// Runs a Python helper process and passes it one request at a time, as JSON lines on stdin and stdout.
+// Loading, restarts and timeouts are the same for speaking and listening.
 import { spawn } from 'node:child_process';
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createInterface } from 'node:readline';
@@ -17,27 +18,46 @@ export interface HelperOptions {
   log?: (message: string) => void;
 }
 
-interface Pending { id: number; resolve: (wav: Buffer) => void; reject: (err: Error) => void; timer: NodeJS.Timeout }
+/** What differs between helpers, in messages for the player's terminal. */
+export interface HelperKind {
+  name: string;
+  /** What the game does once this one is given up on. */
+  without: string;
+  /** What one request is, when it takes too long. */
+  unit: string;
+}
 
-export class VoiceHelper {
+export type Reply = Record<string, unknown>;
+
+interface Pending { id: number; resolve: (reply: Reply) => void; reject: (err: Error) => void; timer: NodeJS.Timeout }
+
+export class Helper {
   ready = false;
   /** Called whenever the helper becomes ready. */
   onReady: () => void = () => {};
   /** Called when it has gone, before any restart. */
   onDown: () => void = () => {};
   restarts = 0;
+  private kind: HelperKind;
   private options: Required<Omit<HelperOptions, 'env'>> & Pick<HelperOptions, 'env'>;
   private child: ChildProcessWithoutNullStreams | undefined;
   private pending: Pending | undefined;
   private timer: NodeJS.Timeout | undefined;
   private nextId = 1;
   private stopped = false;
+  private givenUp = false;
 
-  constructor(options: HelperOptions) {
+  constructor(kind: HelperKind, options: HelperOptions) {
+    this.kind = kind;
     this.options = {
       loadTimeoutMs: 180_000, requestTimeoutMs: 45_000, maxRestarts: 3, restartDelayMs: 1000,
       log: (message) => console.warn(message), ...options,
     };
+  }
+
+  /** Running or about to be: not stopped, and not given up on. */
+  get available(): boolean {
+    return !this.stopped && !this.givenUp;
   }
 
   get busy(): boolean {
@@ -64,9 +84,9 @@ export class VoiceHelper {
 
   private receive(child: ChildProcessWithoutNullStreams, line: string): void {
     if (child !== this.child) return;
-    let message: { ready?: unknown; id?: unknown; wav?: unknown; error?: unknown };
+    let message: Reply;
     try {
-      message = JSON.parse(line) as typeof message;
+      message = JSON.parse(line) as Reply;
     } catch {
       return; // not ours
     }
@@ -80,8 +100,7 @@ export class VoiceHelper {
     if (!pending || message?.id !== pending.id) return;
     this.pending = undefined;
     clearTimeout(pending.timer);
-    if (typeof message.wav === 'string') pending.resolve(Buffer.from(message.wav, 'base64'));
-    else pending.reject(new Error(String(message.error ?? 'no audio')));
+    pending.resolve(message);
   }
 
   /** The helper is gone or stuck: drop it, and start another while restarts remain. */
@@ -95,25 +114,26 @@ export class VoiceHelper {
     this.pending = undefined;
     if (pending) {
       clearTimeout(pending.timer);
-      pending.reject(new Error('the voice helper stopped'));
+      pending.reject(new Error(`the ${this.kind.name.toLowerCase()} stopped`));
     }
     if (this.stopped) return;
     const again = this.restarts < this.options.maxRestarts;
-    this.options.log(`Voice helper: ${why}. ${again ? 'Restarting it.' : 'Giving up: the game carries on without voices.'}`);
+    this.givenUp = !again;
+    this.options.log(`${this.kind.name}: ${why}. ${again ? 'Restarting it.' : `Giving up: ${this.kind.without}.`}`);
     this.onDown();
     if (!again) return;
     this.restarts++;
     this.timer = setTimeout(() => this.start(), this.options.restartDelayMs);
   }
 
-  speak(request: SpeechRequest): Promise<Buffer> {
+  protected request(body: object): Promise<Reply> {
     const child = this.child;
-    if (!child || !this.ready || this.pending) return Promise.reject(new Error('the voice helper is not free'));
+    if (!child || !this.ready || this.pending) return Promise.reject(new Error(`the ${this.kind.name.toLowerCase()} is not free`));
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => this.fail(child, 'a sentence took too long'), this.options.requestTimeoutMs);
+      const timer = setTimeout(() => this.fail(child, `${this.kind.unit} took too long`), this.options.requestTimeoutMs);
       this.pending = { id, resolve, reject, timer };
-      child.stdin.write(`${JSON.stringify({ id, ...request })}\n`);
+      child.stdin.write(`${JSON.stringify({ id, ...body })}\n`);
     });
   }
 
@@ -122,5 +142,17 @@ export class VoiceHelper {
     clearTimeout(this.timer);
     const child = this.child;
     if (child) this.fail(child, 'stopped');
+  }
+}
+
+export class VoiceHelper extends Helper {
+  constructor(options: HelperOptions) {
+    super({ name: 'Voice helper', without: 'the game carries on without voices', unit: 'a sentence' }, options);
+  }
+
+  async speak(request: SpeechRequest): Promise<Buffer> {
+    const reply = await this.request(request);
+    if (typeof reply.wav !== 'string') throw new Error(String(reply.error ?? 'no audio'));
+    return Buffer.from(reply.wav, 'base64');
   }
 }

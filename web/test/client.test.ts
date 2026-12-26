@@ -13,7 +13,7 @@ import type { Action, Pending, UiState } from '../src/state.ts';
 const view = (change: (v: PlayerView) => void = () => {}): Answer => {
   const v = session().s.view;
   change(v);
-  return { view: v, wrongAccusationCost: 10, testMode: false, voiceReady: false };
+  return { view: v, wrongAccusationCost: 10, testMode: false, voiceReady: false, listenReady: false };
 };
 const run = (actions: Action[], from: UiState = initialState) => actions.reduce(reducer, from);
 
@@ -38,6 +38,29 @@ test('the api posts JSON and turns failures into plain messages', async () => {
   await assert.rejects(down.end('g1'), (e: ApiError) => e.status === 0 && /Could not reach/.test(e.message));
   const garbled = createApi(async () => new Response('<html>', { status: 502 }));
   await assert.rejects(garbled.end('g1'), /Could not reach/);
+});
+
+test('a recording is posted as audio/wav and only its words come back', async () => {
+  const seen: [string, RequestInit | undefined][] = [];
+  const api = createApi(async (url, init) => { seen.push([url, init]); return Response.json({ text: 'Where were you?' }); });
+  const wav = new Uint8Array([1, 2, 3]);
+  assert.equal(await api.transcribe(wav), 'Where were you?');
+  const [url, init] = seen[0]!;
+  assert.equal(url, '/api/transcribe');
+  assert.equal(init!.method, 'POST');
+  assert.deepEqual(init!.headers, { 'content-type': 'audio/wav' });
+  assert.equal(init!.body, wav);
+  const refused = createApi(async () => Response.json({ error: 'Still writing.' }, { status: 429 }));
+  await assert.rejects(refused.transcribe(wav), (e: ApiError) => e.status === 429 && e.message === 'Still writing.');
+});
+
+test('whether the server can listen follows every answer', () => {
+  const on = { ...view(), listenReady: true };
+  const loaded = run([{ type: 'loaded', answer: on, opened: true }]);
+  assert.equal(loaded.listenReady, true);
+  assert.equal(run([{ type: 'done', answer: view() }], loaded).listenReady, false);
+  assert.equal(run([{ type: 'done', answer: on }]).listenReady, true);
+  assert.equal(run([{ type: 'failed', message: 'no', answer: on }]).listenReady, true);
 });
 
 test('load starts a game, resumes it, and starts over when the server has forgotten it', async () => {
@@ -162,7 +185,7 @@ async function wired() {
   const { s } = session();
   const store = memory();
   const calls: string[] = [];
-  const answer = (): Answer => ({ view: s.view, wrongAccusationCost: 10, testMode: false, voiceReady: false });
+  const answer = (): Answer => ({ view: s.view, wrongAccusationCost: 10, testMode: false, voiceReady: false, listenReady: false });
   const api = {
     create: async () => answer(),
     get: async () => answer(),

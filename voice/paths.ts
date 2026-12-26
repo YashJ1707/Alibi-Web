@@ -8,3 +8,8 @@ export const MODEL_DIR = join(VOICE_DIR, 'model');
 /** Written by setup as its last step. */
 export const READY_FILE = join(VOICE_DIR, 'ready.json');
 export const HELPER = fileURLToPath(new URL('./helper.py', import.meta.url));
+
+/** The speech-to-text model, and the marker setup writes once it has worked. */
+export const LISTEN_MODEL_DIR = join(VOICE_DIR, 'whisper');
+export const LISTEN_READY_FILE = join(VOICE_DIR, 'listen.json');
+export const LISTEN_HELPER = fileURLToPath(new URL('./listen.py', import.meta.url));

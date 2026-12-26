@@ -16,6 +16,8 @@ export interface UiState {
   /** The server says its suspects are scripted. Outlives a new game. */
   testMode: boolean;
   voiceReady: boolean;
+  /** The server can write down what the player says. */
+  listenReady: boolean;
   /** Past the start screen. */
   opened: boolean;
   /** The place the player is standing in; null until they have walked anywhere. */
@@ -44,7 +46,7 @@ export interface UiState {
 export const MAX_QUESTION = 500;
 
 export const initialState: UiState = {
-  view: null, wrongAccusationCost: 0, testMode: false, voiceReady: false, opened: false, visiting: null, pending: null, error: null,
+  view: null, wrongAccusationCost: 0, testMode: false, voiceReady: false, listenReady: false, opened: false, visiting: null, pending: null, error: null,
   drafts: {}, attached: {}, fresh: [], afterwards: null, accusing: false,
   at: null, closeup: null, found: {}, notebook: false, hushed: false,
 };
@@ -80,7 +82,7 @@ function done(state: UiState, answer: Answer): UiState {
   const seen = new Set(before?.notices.map((n) => n.id));
   const fresh = view.notices.filter((n) => !seen.has(n.id));
   const next: UiState = {
-    ...state, view, wrongAccusationCost: answer.wrongAccusationCost, testMode: answer.testMode, voiceReady: answer.voiceReady === true, pending: null, error: null, fresh,
+    ...state, view, wrongAccusationCost: answer.wrongAccusationCost, testMode: answer.testMode, voiceReady: answer.voiceReady === true, listenReady: answer.listenReady === true, pending: null, error: null, fresh,
   };
   const pending = state.pending;
   if (pending?.kind === 'talk') {
@@ -117,6 +119,7 @@ export function reducer(state: UiState, action: Action): UiState {
         ...initialState, view: action.answer.view, wrongAccusationCost: action.answer.wrongAccusationCost,
         testMode: action.answer.testMode,
         voiceReady: action.answer.voiceReady === true,
+        listenReady: action.answer.listenReady === true,
         opened: action.opened, at: action.at ?? null, found: action.found ?? {},
         // The page was reloaded while the others were talking: show what came of it, this once.
         afterwards: action.since === undefined ? null : action.answer.view.notices.filter((n) => n.id > action.since!),
@@ -167,7 +170,7 @@ export function reducer(state: UiState, action: Action): UiState {
       return {
         ...state, pending: null, error: action.message, accusing: false,
         closeup: state.pending?.kind === 'examine' ? null : state.closeup,
-        ...(action.answer ? { view: action.answer.view, testMode: action.answer.testMode, voiceReady: action.answer.voiceReady === true } : {}),
+        ...(action.answer ? { view: action.answer.view, testMode: action.answer.testMode, voiceReady: action.answer.voiceReady === true, listenReady: action.answer.listenReady === true } : {}),
       };
     case 'dismissAfterwards':
       return { ...state, afterwards: null };

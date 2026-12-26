@@ -168,7 +168,7 @@ test('the ending shows the verdict and the timeline', async () => {
 test('the microphone comes with its privacy note; without speech support there is only a note', async () => {
   const props = { disabled: false, onText: noop };
   const supported = await render('/src/components/Mic.tsx', 'Mic', { ...props, recogniser: class {} });
-  assert.match(supported, /<button type="button"[^>]*>Hold to speak<\/button>/);
+  assert.match(supported, /<button type="button"[^>]*>Tap to speak<\/button>/);
   assert.match(supported, /Chrome may send your audio to Google&#x27;s servers to turn it into text\./);
   const unsupported = await render('/src/components/Mic.tsx', 'Mic', { ...props, recogniser: null });
   assert.doesNotMatch(unsupported, /<button/);

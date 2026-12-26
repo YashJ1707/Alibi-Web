@@ -30,11 +30,14 @@ look around; everything also works from the keyboard. The sounds can be turned o
 
 Suspects' lines appear as they say them, with soft blips that the header button turns off. They can
 also speak aloud, with voices that run on your computer: run `npm run voice:setup` once (64-bit
-Windows, about 600 MB to download, 1.4 GB on disk). Set `ALIBI_VOICE=0` to switch them off. See
+Windows, about 900 MB to download, 1.8 GB on disk). Set `ALIBI_VOICE=0` to switch the voices off, or `ALIBI_LISTEN=0`
+for the game's own listening. See
 [voice/README.md](voice/README.md) for details and licences.
 
-Speech input uses the browser's Web Speech API (`en-IN`): hold the button, speak, release, edit,
-then send. Chrome may send your audio to Google's servers. Where speech is not supported, type.
+Speech input: tap the microphone button, speak, tap again (or hold it), edit, then send. It uses the
+browser's Web Speech API (`en-IN`), and Chrome may send your audio to Google's servers. Where the
+browser's service does not work, and `npm run voice:setup` has been run, your recording is written
+down on your own computer instead. The text box is always there.
 
 The same case can be played in the terminal with `npm run play -- haldi-night`.
 

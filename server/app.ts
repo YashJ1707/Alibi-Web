@@ -7,9 +7,11 @@ import type { LlmClient } from '../agents/llm.ts';
 import type { Logger } from '../agents/log.ts';
 import { GameError } from '../engine/errors.ts';
 import { loadCase } from '../engine/loader.ts';
+import type { ListenHelper } from '../voice/listen.ts';
 import type { VoiceService } from '../voice/service.ts';
 import { REAL_PORTS } from './ports.ts';
 import { lineRef, VOICE_PATH, voiceRoute } from './voice.ts';
+import { isRecording, MAX_AUDIO } from './wav.ts';
 
 export const MAX_BODY = 16 * 1024;
 const MAX_GAMES = 100;
@@ -36,6 +38,8 @@ export interface AppOptions {
   testMode?: boolean;
   /** Speaks the suspects' lines. Left out: the game is text only. */
   voice?: VoiceService;
+  /** Writes down the player's recordings. Left out: only the browser's own speech to text. */
+  listener?: ListenHelper;
 }
 
 function send(res: ServerResponse, status: number, body: unknown): void {
@@ -59,20 +63,26 @@ function checkCaller(req: IncomingMessage, ports: number[]): void {
   if (!allowed) throw new HttpError(403, 'Requests from that page are not allowed.');
 }
 
-async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
+/** The body, if it says it is of this type and is no bigger than max. */
+export async function readRaw(req: IncomingMessage, wanted: string, max: number): Promise<Buffer> {
   const type = (req.headers['content-type'] ?? '').split(';')[0]!.trim().toLowerCase();
-  if (type !== 'application/json') throw new HttpError(415, 'Send application/json.');
+  if (type !== wanted) throw new HttpError(415, `Send ${wanted}.`);
   const chunks: Buffer[] = [];
   let size = 0;
   // Read to the end even when too large, so the answer reaches the caller.
   for await (const chunk of req) {
     size += (chunk as Buffer).length;
-    if (size <= MAX_BODY) chunks.push(chunk as Buffer);
+    if (size <= max) chunks.push(chunk as Buffer);
   }
-  if (size > MAX_BODY) throw new HttpError(413, 'That request is too large.');
+  if (size > max) throw new HttpError(413, 'That request is too large.');
+  return Buffer.concat(chunks);
+}
+
+async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
+  const raw = await readRaw(req, 'application/json', MAX_BODY);
   let body: unknown;
   try {
-    body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    body = JSON.parse(raw.toString('utf8'));
   } catch {
     throw new HttpError(400, 'The request is not valid JSON.');
   }
@@ -102,13 +112,15 @@ function shownIds(body: Record<string, unknown>): string[] {
   return ids as string[];
 }
 
-export function createApp({ client, logger, webPorts = [REAL_PORTS.web], testMode = false, voice }: AppOptions): Server {
+export function createApp({ client, logger, webPorts = [REAL_PORTS.web], testMode = false, voice, listener }: AppOptions): Server {
   const games = new Map<string, GameSession>();
 
   const answer = (session: GameSession) => ({
     view: session.view,
     testMode,
     voiceReady: voice?.ready ?? false,
+    // Installed and not given up on. It may still be loading: the route says so if it is.
+    listenReady: listener?.available ?? false,
     // Public rule the player is told before accusing; PlayerView does not carry it.
     wrongAccusationCost: session.caseFile.limits.wrongAccusationCost,
   });
@@ -145,12 +157,31 @@ export function createApp({ client, logger, webPorts = [REAL_PORTS.web], testMod
     }
   }
 
+  /** The words in a recording, for the player to edit. The audio is neither kept nor logged. */
+  async function transcribe(req: IncomingMessage): Promise<string> {
+    const wav = await readRaw(req, 'audio/wav', MAX_AUDIO);
+    if (!isRecording(wav)) throw new HttpError(400, 'That is not a recording this game can read.');
+    if (!listener?.available) throw new HttpError(503, 'Listening on this computer is not available. Type your question instead.');
+    if (!listener.ready) throw new HttpError(503, 'Listening is still starting. Try again in a moment, or type.');
+    // Nothing waits between this check and the call, so only one recording is ever in hand.
+    if (listener.busy) throw new HttpError(429, 'Still writing down the last recording. Try again in a moment.');
+    try {
+      return (await listener.transcribe(wav)).slice(0, MAX_QUESTION);
+    } catch {
+      throw new HttpError(503, 'That recording could not be turned into text. Try again, or type.');
+    }
+  }
+
   async function route(req: IncomingMessage, res: ServerResponse, ports: number[]): Promise<void> {
     checkCaller(req, ports);
     const path = (req.url ?? '').split('?')[0]!;
     if (path === '/api/games') {
       if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
       return send(res, 201, answer(newGame(await readBody(req))));
+    }
+    if (path === '/api/transcribe') {
+      if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
+      return send(res, 200, { text: await transcribe(req) });
     }
     const spoken = VOICE_PATH.exec(path);
     if (spoken) return voiceRoute(voice, spoken, (id) => games.get(id)?.view, req, res);

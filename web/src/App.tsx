@@ -14,7 +14,8 @@ import { voiceChoice, voiceDriver, webPlayer } from './voice.ts';
 
 export function App() {
   const [state, dispatch] = useReducer(reducer, initialState);
-  const deps = useMemo<Deps>(() => ({ api: createApi(), store: safeStore(() => sessionStorage), dispatch }), []);
+  const api = useMemo(() => createApi(), []);
+  const deps = useMemo<Deps>(() => ({ api, store: safeStore(() => sessionStorage), dispatch }), [api]);
   const sound = useMemo(() => createSound(), []);
   const [muted, setMuted] = useState(sound.muted);
   const latest = useRef(state);
@@ -86,7 +87,8 @@ export function App() {
 
   const mic = (suspectId: string) => (
     <Mic key={suspectId} disabled={state.pending !== null || state.accusing || state.view?.questionsLeft === 0}
-      onText={(text) => dispatch({ type: 'dictate', suspectId, text })} onPress={voice.hush} />
+      onText={(text) => dispatch({ type: 'dictate', suspectId, text })} onPress={voice.hush}
+      localReady={state.listenReady} transcribe={api.transcribe} />
   );
 
   return <Game state={state} actions={actions} extra={mic} audio={audio} />;

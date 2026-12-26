@@ -1,37 +1,22 @@
-"""Speaks one request at a time for the game server. Offline; no network port.
+"""Speaks one request at a time for the game server (protocol in helper_loop.py).
 
-stdin:  one JSON object per line  {"id": 1, "voice": "en_priya", "speed": 1.0, "text": "..."}
-stdout: {"ready": true} once loaded, then one line per request {"id": 1, "wav": "<base64>"} or
-        {"id": 1, "error": "..."}. Exits when stdin closes, so it cannot outlive the server.
+request: {"id": 1, "voice": "en_priya", "speed": 1.0, "text": "..."}
+reply:   {"id": 1, "wav": "<base64>"}
 """
 import base64
 import io
-import json
 import os
-import queue
 import re
 import sys
-import threading
-import warnings
 import wave
 
-os.environ["HF_HUB_OFFLINE"] = "1"
-os.environ["TRANSFORMERS_OFFLINE"] = "1"
-warnings.filterwarnings("ignore")
-
-# Keep stdout for the protocol: anything a library prints goes to stderr instead.
-protocol = os.fdopen(os.dup(1), "w", encoding="utf-8", newline="\n")
-os.dup2(2, 1)
-sys.stdout = sys.stderr
+# -I leaves this folder off the path.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from helper_loop import serve  # noqa: E402
 
 VOICES = ("en_priya", "hi_shivani", "en_arjun", "en_dev")
 RATE = 24000
 DEVANAGARI = re.compile(r"[\u0900-\u097F]")
-
-
-def send(message):
-    protocol.write(json.dumps(message) + "\n")
-    protocol.flush()
 
 
 def load(model_dir, threads):
@@ -96,31 +81,17 @@ def load(model_dir, threads):
     return speak
 
 
-def read_requests(requests):
-    for line in sys.stdin.buffer:
-        requests.put(line)
-    os._exit(0)  # the server has gone, even in the middle of a sentence
-
-
 def main():
     speak = load(sys.argv[1], int(sys.argv[2]))
-    requests = queue.Queue()
-    # Started only now: on Windows a thread blocked on stdin can hang the imports above.
-    threading.Thread(target=read_requests, args=(requests,), daemon=True).start()
-    send({"ready": True})
-    while True:
-        line = requests.get()
-        ident = None
-        try:
-            request = json.loads(line.decode("utf-8"))
-            ident = request["id"]
-            if request["voice"] not in VOICES:
-                raise ValueError("unknown voice")
-            wav = speak(request["voice"], float(request["speed"]), str(request["text"]))
-            send({"id": ident, "wav": base64.b64encode(wav).decode("ascii")})
-        except Exception as error:  # one bad request must not stop the helper
-            send({"id": ident, "error": f"{type(error).__name__}: {error}"[:200]})
+
+    def handle(request):
+        if request["voice"] not in VOICES:
+            raise ValueError("unknown voice")
+        wav = speak(request["voice"], float(request["speed"]), str(request["text"]))
+        return {"wav": base64.b64encode(wav).decode("ascii")}
+
+    return handle
 
 
 if __name__ == "__main__":
-    main()
+    serve(main)

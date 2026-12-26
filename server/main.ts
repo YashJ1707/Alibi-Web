@@ -1,8 +1,8 @@
 // Starts the game server on this computer only.
 import { ClaudeCliClient } from '../agents/claudeCli.ts';
 import { FakeLlmClient } from '../agents/fake.ts';
-import { VoiceService } from '../voice/service.ts';
 import { createApp } from './app.ts';
+import { localModels } from './models.ts';
 import { settings } from './ports.ts';
 import type { Settings } from './ports.ts';
 
@@ -16,9 +16,10 @@ try {
   process.exit(1);
 }
 const { testMode, api, web } = config;
-const voice = process.env.ALIBI_VOICE === '0' ? new VoiceService() : VoiceService.installed();
+const { voice, listener } = localModels(process.env);
 const server = createApp({
   voice,
+  ...(listener ? { listener } : {}),
   client: testMode ? new FakeLlmClient() : new ClaudeCliClient(), testMode, webPorts: [web],
 });
 
@@ -30,6 +31,7 @@ server.on('error', (err: NodeJS.ErrnoException) => {
 });
 server.listen(api, HOST, () => {
   voice.start();
+  listener?.start();
   console.log(`Game server on http://${HOST}:${api}${testMode ? ' (TEST MODE: scripted replies, no model calls)' : ''}`);
   // `npm run dev` waits for this before it opens the page, so the page never talks to another server.
   process.send?.('listening');

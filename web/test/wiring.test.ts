@@ -124,6 +124,146 @@ test('the microphone button calls onPress however it is pressed', async () => {
   assert.equal(pressed, 3);
 });
 
+test('the microphone records here when the browser cannot, or was found not to work, and says where the sound goes', async () => {
+  const Mic = await load('/src/components/Mic.tsx', 'Mic');
+  const html = (props: object) => inspect(Mic, {
+    disabled: false, onText: noop, recogniser: class {}, localReady: true, transcribe: async () => '',
+    getMic: async () => ({ getTracks: () => [] }), recording: {}, store: () => ({ getItem: () => null, setItem: noop }), ...props,
+  }).html;
+  const remembered = { store: () => ({ getItem: () => 'local', setItem: noop }) };
+  assert.match(html({}), /Google/);
+  for (const change of [{ recogniser: null }, remembered]) {
+    assert.match(html(change), /on this computer/);
+    assert.doesNotMatch(html(change), /Google/);
+  }
+  assert.match(html({ ...remembered, localReady: false }), /Google/, 'not installed: the browser is still tried');
+  assert.doesNotMatch(html({ recogniser: null, localReady: false }), /<button/);
+  assert.match(html({ store: () => { throw new Error('SecurityError'); } }), /<button/);
+});
+
+/** The real Mic with its effects running, drawing nothing; its button's handlers are read back. */
+async function liveMic(props: object) {
+  const Mic = await load('/src/components/Mic.tsx', 'Mic');
+  let tree: ReactNode = null;
+  const mounted = await mount((change: object) => {
+    tree = Mic({ disabled: false, onText: noop, ...props, ...change });
+    return null;
+  });
+  const button = () => find(tree, (e) => e.type === 'button')!.props as Record<string, unknown>;
+  const fire = (name: string, event: object = {}) => act(async () => {
+    (button()[name] as (e: object) => void)({ button: 0, pointerId: 1, currentTarget: { setPointerCapture: noop }, ...event });
+  });
+  const shows = (text: RegExp) => !!find(tree, (e) => typeof e.props.children === 'string' && text.test(e.props.children));
+  return { ...mounted, fire, shows, label: () => button().children };
+}
+
+function recordingDevices() {
+  const mic = { opened: 0, live: 0 };
+  class Recorder {
+    ondataavailable = null;
+    onstop: (() => void) | null = null;
+    start() {}
+    stop() { this.onstop?.(); }
+  }
+  const getMic = async () => {
+    mic.opened++;
+    mic.live++;
+    let open = true; // stopping a real track twice does nothing
+    return { getTracks: () => [{ stop: () => { if (open) mic.live--; open = false; } }] };
+  };
+  return { mic, props: { recogniser: null, localReady: true, transcribe: async () => '', getMic, recording: { Recorder, decode: async () => new Float32Array() } } };
+}
+
+const memory = () => {
+  const data = new Map<string, string>();
+  return { data, store: () => ({ getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) }) };
+};
+
+test('leaving the room or a disabled button cancels the recording and releases the microphone', async () => {
+  for (const how of ['unmount', 'disabled'] as const) {
+    const { mic, props } = recordingDevices();
+    const run = await liveMic({ ...props, store: memory().store });
+    await run.fire('onPointerDown');
+    assert.equal(run.label(), 'Listening... tap to stop');
+    assert.equal(mic.live, 1);
+    if (how === 'unmount') await run.unmount();
+    else {
+      await run.render({ disabled: true });
+      assert.equal(run.label(), 'Tap to speak');
+      assert.equal(mic.live, 0, how);
+      await run.unmount();
+    }
+    assert.equal(mic.live, 0, how);
+  }
+});
+
+test('one mouse click starts listening once, and does not stop it again', async () => {
+  let pressed = 0;
+  const calls: string[] = [];
+  class Recogniser {
+    start() { calls.push('start'); }
+    stop() { calls.push('stop'); }
+    abort() {}
+  }
+  const run = await liveMic({ recogniser: Recogniser, onPress: () => pressed++, store: memory().store });
+  await run.fire('onPointerDown', { timeStamp: 1000 });
+  await run.fire('onPointerUp', { timeStamp: 1080 });
+  await run.fire('onClick', { detail: 1, timeStamp: 1500 });
+  // Some assistive tools send the pointer events and then a click with no count.
+  await run.fire('onClick', { detail: 0, timeStamp: 1081 });
+  assert.equal(pressed, 1);
+  assert.deepEqual(calls, ['start']);
+  assert.equal(run.label(), 'Listening... tap to stop');
+  await run.unmount();
+});
+
+test('the switch to listening here is saved, and read back by the next button', async () => {
+  const saved = memory();
+  class Unreachable {
+    onerror: ((e: { error: string }) => void) | null = null;
+    onend: (() => void) | null = null;
+    start() { queueMicrotask(() => { this.onerror!({ error: 'network' }); this.onend!(); }); }
+    stop() {}
+    abort() {}
+  }
+  const { props } = recordingDevices();
+  const first = await liveMic({ ...props, recogniser: Unreachable, store: saved.store });
+  assert.ok(first.shows(/Google/));
+  await first.fire('onPointerDown');
+  assert.ok(first.shows(/on this computer\. It is not saved/));
+  assert.deepEqual([...saved.data], [['alibi.listen', 'local']]);
+  await first.unmount();
+  const next = await liveMic({ ...props, recogniser: Unreachable, store: saved.store });
+  assert.ok(next.shows(/on this computer\. It is not saved/));
+  await next.unmount();
+});
+
+test('the app offers the microphone the server\'s listening once the server has it', async () => {
+  const App = await load('/src/App.tsx', 'App');
+  const real = globalThis.fetch;
+  const asked: string[] = [];
+  const view = session().s.view;
+  globalThis.fetch = async (url) => {
+    asked.push(String(url));
+    return Response.json(url === '/api/transcribe' ? { text: 'heard' } : { view, listenReady: true });
+  };
+  try {
+    let game!: Element;
+    const app = await mount(() => {
+      game = App({}) as Element;
+      return null;
+    });
+    await act(async () => new Promise((r) => setTimeout(r, 20)));
+    const mic = (game.props as unknown as { extra: (id: string) => Element }).extra('kusum').props;
+    assert.equal(mic.localReady, true);
+    assert.equal(await (mic.transcribe as (wav: Uint8Array) => Promise<string>)(new Uint8Array()), 'heard');
+    assert.equal(asked.at(-1), '/api/transcribe');
+    await app.unmount();
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
 test("the app gives the game its voice, hushed by the microphone, and never the browser's own", async () => {
   const App = await load('/src/App.tsx', 'App');
   let game!: Element;
