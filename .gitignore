@@ -1,3 +1,6 @@
 state/
 .claude/agents/case/
 __pycache__/
+node_modules/
+dist/
+logs/

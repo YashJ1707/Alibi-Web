@@ -1,0 +1,31 @@
+{
+  "name": "alibi-web",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node server/dev.ts",
+    "play": "node cli/play.ts",
+    "test": "node --test",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "validate-case": "node cli/validate-case.ts"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "eslint": "^10.17.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.6"
+  }
+}

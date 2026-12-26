@@ -1,0 +1,61 @@
+import type { PlayerView } from '../../../engine/view.ts';
+import { shortName } from './names.ts';
+
+export interface Selection {
+  name: string;
+  chosen: string[];
+  disabled: boolean;
+  toggle: (id: string) => void;
+}
+
+function Show({ id, selection, what }: { id: string; selection: Selection; what: string }) {
+  const on = selection.chosen.includes(id);
+  return (
+    <button type="button" className="show" aria-pressed={on} disabled={selection.disabled} onClick={() => selection.toggle(id)}
+      aria-label={`Show ${selection.name} this: ${what}`}>
+      {on ? 'Showing this' : 'Show this'}
+    </button>
+  );
+}
+
+export function Notebook({ view, selection }: { view: PlayerView; selection?: Selection }) {
+  const { clues, claims } = view.notebook;
+  return (
+    <aside className="notebook" id="notebook" aria-label="Notebook">
+      <h2>Notebook</h2>
+      {selection && <p className="hint">Mark what you want {selection.name} to see with your next question.</p>}
+      <h3>Evidence</h3>
+      {clues.length === 0 && <p className="empty">Nothing yet. Search the house.</p>}
+      <ul>
+        {clues.map((clue) => (
+          <li key={clue.id}>
+            <strong>{clue.name}</strong>
+            <span>{clue.text}</span>
+            {selection && <Show id={clue.id} selection={selection} what={clue.name} />}
+          </li>
+        ))}
+      </ul>
+      <h3>Statements</h3>
+      {claims.length === 0 && <p className="empty">Nobody has told you anything yet.</p>}
+      {view.suspects.map((s) => {
+        const said = claims.filter((c) => c.speakerId === s.id);
+        if (!said.length) return null;
+        return (
+          <section key={s.id}>
+            <h4>{shortName(s)}</h4>
+            <ul>
+              {said.map((claim) => (
+                <li key={claim.id} className={[claim.retired ? 'retired' : '', claim.brokenShown ? 'broken' : ''].join(' ').trim() || undefined}>
+                  {claim.retired ? <s>{claim.text}</s> : <span>{claim.text}</span>}
+                  {claim.retired && <em>Story since changed</em>}
+                  {claim.brokenShown && <em className="stamp">Does not fit</em>}
+                  {selection && <Show id={claim.id} selection={selection} what={claim.text} />}
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </aside>
+  );
+}

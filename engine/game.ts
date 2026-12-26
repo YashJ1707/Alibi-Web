@@ -1,0 +1,212 @@
+// State transitions. Every function returns a new state and leaves its input alone.
+import { GameError } from './errors.ts';
+import { isConfession, legalMoves, satisfied, suspectState } from './rules.ts';
+import type { CaseFile, Claim, GameState, Message, MoveOption, Notice, Reply, Source, Suspect } from './types.ts';
+
+export function newGame(c: CaseFile, gameId: string): GameState {
+  return {
+    gameId,
+    caseId: c.id,
+    status: 'playing',
+    questionsLeft: c.limits.questions,
+    accusationsLeft: c.limits.accusations,
+    notebook: { clueIds: [...c.startClueIds], claimIds: [] },
+    searched: [],
+    broken: [],
+    retired: [],
+    wronglyAccused: [],
+    active: null,
+    round: 0,
+    notices: [],
+    suspects: Object.fromEntries(c.suspects.map((s) => [s.id, { known: {}, history: [], messages: [] }])),
+  };
+}
+
+function suspect(c: CaseFile, id: string): Suspect {
+  const s = c.suspects.find((x) => x.id === id);
+  if (!s) throw new GameError('There is no such suspect.');
+  return s;
+}
+export const shortName = (s: Suspect) => s.name.split(' ')[0]!;
+
+function assertPlaying(state: GameState) {
+  if (state.status !== 'playing') throw new GameError('This case is closed.', 'over');
+}
+
+function push(state: GameState, kind: Notice['kind'], text: string) {
+  state.notices.push({ id: state.notices.length + 1, kind, text });
+}
+export function addNotice(state: GameState, kind: Notice['kind'], text: string): GameState {
+  const next = structuredClone(state);
+  push(next, kind, text);
+  return next;
+}
+
+export function search(c: CaseFile, state: GameState, placeId: string): { state: GameState; found: string[] } {
+  assertPlaying(state);
+  const place = c.places.find((p) => p.id === placeId);
+  if (!place) throw new GameError('There is no such place.');
+  if (state.searched.includes(placeId)) throw new GameError('You have already searched there.');
+  if (state.questionsLeft <= 0) throw new GameError('No time left to search. You can still accuse.');
+  const next = structuredClone(state);
+  next.questionsLeft -= 1;
+  next.searched.push(placeId);
+  const found = place.clueIds.filter((id) => !next.notebook.clueIds.includes(id));
+  next.notebook.clueIds.push(...found);
+  return { state: next, found };
+}
+
+/**
+ * Checks a question and applies what was shown. The returned state is what the suspect
+ * answers from; pass it to applyReply.
+ */
+export function beginQuestion(
+  c: CaseFile, state: GameState, suspectId: string, shownIds: string[],
+): { state: GameState; options: MoveOption[] } {
+  assertPlaying(state);
+  const who = suspect(c, suspectId);
+  if (state.active && state.active.suspectId !== suspectId) throw new GameError('End the current interrogation first.');
+  if (state.questionsLeft <= 0) throw new GameError('No questions left. You can still accuse.');
+  if (new Set(shownIds).size !== shownIds.length) throw new GameError('You listed the same item twice.');
+  const notebook = [...state.notebook.clueIds, ...state.notebook.claimIds];
+  if (!shownIds.every((id) => notebook.includes(id))) throw new GameError('You can only show what is in your notebook.');
+
+  if (suspectId !== c.solution.culpritId && shownIds.some((id) => isConfession(c, c.claims.find((x) => x.id === id)))) {
+    throw new GameError('Keep the confession for your accusation.');
+  }
+
+  const next = structuredClone(state);
+  next.active ??= { suspectId, asked: 0 };
+  const s = suspectState(next, suspectId);
+  for (const id of shownIds) s.known[id] ??= { via: 'shown' };
+  const caught = c.claims.filter((x) =>
+    x.speakerId === suspectId && next.notebook.claimIds.includes(x.id) && !next.broken.includes(x.id)
+    && x.brokenBy?.some((id) => shownIds.includes(id)));
+  if (caught.length) {
+    next.broken.push(...caught.map((x) => x.id));
+    push(next, 'broken', `That does not fit what ${shortName(who)} told you earlier.`);
+  }
+  return { state: next, options: legalMoves(c, next, suspectId, shownIds) };
+}
+
+/** Why a story changed, in words the player can see. */
+function storyNotice(c: CaseFile, state: GameState, claim: Claim, shownIds: string[]): string {
+  const who = shortName(suspect(c, claim.speakerId));
+  const s = suspectState(state, claim.speakerId);
+  const conjunctions = satisfied(claim, s);
+  const label = (id: string) => {
+    const clue = c.clues.find((x) => x.id === id);
+    if (clue) return `the ${clue.name}`;
+    const said = c.claims.find((x) => x.id === id)!;
+    return `what ${shortName(suspect(c, said.speakerId))} said`;
+  };
+  const shown = [...new Set(conjunctions.flat().filter((id) => shownIds.includes(id)))];
+  if (shown.length) return `${who}'s story changed when you showed ${shown.map(label).join(' and ')}.`;
+  for (const id of conjunctions.flat()) {
+    const source: Source | undefined = s.known[id];
+    if (source?.via === 'message') {
+      return `${who}'s story changed after you spoke to ${shortName(suspect(c, source.afterSpeakingTo))}.`;
+    }
+  }
+  const earlier = [...new Set(conjunctions[0] ?? [])].filter((id) => !id.startsWith('msg:'));
+  if (earlier.length) return `${who}'s story changed when you showed ${earlier.map(label).join(' and ')}.`;
+  return `${who}'s story changed.`;
+}
+
+/** Records a validated reply to a question started with beginQuestion. */
+export function applyReply(
+  c: CaseFile, state: GameState, suspectId: string, question: string, shownIds: string[], reply: Reply,
+  { charge = true }: { charge?: boolean } = {},
+): GameState {
+  const next = structuredClone(state);
+  const s = suspectState(next, suspectId);
+  let changed: Claim | undefined;
+  for (const id of reply.claimIds) {
+    const claim = c.claims.find((x) => x.id === id)!;
+    if (next.notebook.claimIds.includes(id)) continue;
+    next.notebook.claimIds.push(id);
+    s.known[id] ??= { via: 'said' };
+    for (const clueId of claim.reveals ?? []) {
+      if (!next.notebook.clueIds.includes(clueId)) next.notebook.clueIds.push(clueId);
+      s.known[clueId] ??= { via: 'said' };
+    }
+    if (claim.replaces?.length) {
+      next.retired.push(...claim.replaces.filter((old) => !next.retired.includes(old)));
+      // A story the player never heard cannot be seen to change.
+      if (claim.replaces.some((old) => state.notebook.claimIds.includes(old))) changed ??= claim;
+    }
+  }
+  if (changed) push(next, 'story', storyNotice(c, next, changed, shownIds));
+  s.history.push({ question, shownIds: [...shownIds], line: reply.line, move: reply.move, claimIds: [...reply.claimIds] });
+  if (charge) {
+    next.questionsLeft -= 1;
+    if (next.active) next.active.asked += 1;
+  }
+  return next;
+}
+
+/** Ends the interrogation. interviewed is set when a message round is now due. */
+export function endInterrogation(state: GameState): { state: GameState; interviewed: string | null } {
+  assertPlaying(state);
+  if (!state.active) throw new GameError('You are not interrogating anyone.');
+  const next = structuredClone(state);
+  const { suspectId, asked } = state.active;
+  next.active = null;
+  return { state: next, interviewed: asked > 0 ? suspectId : null };
+}
+
+const SEEN = [
+  (a: string, b: string) => `${a} and ${b} were seen talking.`,
+  (a: string, b: string) => `You notice ${a} speaking quietly with ${b}.`,
+  (a: string, b: string) => `A constable saw ${a} take ${b} aside.`,
+];
+
+/** Applies the round's messages in case order. They were all chosen from the same earlier state. */
+export function applyMessageRound(
+  c: CaseFile, state: GameState, interviewed: string, messages: (Message & { from: string })[],
+): GameState {
+  const next = structuredClone(state);
+  next.round += 1;
+  const sent = new Set<string>();
+  c.suspects.forEach((sender, index) => {
+    const m = messages.find((x) => x.from === sender.id);
+    if (!m || m.move === 'withhold' || sent.has(sender.id)) return;
+    sent.add(sender.id);
+    const record = { round: next.round, from: sender.id, to: m.to, line: m.line, move: m.move, claimIds: [...m.claimIds] };
+    suspectState(next, sender.id).messages.push(record);
+    const recipient = suspectState(next, m.to);
+    recipient.messages.push(record);
+    for (const id of [...m.claimIds, `msg:${sender.id}`]) {
+      recipient.known[id] ??= { via: 'message', afterSpeakingTo: interviewed };
+    }
+    const wording = SEEN[(next.round + index) % SEEN.length]!;
+    push(next, 'seen', wording(shortName(sender), shortName(suspect(c, m.to))));
+  });
+  return next;
+}
+
+/** A wrong verdict never says which half was wrong. */
+export function accuse(c: CaseFile, state: GameState, suspectId: string, motiveId: string): GameState {
+  assertPlaying(state);
+  const who = suspect(c, suspectId);
+  if (!c.motives.some((m) => m.id === motiveId)) throw new GameError('There is no such motive.');
+  if (state.accusationsLeft <= 0) throw new GameError('You have no accusations left.', 'over');
+  const next = structuredClone(state);
+  next.accusationsLeft -= 1;
+  if (suspectId === c.solution.culpritId && motiveId === c.solution.motiveId) {
+    next.status = 'solved';
+    next.active = null;
+    push(next, 'verdict', 'The accusation holds. Case solved.');
+    return next;
+  }
+  const cost = Math.min(c.limits.wrongAccusationCost, next.questionsLeft);
+  next.questionsLeft -= cost;
+  if (!next.wronglyAccused.includes(who.id)) next.wronglyAccused.push(who.id);
+  push(next, 'verdict', `That accusation does not hold up. You lose ${cost} questions.`);
+  if (next.accusationsLeft === 0) {
+    next.status = 'failed';
+    next.active = null;
+    push(next, 'verdict', 'You have no accusations left. The case goes cold.');
+  }
+  return next;
+}

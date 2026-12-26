@@ -1,11 +1,51 @@
-# Haldi Night: an interrogation game in Claude Code
+# Alibi Web
+
+A browser detective game. You question four suspects in an old Pune wada, by typing or by voice.
+They have private motives, talk among themselves between your interrogations, and may protect or
+blame one another. The case: **Haldi Night at Deshmukh Wada**.
+
+## Play
+
+Needs Node 24 or newer, and the `claude` CLI signed in (suspects run on it).
+
+```bash
+npm install
+npm run dev          # game server and web page; open http://127.0.0.1:5173
+```
+
+Ctrl+C stops both. To try the interface without any model calls, set `ALIBI_FAKE_LLM=1` first
+(PowerShell: `$env:ALIBI_FAKE_LLM=1`; cmd: `set ALIBI_FAKE_LLM=1`). The suspects then answer in
+notebook wording.
+
+Speech input uses the browser's Web Speech API (`en-IN`): hold the button, speak, release, edit,
+then send. Chrome may send your audio to Google's servers. Where speech is not supported, type.
+
+The same case can be played in the terminal with `npm run play -- haldi-night`.
+
+## Develop
+
+```bash
+npm test                          # all tests (no model is ever called)
+npm test -- server/app.test.ts    # one file
+npm run typecheck
+npm run lint
+npm run validate-case -- haldi-night
+```
+
+`engine/` owns the truth, `agents/` runs one suspect per character, `server/` is the HTTP API,
+`web/` is the page, `cases/` holds one JSON file per case. Model calls are logged to `logs/`.
+Don't open the case file if you mean to play it.
+
+## Legacy
+
+The first version of the game, played inside the Claude Code CLI with a Python referee.
 
 A murder mystery you play inside the Claude Code CLI. The main session is the desk sergeant
 (game master). Each suspect is a Claude Code subagent that knows only its own story. A small
 Python referee keeps the facts, the clock and the question budget, and a PreToolUse hook stops
 any agent from reading what it shouldn't.
 
-## Play
+### Play
 
 ```bash
 python3 tools/load_case.py haldi-night   # fresh game; run before starting claude
@@ -22,7 +62,7 @@ Then talk like an inspector:
 
 Play fair: don't open `cases/*/private/` yourself. It's your repo, so nothing truly stops you.
 
-## Layout
+### Layout
 
 ```
 CLAUDE.md                         spoiler-free rules (suspects don't load it: omitClaudeMd)
@@ -48,7 +88,7 @@ cases/haldi-night/
 state/                            generated per game (game.json, minds/*.json)
 ```
 
-## Writing a new case
+### Writing a new case
 
 1. Write `private/truth.md` first: killer, motive, a minute-by-minute timeline, the fair path.
 2. Write each character file from that timeline: what they did and saw, their lies, priorities,
