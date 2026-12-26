@@ -1,21 +1,33 @@
-import { useEffect, useMemo, useReducer, useRef } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { createActions } from './actions.ts';
 import { createApi } from './api.ts';
+import { focusHome } from './components/focus.ts';
+import { isDramatic } from './components/Drama.tsx';
 import { Game } from './components/Game.tsx';
-import type { Actions } from './components/Game.tsx';
+import type { Audio } from './components/Game.tsx';
 import { Mic } from './components/Mic.tsx';
-import { act, load, newGame, openCase, safeStore } from './game.ts';
+import { load, safeStore } from './game.ts';
 import type { Deps } from './game.ts';
+import { createSound } from './sound.ts';
 import { initialState, reducer } from './state.ts';
-import type { Pending } from './state.ts';
+import { voiceChoice, voiceDriver, webPlayer } from './voice.ts';
 
 export function App() {
   const [state, dispatch] = useReducer(reducer, initialState);
   const deps = useMemo<Deps>(() => ({ api: createApi(), store: safeStore(() => sessionStorage), dispatch }), []);
+  const sound = useMemo(() => createSound(), []);
+  const [muted, setMuted] = useState(sound.muted);
   const latest = useRef(state);
   latest.current = state;
-  /** Set at once, so a second click before the next render does nothing. */
-  const working = useRef(false);
   const started = useRef(false);
+  const choice = useMemo(() => voiceChoice(), []);
+  const [voiceOn, setVoiceOn] = useState(choice.on);
+  const player = useMemo(() => webPlayer(), []);
+  const voice = useMemo(() => voiceDriver({
+    player,
+    gameId: () => latest.current.view?.gameId ?? null,
+    enabled: () => latest.current.voiceReady && choice.on() && !sound.muted() && document.visibilityState !== 'hidden',
+  }), [player, choice, sound]);
 
   useEffect(() => {
     if (started.current) return;
@@ -23,43 +35,59 @@ export function App() {
     void load(deps);
   }, [deps]);
 
-  const actions = useMemo<Actions>(() => {
-    const run = (make: (gameId: string) => [Pending, Parameters<typeof act>[3]] | null) => {
-      const gameId = latest.current.view?.gameId;
-      if (!gameId || working.current) return;
-      const step = make(gameId);
-      if (!step) return;
-      working.current = true;
-      void act(deps, gameId, ...step).finally(() => { working.current = false; });
+  // Whatever just changed, the keyboard is not left on nothing.
+  useEffect(focusHome);
+
+  useEffect(() => {
+    const unlock = () => { sound.unlock(); player.unlock(); };
+    window.addEventListener('pointerdown', unlock, true);
+    window.addEventListener('keydown', unlock, true);
+    return () => {
+      window.removeEventListener('pointerdown', unlock, true);
+      window.removeEventListener('keydown', unlock, true);
     };
-    return {
-      open: () => openCase(deps, latest.current.view!.gameId),
-      visit: (suspectId) => dispatch({ type: 'visit', suspectId }),
-      leave: () => dispatch({ type: 'leave' }),
-      draft: (suspectId, text) => dispatch({ type: 'draft', suspectId, text }),
-      attach: (suspectId, id) => dispatch({ type: 'attach', suspectId, id }),
-      reread: (placeId) => dispatch({ type: 'reread', placeId }),
-      closePlace: () => dispatch({ type: 'closePlace' }),
-      dismissAfterwards: () => dispatch({ type: 'dismissAfterwards' }),
-      accusing: (open) => dispatch({ type: 'accusing', open }),
-      search: (placeId) => run((id) => [{ kind: 'search', placeId }, () => deps.api.search(id, placeId)]),
-      talk: (suspectId) => run((id) => {
-        const question = (latest.current.drafts[suspectId] ?? '').trim();
-        const shownIds = latest.current.attached[suspectId] ?? [];
-        if (!question) return null;
-        return [{ kind: 'talk', suspectId, question, shownIds }, () => deps.api.talk(id, suspectId, question, shownIds)];
-      }),
-      end: () => run((id) => [{ kind: 'end', suspectId: latest.current.view!.activeSuspectId! }, () => deps.api.end(id)]),
-      accuse: (suspectId, motiveId) => run((id) => [{ kind: 'accuse' }, () => deps.api.accuse(id, suspectId, motiveId)]),
-      newGame: () => void newGame(deps),
-      retry: () => { dispatch({ type: 'reset' }); void load(deps); },
+  }, [sound, player]);
+  // Nobody is left talking to a page out of sight.
+  useEffect(() => {
+    const hidden = () => { if (document.visibilityState === 'hidden') voice.hush(); };
+    window.addEventListener('visibilitychange', hidden);
+    window.addEventListener('pagehide', voice.hush);
+    return () => {
+      window.removeEventListener('visibilitychange', hidden);
+      window.removeEventListener('pagehide', voice.hush);
     };
-  }, [deps]);
+  }, [voice]);
+  useEffect(() => {
+    if (state.fresh.some(isDramatic)) sound.sting();
+  }, [sound, state.fresh]);
+  useEffect(() => {
+    if (state.closeup?.found.length) sound.paper();
+  }, [sound, state.closeup?.found]);
+
+  const actions = useMemo(() => createActions(deps, () => latest.current), [deps]);
+
+  const audio = useMemo<Audio>(() => ({
+    muted,
+    onMute: () => {
+      sound.setMuted(!muted);
+      setMuted(!muted);
+      if (!muted) voice.hush();
+    },
+    voice,
+    voiceOn,
+    onVoice: () => {
+      choice.set(!voiceOn);
+      setVoiceOn(!voiceOn);
+      if (voiceOn) voice.hush();
+    },
+    onMouth: sound.blip,
+    onWalk: sound.footsteps,
+  }), [muted, sound, voice, voiceOn, choice]);
 
   const mic = (suspectId: string) => (
     <Mic key={suspectId} disabled={state.pending !== null || state.accusing || state.view?.questionsLeft === 0}
-      onText={(text) => dispatch({ type: 'dictate', suspectId, text })} />
+      onText={(text) => dispatch({ type: 'dictate', suspectId, text })} onPress={voice.hush} />
   );
 
-  return <Game state={state} actions={actions} extra={mic} />;
+  return <Game state={state} actions={actions} extra={mic} audio={audio} />;
 }

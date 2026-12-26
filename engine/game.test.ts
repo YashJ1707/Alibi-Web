@@ -1,20 +1,23 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { haldi, searchAll, turn } from '../testing/support.ts';
-import { accuse, applyMessageRound, beginQuestion, endInterrogation, newGame, search } from './game.ts';
+import { accuse, applyMessageRound, beginQuestion, endInterrogation, examine, newGame } from './game.ts';
 import type { GameState, Message } from './types.ts';
 
 const c = haldi();
 const fresh = () => newGame(c, 'g');
 const texts = (s: GameState) => s.notices.map((n) => n.text);
 
-test('search costs 1, finds clues, and cannot be repeated', () => {
-  const { state, found } = search(c, fresh(), 'study');
-  assert.deepEqual(found, ['E1', 'E2', 'E5']);
-  assert.equal(state.questionsLeft, 39);
-  assert.throws(() => search(c, state, 'study'), /already searched/);
-  assert.throws(() => search(c, state, 'cellar'), /no such place/);
-  assert.throws(() => search(c, { ...state, questionsLeft: 0 }, 'laundry'), /No time left/);
+test('looking is free, finds only what that prop hides, and can be repeated', () => {
+  const { state, found } = examine(c, fresh(), 'desk');
+  assert.deepEqual(found, ['E2']);
+  assert.deepEqual(state.notebook.clueIds, ['E9', 'E2']);
+  assert.equal(state.questionsLeft, 40);
+  assert.deepEqual(examine(c, state, 'desk'), { state, found: [] });
+  assert.deepEqual(examine(c, state, 'bookshelf').found, []);
+  assert.throws(() => examine(c, state, 'study'), /nothing like that/);
+  assert.deepEqual(examine(c, { ...state, questionsLeft: 0 }, 'printer').found, ['E5'], 'the scene stays open when questions run out');
+  assert.throws(() => examine(c, { ...state, status: 'failed' }, 'printer'), { code: 'over' });
 });
 
 test('questions cost 1, and none can be asked at 0', () => {
@@ -69,6 +72,7 @@ test('a message round gives the recipient the ids and shows only that two people
   assert.deepEqual(state.suspects.anand!.known, {});
   assert.deepEqual(state.notebook, fresh().notebook, 'messages never reach the notebook');
   assert.equal(state.notices.length, 1);
+  assert.deepEqual(state.notices[0]!.seen, { round: state.round, from: 'kusum', to: 'meera' });
   const text = state.notices[0]!.text;
   assert.match(text, /Kusum/);
   assert.match(text, /Meera/);
@@ -129,7 +133,7 @@ test('two wrong accusations fail the case, never going below 0 questions', () =>
   state = accuse(c, state, 'rohit', 'unpaid-dues');
   assert.equal(state.status, 'failed');
   assert.throws(() => accuse(c, state, 'meera', 'plot-forgery'), /closed/);
-  assert.throws(() => search(c, state, 'study'), /closed/);
+  assert.throws(() => examine(c, state, 'desk'), /closed/);
 });
 
 test('the right culprit and motive solve it, even with no questions left', () => {
@@ -141,7 +145,7 @@ test('the right culprit and motive solve it, even with no questions left', () =>
 test('state transitions do not mutate their input', () => {
   const state = fresh();
   const copy = structuredClone(state);
-  search(c, state, 'study');
+  examine(c, state, 'desk');
   turn(c, state, 'kusum', [], ['K-argument']);
   accuse(c, state, 'anand', 'unpaid-dues');
   assert.deepEqual(state, copy);

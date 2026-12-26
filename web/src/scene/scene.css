@@ -1,0 +1,57 @@
+/* The shell sets --dx and --dy (-1..1) on an ancestor; far things move least, the foreground moves against them. */
+.scene-art { display: block; }
+.scene-art .layer-far { transform: translate(calc(var(--dx, 0) * 5px), calc(var(--dy, 0) * 3px)); }
+.scene-art .layer-back { transform: translate(calc(var(--dx, 0) * 10px), calc(var(--dy, 0) * 5px)); }
+.scene-art .layer-mid,
+.scene-art .layer-people,
+.scene-art .layer-hot { transform: translate(calc(var(--dx, 0) * 14px), calc(var(--dy, 0) * 7px)); }
+.scene-art .layer-front { transform: translate(calc(var(--dx, 0) * -26px), calc(var(--dy, 0) * -12px)); }
+
+.scene-art .hot { cursor: pointer; outline: none; }
+.scene-art .hot[aria-disabled] { pointer-events: none; }
+.scene-art .hot-glow,
+.scene-art .hot-prop .hot-tag { opacity: 0; transition: opacity 0.18s; }
+.scene-art .hot:hover .hot-glow,
+.scene-art .hot:focus-visible .hot-glow,
+.scene-art .hot:hover .hot-tag,
+.scene-art .hot:focus-visible .hot-tag { opacity: 1; }
+.scene-art .hot-tag text { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+
+.scene-art .glint { opacity: 0; animation: scene-glint 6s ease-in-out infinite; }
+.scene-art .sway { transform-box: fill-box; transform-origin: 50% 0; animation: scene-sway 5s ease-in-out infinite alternate; }
+.scene-art .flicker { transform-box: fill-box; transform-origin: 50% 100%; animation: scene-flicker 0.9s ease-in-out infinite alternate; }
+.scene-art .steam { opacity: 0; animation: scene-steam 4.5s ease-out infinite; }
+.scene-art .steam-1 { animation-delay: 1.5s; }
+.scene-art .steam-2 { animation-delay: 3s; }
+.scene-art .mote { animation: scene-mote 11s ease-in-out infinite alternate; }
+.scene-art .drip { animation: scene-drip 2.6s cubic-bezier(0.6, 0, 1, 1) infinite; }
+.scene-art .ripple { transform-box: fill-box; transform-origin: center; opacity: 0; animation: scene-ripple 2.6s ease-out infinite; }
+.scene-art .bird { animation: scene-bird 38s linear infinite; }
+.scene-art .wing { transform-box: fill-box; transform-origin: 50% 100%; animation: scene-wing 0.7s ease-in-out infinite alternate; }
+
+@keyframes scene-glint { 0%, 82%, 100% { opacity: 0; } 90% { opacity: 0.95; } }
+@keyframes scene-sway { from { transform: rotate(-0.7deg) skewX(-0.6deg); } to { transform: rotate(0.7deg) skewX(0.6deg); } }
+@keyframes scene-flicker { from { transform: scale(0.92, 1.08); } to { transform: scale(1.08, 0.9); } }
+@keyframes scene-steam { 0% { opacity: 0; transform: translateY(8px); } 35% { opacity: 0.4; } 100% { opacity: 0; transform: translateY(-34px); } }
+@keyframes scene-mote { from { transform: translate(0, 0); } to { transform: translate(26px, 44px); } }
+@keyframes scene-drip { 0%, 30% { transform: translateY(0); opacity: 1; } 75% { transform: translateY(128px); opacity: 1; } 76%, 100% { transform: translateY(128px); opacity: 0; } }
+@keyframes scene-ripple { 0%, 74% { opacity: 0; transform: scale(0.2); } 78% { opacity: 0.8; } 100% { opacity: 0; transform: scale(1.4); } }
+@keyframes scene-bird { from { transform: translateX(-260px); } to { transform: translateX(1860px); } }
+@keyframes scene-wing { from { transform: scaleY(1); } to { transform: scaleY(-0.4); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-art .layer { transform: none; }
+  .scene-art .sway,
+  .scene-art .flicker,
+  .scene-art .steam,
+  .scene-art .mote,
+  .scene-art .drip,
+  .scene-art .ripple,
+  .scene-art .bird,
+  .scene-art .wing,
+  .scene-art .glint { animation: none; }
+  .scene-art .steam { opacity: 0.25; }
+  .scene-art .hot-prop .glint { opacity: 0.6; }
+  .scene-art .hot-glow,
+  .scene-art .hot-tag { transition: none; }
+}

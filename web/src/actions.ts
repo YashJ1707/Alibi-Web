@@ -1,0 +1,62 @@
+// What the player can do, wired to the server and the reducer. No React, so it can be tested.
+import type { Actions } from './components/Game.tsx';
+import { act, keepFound, keepPlace, load, newGame, openCase } from './game.ts';
+import type { Deps } from './game.ts';
+import type { Pending, UiState } from './state.ts';
+
+export function createActions(deps: Deps, get: () => UiState): Actions {
+  const { api, store, dispatch } = deps;
+  /** Set at once, so a second click before the next render does nothing. */
+  let working = false;
+  const run = (make: (gameId: string) => [Pending, Parameters<typeof act>[3]] | null) => {
+    const view = get().view;
+    if (!view || working) return;
+    const step = make(view.gameId);
+    if (!step) return;
+    working = true;
+    void act(deps, view.gameId, ...step, view.notices.at(-1)?.id ?? 0).finally(() => { working = false; });
+  };
+  return {
+    open: () => openCase(deps, get().view!.gameId),
+    visit: (suspectId, place) => {
+      keepPlace(store, place);
+      dispatch({ type: 'visit', suspectId, place });
+    },
+    go: (placeId) => {
+      keepPlace(store, placeId);
+      dispatch({ type: 'go', placeId });
+    },
+    leave: () => dispatch({ type: 'leave' }),
+    draft: (suspectId, text) => dispatch({ type: 'draft', suspectId, text }),
+    attach: (suspectId, id) => dispatch({ type: 'attach', suspectId, id }),
+    notebook: (open) => dispatch({ type: 'notebook', open }),
+    closeup: () => dispatch({ type: 'closeup' }),
+    dismissAfterwards: () => dispatch({ type: 'dismissAfterwards' }),
+    dismissFresh: () => dispatch({ type: 'dismissFresh' }),
+    accusing: (open) => dispatch({ type: 'accusing', open }),
+    look: (propId, point) => {
+      const view = get().view;
+      if (working || !view) return;
+      dispatch({ type: 'look', propId, point });
+      // Looking again is only reading: nothing to ask the server.
+      if (view.places.some((p) => p.props.some((x) => x.id === propId && x.examined))) return;
+      const had = new Set(view.notebook.clues.map((c) => c.id));
+      run((id) => [{ kind: 'examine', propId }, async () => {
+        const answer = await api.examine(id, propId);
+        const found = answer.view.notebook.clues.filter((c) => !had.has(c.id)).map((c) => c.id);
+        if (found.length) keepFound(store, propId, found);
+        return answer;
+      }]);
+    },
+    talk: (suspectId) => run((id) => {
+      const question = (get().drafts[suspectId] ?? '').trim();
+      const shownIds = get().attached[suspectId] ?? [];
+      if (!question) return null;
+      return [{ kind: 'talk', suspectId, question, shownIds }, () => api.talk(id, suspectId, question, shownIds)];
+    }),
+    end: (place) => run((id) => [{ kind: 'end', suspectId: get().view!.activeSuspectId!, place }, () => api.end(id)]),
+    accuse: (suspectId, motiveId) => run((id) => [{ kind: 'accuse' }, () => api.accuse(id, suspectId, motiveId)]),
+    newGame: () => void newGame(deps),
+    retry: () => { dispatch({ type: 'reset' }); void load(deps); },
+  };
+}

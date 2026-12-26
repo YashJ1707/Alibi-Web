@@ -1,0 +1,9 @@
+# Direct dependencies of helper.py. After a change, regenerate requirements.lock:
+#   uv pip compile voice/requirements.in --python-version 3.12 --python-platform windows --torch-backend cpu \
+#     --generate-hashes --emit-index-url --no-emit-package spacy-curated-transformers \
+#     --no-emit-package curated-transformers --custom-compile-command "see voice/requirements.in" -o voice/requirements.lock
+# The two packages left out are only used by misaki's transformer mode and crash with this torch.
+torch==2.16.0
+kokoro==0.9.4
+misaki[en]==0.9.4
+en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl

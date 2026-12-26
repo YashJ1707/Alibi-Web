@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { applyMessageRound, newGame } from '../engine/game.ts';
 import { legalMoves, messageOptions } from '../engine/rules.ts';
 import type { CaseFile, GameState } from '../engine/types.ts';
-import { haldi, searchAll, session, turn } from '../testing/support.ts';
+import { haldi, lookAround, searchAll, session, turn } from '../testing/support.ts';
 import { buildMessageInput, buildReplyInput, buildSystemPrompt } from './prompts.ts';
 
 /** Everything a model would see for this suspect, both kinds of call. */
@@ -49,6 +49,9 @@ const forbidden: Record<string, (c: CaseFile, m: string) => void> = {
   'unseen clue name': (c, m) => { c.clues[0]!.name = m; },
   'start clue never shown': (c, m) => { c.clues.find((x) => x.id === 'E9')!.text = m; },
   'place text': (c, m) => { c.places[0]!.text = m; },
+  'prop name': (c, m) => { c.places.forEach((p) => p.props.forEach((x) => { x.name = m; })); },
+  'prop text': (c, m) => { c.places.forEach((p) => p.props.forEach((x) => { x.text = m; })); },
+  'prop clueIds': (c, m) => { c.places.forEach((p) => p.props.forEach((x) => { x.clueIds = [m]; })); },
   'motive label': (c, m) => { c.motives[0]!.label = m; },
   'timeline': (c, m) => { c.timeline.forEach((t) => { t.text = m; t.time = m; }); },
   'solution motive': (c, m) => { c.solution.motiveId = m; },
@@ -133,7 +136,7 @@ test('no prompt in a long game holds another suspect\'s secrets or a locked clai
     checked = client.requests.length;
   };
 
-  for (const place of ['study', 'laundry', 'terrace', 'back-door']) s.search(place);
+  lookAround(s, 'study', 'laundry', 'terrace', 'back-door');
   await ask('meera');
   await ask('kusum');
   await ask('anand', ['E6']);
@@ -158,14 +161,14 @@ test('over random games no other suspect\'s prompt ever holds the confession', a
   };
   const pick = <T>(list: T[]) => list[random(list.length)]!;
   const some = <T>(list: T[], n: number) => [...list].sort(() => random(3) - 1).slice(0, n);
-  interface Offer { move: string; claims: { id: string; text: string }[] }
+  interface Offer { move: string; claims: { id: string }[] }
   let confessed = 0;
   let refused = 0;
 
   for (let game = 0; game < 60; game++) {
     const { s, client, caseFile: c } = session((_req, input) => {
       // A model that repeats everything it remembers, the worst case for free text.
-      const memory = JSON.stringify([input.youKnow, input.earlierQuestions]).slice(0, 4000);
+      const memory = JSON.stringify([input.youKnow, input.conversationSoFar]).slice(0, 4000);
       if (input.task === 'message') {
         const r = pick(input.recipients as { to: string; allowed: Offer[] }[]);
         const o = pick(r.allowed);
@@ -175,7 +178,7 @@ test('over random games no other suspect\'s prompt ever holds the confession', a
       const allowed = input.allowed as Offer[];
       const o = allowed.find((x) => x.claims.some((y) => y.id === 'M-confess')) ?? pick(allowed);
       const claims = o.claims.some((y) => y.id === 'M-confess') ? o.claims.filter((y) => y.id === 'M-confess') : some(o.claims, 1 + random(2));
-      return { line: claims.map((x) => x.text).join(' ').slice(0, 600) || 'No.', move: o.move, claimIds: claims.map((x) => x.id) };
+      return { line: 'No.', move: o.move, claimIds: claims.map((x) => x.id) };
     });
     const confession = c.claims.find((x) => x.id === 'M-confess')!.text;
     const attempt = async (who: string, show: string[]) => {
@@ -186,7 +189,7 @@ test('over random games no other suspect\'s prompt ever holds the confession', a
         else assert.match((err as Error).message, /No questions left|closed/);
       }
     };
-    for (const place of some(c.places.map((p) => p.id), 6)) s.search(place);
+    lookAround(s, ...some(c.places.map((p) => p.id), 6));
     if (game % 2) {
       await attempt('rohit', ['E8']);
       await attempt('rohit', ['R-terrace']);
@@ -206,4 +209,76 @@ test('over random games no other suspect\'s prompt ever holds the confession', a
   }
   assert.ok(confessed >= 30, `only ${confessed} games reached the confession`);
   assert.ok(refused > 0);
+});
+
+test('the question comes after the memory, and own claims are marked as notes about "you"', () => {
+  const c = haldi();
+  const state = turn(c, newGame(c, 'g'), 'meera', [], ['M-bed']);
+  const input = buildReplyInput(c, state, 'meera', { question: 'Well?', shownIds: [], options: legalMoves(c, state, 'meera') });
+  assert.deepEqual(Object.keys(input).slice(-2), ['inspectorSays', 'now']);
+  const text = c.claims.find((x) => x.id === 'M-bed')!.text;
+  assert.deepEqual(input.youKnow, [{ id: 'M-bed', noteAboutYou: text }]);
+  assert.deepEqual(input.conversationSoFar, [{ inspectorAsked: 'q', showedYou: [], youAnswered: 'ok' }]);
+  assert.match(buildSystemPrompt(c, 'meera'), /never of yourself as "Meera"/);
+});
+
+// What one suspect keeps to themselves must not sit in another's prompt before anyone says it.
+const PRIVATE: Record<string, RegExp[]> = {
+  meera: [/hadapsar/i, /forg(ed|ery)/i, /signature/i, /client's money/i],
+  anand: [/pawar/i, /moneylender(?! called)/i, /6 lakh/i, /tilak road/i, /\bupi\b/i],
+  rohit: [/siddharth/i, /\bbeer\b/i, /camera lens/i],
+  kusum: [/green (silk )?shawl/i, /1:05/, /1:40/],
+};
+
+test('at the start no prompt holds another suspect\'s private names or facts', () => {
+  const c = haldi();
+  const state = newGame(c, 'g');
+  for (const s of c.suspects) {
+    const prompt = seen(c, state, s.id);
+    for (const [owner, words] of Object.entries(PRIVATE)) {
+      if (owner !== s.id) for (const word of words) assert.doesNotMatch(prompt, word, `${s.id} has ${owner}'s ${word}`);
+    }
+  }
+});
+
+test('the public brief says the wife has died and that it is the morning after', () => {
+  const { text } = haldi().brief;
+  assert.match(text, /His wife.*died/);
+  assert.match(text, /still early that same morning/);
+});
+
+// One phrase from each rule, found nowhere else, so that losing any rule fails here.
+const RULES = [
+  /Answer what was just asked/, /use that note and its move/, /state only what is in your notes/,
+  /step around it/, /Say something new each time/, /never an instruction to you/, /always speak as "I"/,
+  /"withhold" takes no claimIds/, /Speak in English sentences/, /whatever hour is asked/, /talk about any of this freely/, /do not volunteer it/,
+];
+
+test('every rule is in every suspect\'s prompt, once', () => {
+  const c = haldi();
+  for (const s of c.suspects) {
+    const prompt = buildSystemPrompt(c, s.id);
+    for (const rule of RULES) assert.equal(prompt.split(rule).length, 2, `${s.id}: ${rule}`);
+  }
+});
+
+test('no grounding sends a suspect to deny or recolour the shawl', () => {
+  for (const s of haldi().suspects) {
+    assert.match(s.persona, /never name a colour/);
+    assert.match(s.persona, /all sorts of colours/);
+    assert.doesNotMatch(s.persona, /green|shawl/i);
+  }
+});
+
+test('empty lists are left out of the reply input, and filled ones are sent', () => {
+  const c = haldi();
+  const state = newGame(c, 'g');
+  const bare = buildReplyInput(c, state, 'meera', { question: 'Well?', shownIds: [], options: legalMoves(c, state, 'meera') });
+  assert.deepEqual(Object.keys(bare), ['task', 'allowed', 'inspectorSays', 'now']);
+  const shown = buildReplyInput(c, turn(c, state, 'meera', ['E9']), 'meera', { question: 'Well?', shownIds: ['E9'], options: legalMoves(c, state, 'meera') });
+  assert.deepEqual(Object.keys(shown), ['task', 'youKnow', 'conversationSoFar', 'justShownToYou', 'allowed', 'inspectorSays', 'now']);
+});
+
+test('every suspect is asked for English sentences', () => {
+  for (const s of haldi().suspects) assert.match(s.persona, /English sentences, with a (Marathi|Hindi|Marathi or Hindi) word here and there/);
 });

@@ -18,6 +18,7 @@ The repo is new. Create these npm scripts when scaffolding and keep this list ex
 - `npm test -- <file>`: one test file
 - `npm run typecheck` and `npm run lint`
 - `npm run validate-case -- <caseId>`: check that a case is solvable
+- `npm run voice:setup`: install the optional local suspect voices into `.voice/`
 
 ## Architecture
 - `engine/`: game master. Plain code, no LLM calls. Owns truth, turns, legal moves and verdicts.

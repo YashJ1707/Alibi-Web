@@ -1,6 +1,7 @@
 // Brows, eyes and mouth: the parts that change with mood. All four faces share one anchor grid.
 import { useId } from 'react';
 import type { Mood } from '../../../engine/view.ts';
+import type { Mouth as Shape } from '../speaking.ts';
 
 export interface FaceStyle {
   brow: string;
@@ -36,7 +37,7 @@ function Eye({ x, side, mood, look }: { x: number; side: 1 | -1; mood: Mood; loo
   const shape = `${lid} C${x - side * 5} ${y + e.low} ${x + side * 6} ${y + e.low} ${outer} ${y}Z`;
   const clip = useId();
   return (
-    <g>
+    <g className="ch-blink" style={{ transformOrigin: `${x}px ${y}px` }}>
       <clipPath id={clip}><path d={shape} /></clipPath>
       <path d={shape} fill="#f3e4d2" />
       <g clipPath={`url(#${clip})`}>
@@ -102,7 +103,53 @@ function Mouth({ mood, lip }: { mood: Mood; lip: string }) {
   );
 }
 
-export function Face({ mood, look }: { mood: Mood; look: FaceStyle }) {
+/** Where the corners of the mouth sit in each mood, and how the lips move away from them. */
+const OPEN: Record<Mood, { left: [number, number]; right: [number, number]; lift: number; drop: number }> = {
+  calm: { left: [108, 171], right: [132, 171], lift: 0, drop: 0 },
+  nervous: { left: [108, 173], right: [133, 169], lift: 0, drop: -1 },
+  angry: { left: [105, 176], right: [135, 176], lift: 3, drop: -2 },
+  sad: { left: [109, 178], right: [131, 178], lift: 3, drop: -3 },
+};
+
+function OpenMouth({ mood, shape, lip }: { mood: Mood; shape: Exclude<Shape, 'rest'>; lip: string }) {
+  const clip = useId();
+  const o = OPEN[mood];
+  const [lx, ly] = o.left;
+  const [rx, ry] = o.right;
+  const mid = (ly + ry) / 2;
+  let d: string;
+  let top: number;
+  let bottom: number;
+  if (shape === 'round') {
+    const w = mood === 'angry' ? 9.5 : mood === 'sad' ? 6.5 : 7.5;
+    const h = mood === 'angry' ? 8 : mood === 'sad' ? 7 : 9;
+    const cx = mood === 'nervous' ? 122 : 120;
+    const cy = mid + (mood === 'angry' ? -1 : mood === 'sad' ? -1 : 2);
+    top = cy - h;
+    bottom = cy + h;
+    d = `M${cx - w} ${cy} C${cx - w} ${top - 1} ${cx + w} ${top - 1} ${cx + w} ${cy} C${cx + w} ${bottom + 1} ${cx - w} ${bottom + 1} ${cx - w} ${cy}Z`;
+  } else {
+    const narrow = shape === 'small' ? 3 : 0;
+    top = mid - (shape === 'small' ? 3 : 5) - o.lift;
+    bottom = mid + (shape === 'small' ? 5 : 13) + o.drop;
+    d = `M${lx + narrow} ${ly} Q120 ${2 * top - mid} ${rx - narrow} ${ry} Q120 ${2 * bottom - mid} ${lx + narrow} ${ly}Z`;
+  }
+  const teeth = shape === 'wide' || mood === 'angry' || shape === 'small';
+  return (
+    <g>
+      <clipPath id={clip}><path d={d} /></clipPath>
+      <path d={d} fill="#3a1216" />
+      <g clipPath={`url(#${clip})`}>
+        {shape !== 'small' && <ellipse cx="120" cy={bottom} rx="9" ry="5" fill="#c05a5c" />}
+        {teeth && <rect x="100" y={top - 2} width="40" height={shape === 'small' ? 4.6 : 5.8} fill="#f1e2cc" />}
+        {shape === 'wide' && mood === 'angry' && <rect x="100" y={bottom - 3.4} width="40" height="6" fill="#e6d3bb" />}
+      </g>
+      <path d={d} fill="none" stroke={lip} strokeWidth={shape === 'round' ? 3.6 : 2.8} strokeLinejoin="round" />
+    </g>
+  );
+}
+
+export function Face({ mood, look, mouth = 'rest' }: { mood: Mood; look: FaceStyle; mouth?: Shape }) {
   return (
     <g className="face" data-mood={mood}>
       <Eye x={98} side={-1} mood={mood} look={look} />
@@ -111,7 +158,7 @@ export function Face({ mood, look }: { mood: Mood; look: FaceStyle }) {
       <Brow x={143} side={1} mood={mood} look={look} />
       <path d="M123 120 C123 134 131 146 129 151 Q126 156 119 154" fill="none" stroke="#6e3524" strokeWidth={2} strokeLinecap="round" opacity={0.75} />
       <path d="M111 151 Q113 155 117 153" fill="none" stroke="#6e3524" strokeWidth={2} strokeLinecap="round" opacity={0.75} />
-      <Mouth mood={mood} lip={look.lip} />
+      {mouth === 'rest' ? <Mouth mood={mood} lip={look.lip} /> : <OpenMouth mood={mood} shape={mouth} lip={look.lip} />}
       {mood === 'angry' && <path d="M116 100 l2 11 M125 100 l-2 11" stroke="#6e3524" strokeWidth={1.6} strokeLinecap="round" fill="none" />}
       {mood === 'nervous' && <path d="M79 100 q6 9 3 13 a4 4 0 0 1 -7 -2 q0 -4 4 -11Z" fill="#cfe4ff" opacity={0.8} />}
     </g>

@@ -7,11 +7,13 @@ export const PRIVACY = 'Chrome may send your audio to Google\'s servers to turn 
 interface Props {
   disabled: boolean;
   onText: (text: string) => void;
+  /** Called as the button goes down, so the suspect stops before the microphone listens. */
+  onPress?: () => void;
   /** Tests pass their own; the browser's is used otherwise. */
   recogniser?: RecognitionCtor | null;
 }
 
-export function Mic({ disabled, onText, recogniser }: Props) {
+export function Mic({ disabled, onText, onPress, recogniser }: Props) {
   const Ctor = recogniser === undefined ? recognitionCtor(globalThis) : recogniser;
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState('');
@@ -35,7 +37,10 @@ export function Mic({ disabled, onText, recogniser }: Props) {
 
   if (!Ctor) return <p className="mic-note">This browser cannot turn speech into text. Type your question instead.</p>;
 
-  const press = () => talk.current?.press();
+  const press = () => {
+    onPress?.();
+    talk.current?.press();
+  };
   const release = () => talk.current?.release();
   const isKey = (key: string) => key === ' ' || key === 'Enter';
 

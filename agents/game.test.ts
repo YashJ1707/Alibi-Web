@@ -1,15 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { session } from '../testing/support.ts';
-import { CANNED_LINE } from './game.ts';
+import { haldi, lookAround, session } from '../testing/support.ts';
+import { FALLBACK_LINES } from './lineCheck.ts';
 
 const withheld = { line: 'Nothing.', move: 'withhold', claimIds: [] };
 
 test('the case can be played from start to a solved verdict with player actions only', async () => {
   const { s } = session();
-  s.search('study');
-  s.search('laundry');
-  s.search('terrace');
+  lookAround(s, 'study', 'laundry', 'terrace');
   await s.talk('kusum', 'What did you see?', ['E3', 'E5']);
   await s.talk('rohit', 'Were you on the terrace?', ['E8']);
   await s.talk('rohit', 'So you were up there. What did you see?', ['R-terrace']);
@@ -56,7 +54,7 @@ test('every message in a round is chosen before any is delivered', async () => {
 
 test('showing the confession to someone else is refused before any call or charge', async () => {
   const { s, client } = session();
-  for (const place of ['study', 'laundry', 'terrace']) s.search(place);
+  lookAround(s, 'study', 'laundry', 'terrace');
   await s.talk('rohit', 'Terrace?', ['E8']);
   await s.talk('rohit', 'And?', ['R-terrace']);
   await s.talk('meera', 'Explain.', ['E3', 'E4', 'E2']);
@@ -86,14 +84,14 @@ test('an invalid reply is retried once, saying what was wrong', async () => {
   assert.deepEqual(logs.map((l) => [l.move, l.error === null]), [['confess', false], ['withhold', true]]);
 });
 
-test('two invalid replies withhold with the canned line, even under pressure', async () => {
+test('two invalid replies withhold with a fallback line, even under pressure', async () => {
   const { s, client } = session(() => ({ line: 'x', move: 'withhold', claimIds: [] }));
-  s.search('laundry');
+  lookAround(s, 'laundry');
   await s.talk('meera', 'Yours?', ['E3']); // pressed, so withhold is not on offer
   assert.equal(client.requests.length, 2);
-  assert.equal(s.view.transcripts.meera![0]!.line, CANNED_LINE);
+  assert.ok(FALLBACK_LINES.includes(s.view.transcripts.meera![0]!.line));
   assert.equal(s.view.notebook.claims.length, 0);
-  assert.equal(s.view.questionsLeft, 38);
+  assert.equal(s.view.questionsLeft, 40, 'the player is not charged for a stock line');
   assert.deepEqual(s.view.notices, []);
 });
 
@@ -103,17 +101,17 @@ test('an outage is announced and not charged', async () => {
   assert.equal(client.requests.length, 2);
   assert.equal(s.view.questionsLeft, 40);
   assert.deepEqual(s.view.notices.map((n) => n.text), ['Kusum would not answer.']);
-  assert.equal(s.view.transcripts.kusum![0]!.line, CANNED_LINE);
+  assert.ok(FALLBACK_LINES.includes(s.view.transcripts.kusum![0]!.line));
   assert.deepEqual(logs.map((l) => l.error), ['boom', 'boom']);
   await s.end();
   assert.equal(client.requests.length, 2, 'nothing was asked, so no message round');
 });
 
-test('an outage then an invalid reply is charged but still announced', async () => {
+test('an outage then an invalid reply is not charged, and is announced', async () => {
   let calls = 0;
   const { s } = session(() => (calls++ === 0 ? new Error('boom') : { nonsense: true }));
   await s.talk('kusum', 'Well?');
-  assert.equal(s.view.questionsLeft, 39);
+  assert.equal(s.view.questionsLeft, 40);
   assert.equal(s.view.notices.length, 1);
 });
 
@@ -132,7 +130,7 @@ test('only one action at a time', async () => {
   const { s } = session();
   const first = s.talk('kusum', 'One?');
   assert.equal(s.isBusy, true);
-  assert.throws(() => s.search('study'), { code: 'busy' });
+  assert.throws(() => s.examine('desk'), { code: 'busy' });
   await assert.rejects(s.talk('kusum', 'Two?'), { code: 'busy' });
   await first;
   assert.equal(s.isBusy, false);
@@ -154,4 +152,102 @@ test('every call is logged', async () => {
     { gameId: logs[0]!.gameId, suspectId: logs[0]!.suspectId, kind: logs[0]!.kind, move: logs[0]!.move, ms: logs[0]!.ms, system: logs[0]!.system, input: logs[0]!.input },
     { gameId: 'test-game', suspectId: 'kusum', kind: 'reply', move: 'share', ms: 0, system: client.requests[0]!.system, input: client.requests[0]!.input },
   );
+});
+
+const said = (line: string) => ({ line, move: 'withhold', claimIds: [] });
+const lines = (s: ReturnType<typeof session>['s'], who: string) => s.view.transcripts[who]!.map((h) => h.line);
+
+test('a line in the third person or copied from a note is retried, saying what was wrong', async () => {
+  for (const bad of ['Kusum Tai says she was in her room.', 'Kusum was very frightened, saheb.', haldi().claims.find((x) => x.id === 'K-argument')!.text]) {
+    let calls = 0;
+    const { s, client } = session(() => said(calls++ === 0 ? bad : 'I am very frightened, saheb.'));
+    await s.talk('kusum', 'How are you?');
+    assert.equal(client.requests.length, 2, bad);
+    assert.match(client.requests[1]!.input, /yourLastReplyWasRejected.*line /);
+    assert.deepEqual(lines(s, 'kusum'), ['I am very frightened, saheb.']);
+  }
+});
+
+test('a repeated line is retried, and two repeats end in a fallback that varies', async () => {
+  const { s, client } = session(() => said('I liked him well enough, but he was a hard man.'));
+  for (const q of ['Bhaskar?', 'Bhaskar?', 'And him?', 'Well?']) await s.talk('kusum', q);
+  assert.equal(client.requests.length, 7);
+  const heard = lines(s, 'kusum');
+  assert.equal(new Set(heard).size, 4);
+  for (const line of heard.slice(1)) assert.ok(FALLBACK_LINES.includes(line), line);
+  assert.deepEqual(s.view.notices, []);
+});
+
+test('a forced claim dodged by a bad line is forced again when shown again', async () => {
+  let calls = 0;
+  const { s } = session(() => (calls++ < 2
+    ? { line: 'Meera says nothing.', move: 'share', claimIds: ['M-sunita-green'] }
+    : { line: 'Half the house wore green, including Sunita bhabhi.', move: 'share', claimIds: ['M-sunita-green'] }));
+  lookAround(s, 'laundry');
+  await s.talk('meera', 'Yours?', ['E3']);
+  assert.equal(s.view.notebook.claims.length, 0);
+  await s.talk('meera', 'I ask again.', ['E3']);
+  assert.deepEqual(s.view.notebook.claims.map((x) => x.id), ['M-sunita-green']);
+});
+
+test('small talk can be answered without a claim whenever nothing is shown', async () => {
+  const { s, client } = session(() => said('Poha, saheb, with plenty of lemon.'));
+  for (const who of ['meera', 'kusum', 'anand', 'rohit']) {
+    await s.talk(who, 'What do you like to eat?');
+  }
+  const asked = client.requests.map((r) => JSON.parse(r.input) as { task: string; allowed: { move: string }[] })
+    .filter((i) => i.task === 'reply');
+  assert.equal(asked.length, 4);
+  for (const input of asked) assert.ok(input.allowed.some((o) => o.move === 'withhold'));
+  assert.deepEqual(s.view.notebook.claims, []);
+});
+
+test('the fake is plainly a test line, first person, and does not repeat over a long talk', async () => {
+  const { s, client } = session();
+  for (let i = 0; i < 20; i++) await s.talk('kusum', i % 2 ? 'Where were you last night?' : 'Hello there');
+  const heard = lines(s, 'kusum');
+  assert.equal(client.requests.length, 20, 'no fake line was rejected');
+  for (const line of heard) assert.match(line, /^\[TEST\] /);
+  assert.match(heard[1]!, /Where were you/);
+  assert.ok(new Set(heard).size >= 8);
+});
+
+test('a note without the speaker\'s name in front is caught by the note check', async () => {
+  let calls = 0;
+  const { s, client } = session(() => (calls++ === 0
+    ? { line: 'She went to bed by 11:30, exhausted after the haldi.', move: 'share', claimIds: ['M-bed'] }
+    : { line: 'I turned in by half past eleven, worn out.', move: 'share', claimIds: ['M-bed'] }));
+  await s.talk('meera', 'Where were you?');
+  assert.equal(client.requests.length, 2);
+  assert.match(client.requests[1]!.input, /notebook note/);
+  assert.equal(s.view.questionsLeft, 39);
+});
+
+test('an echoed question is cut from the line without another call', async () => {
+  const { s, client } = session(() => said('Rain? The sky has been grey since dawn.'));
+  await s.talk('kusum', 'Will it rain today?');
+  assert.equal(client.requests.length, 1);
+  assert.deepEqual(lines(s, 'kusum'), ['The sky has been grey since dawn.']);
+});
+
+test('a failed turn marks nothing: no charge, no notice, no broken claim, nothing shown', async () => {
+  let fail = false;
+  const { s } = session(() => (fail ? { nonsense: true }
+    : { line: 'I turned in by half past eleven.', move: 'share', claimIds: ['M-bed'] }));
+  lookAround(s, 'study');
+  await s.talk('meera', 'Where were you?');
+  const before = structuredClone(s.view);
+  fail = true;
+  await s.talk('meera', 'Explain this.', ['E5']);
+  const after = s.view;
+  assert.equal(after.transcripts.meera!.length, 2);
+  assert.deepEqual(after.transcripts.meera![1]!.shownIds, []);
+  assert.deepEqual({ ...after, transcripts: before.transcripts }, before);
+});
+
+test('an echo is cut from small talk but a line with a claim is left as written', async () => {
+  const line = 'Where? I was in my bed by half past eleven.';
+  const { s } = session(() => ({ line, move: 'share', claimIds: ['M-bed'] }));
+  await s.talk('meera', 'Where were you?');
+  assert.equal(s.view.transcripts.meera![0]!.line, line);
 });

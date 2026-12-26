@@ -1,0 +1,107 @@
+// Tiny synthesised sounds. Nothing plays before the player has touched the page, and a browser
+// without WebAudio is simply silent. `blip` stands in for a voice.
+const KEY = 'alibi.muted';
+
+export interface Sound {
+  muted: () => boolean;
+  setMuted: (muted: boolean) => void;
+  /** Told of every change; returns how to stop being told. */
+  watch: (changed: () => void) => () => void;
+  /** Call from a user gesture. */
+  unlock: () => void;
+  footsteps: () => void;
+  paper: () => void;
+  sting: () => void;
+  blip: (suspectId: string) => void;
+}
+
+const PITCH: Record<string, number> = { meera: 330, kusum: 270, anand: 150, rohit: 190 };
+
+export function createSound(store: () => Pick<Storage, 'getItem' | 'setItem'> = () => localStorage): Sound {
+  let muted = false;
+  try {
+    muted = store().getItem(KEY) === '1';
+  } catch {
+    // Blocked storage: the choice just does not last.
+  }
+  let ctx: AudioContext | null = null;
+  let lastBlip = 0;
+  const watchers = new Set<() => void>();
+
+  /** A short note, or a burst of filtered noise when `noise` is set. */
+  function hit(at: number, length: number, gain: number, freq: number, type: OscillatorType | 'noise') {
+    if (!ctx || muted) return;
+    try {
+      const start = ctx.currentTime + at;
+      const volume = ctx.createGain();
+      volume.gain.setValueAtTime(0.0001, start);
+      volume.gain.exponentialRampToValueAtTime(gain, start + 0.008);
+      volume.gain.exponentialRampToValueAtTime(0.0001, start + length);
+      volume.connect(ctx.destination);
+      if (type === 'noise') {
+        const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * length), ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = freq;
+        source.connect(filter).connect(volume);
+        source.start(start);
+      } else {
+        const osc = ctx.createOscillator();
+        osc.type = type;
+        osc.frequency.value = freq;
+        osc.connect(volume);
+        osc.start(start);
+        osc.stop(start + length);
+      }
+    } catch {
+      // Sound is never worth an error.
+    }
+  }
+
+  return {
+    muted: () => muted,
+    setMuted(value) {
+      muted = value;
+      try {
+        store().setItem(KEY, value ? '1' : '0');
+      } catch {
+        // As above.
+      }
+      for (const changed of [...watchers]) changed();
+    },
+    watch(changed) {
+      watchers.add(changed);
+      return () => void watchers.delete(changed);
+    },
+    unlock() {
+      try {
+        ctx ??= new AudioContext();
+        if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+      } catch {
+        ctx = null;
+      }
+    },
+    footsteps() {
+      [0, 0.22, 0.44].forEach((at, i) => hit(at, 0.09, 0.14, i % 2 ? 420 : 320, 'noise'));
+    },
+    paper() {
+      hit(0, 0.18, 0.08, 3500, 'noise');
+      hit(0.12, 0.5, 0.07, 660, 'sine');
+      hit(0.24, 0.6, 0.06, 990, 'sine');
+    },
+    sting() {
+      hit(0, 0.55, 0.09, 110, 'sawtooth');
+      hit(0, 0.55, 0.06, 116.5, 'sawtooth');
+      hit(0, 0.15, 0.18, 900, 'noise');
+    },
+    blip(suspectId) {
+      if (!ctx || Date.now() - lastBlip < 90) return;
+      lastBlip = Date.now();
+      hit(0, 0.07, 0.035, (PITCH[suspectId] ?? 220) * (0.94 + Math.random() * 0.12), 'triangle');
+    },
+  };
+}

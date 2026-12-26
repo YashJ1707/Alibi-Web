@@ -1,20 +1,36 @@
 // Starts the game server on this computer only.
 import { ClaudeCliClient } from '../agents/claudeCli.ts';
 import { FakeLlmClient } from '../agents/fake.ts';
+import { VoiceService } from '../voice/service.ts';
 import { createApp } from './app.ts';
+import { settings } from './ports.ts';
+import type { Settings } from './ports.ts';
 
 export const HOST = '127.0.0.1';
-export const PORT = 8787;
 
-const fake = process.env.ALIBI_FAKE_LLM === '1';
-const server = createApp({ client: fake ? new FakeLlmClient() : new ClaudeCliClient() });
+let config: Settings;
+try {
+  config = settings();
+} catch (err) {
+  console.error((err as Error).message);
+  process.exit(1);
+}
+const { testMode, api, web } = config;
+const voice = process.env.ALIBI_VOICE === '0' ? new VoiceService() : VoiceService.installed();
+const server = createApp({
+  voice,
+  client: testMode ? new FakeLlmClient() : new ClaudeCliClient(), testMode, webPorts: [web],
+});
 
 server.on('error', (err: NodeJS.ErrnoException) => {
   console.error(err.code === 'EADDRINUSE'
-    ? `Port ${PORT} is already in use. Is the game already running?`
+    ? `Port ${api} is already in use. Is a game already running? Stop it, or set ALIBI_API_PORT.`
     : `The game server failed: ${err.message}`);
   process.exit(1);
 });
-server.listen(PORT, HOST, () => {
-  console.log(`Game server on http://${HOST}:${PORT}${fake ? ' (fake suspects, no model calls)' : ''}`);
+server.listen(api, HOST, () => {
+  voice.start();
+  console.log(`Game server on http://${HOST}:${api}${testMode ? ' (TEST MODE: scripted replies, no model calls)' : ''}`);
+  // `npm run dev` waits for this before it opens the page, so the page never talks to another server.
+  process.send?.('listening');
 });

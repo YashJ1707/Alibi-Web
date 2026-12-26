@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PlayerView } from '../../../engine/view.ts';
 import { Portrait } from '../art/Portrait.tsx';
+import { useModal } from './focus.ts';
 import { shortName } from './names.ts';
 
 interface Props {
@@ -16,16 +17,21 @@ export function Accuse({ view, cost, busy, onAccuse, onCancel }: Props) {
   const [motiveId, setMotive] = useState('');
   const [confirming, setConfirming] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const keys = useModal(dialog, () => { if (!busy) onCancel(); });
   useEffect(() => {
     if (dialog.current && !dialog.current.open) dialog.current.showModal();
   }, []);
+  // Each step starts at its own first control.
+  useEffect(() => {
+    dialog.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true });
+  }, [confirming]);
 
   const suspect = view.suspects.find((s) => s.id === suspectId);
   const motive = view.motives.find((m) => m.id === motiveId);
   const lost = Math.min(cost, view.questionsLeft);
 
   return (
-    <dialog ref={dialog} className="accuse" aria-labelledby="accuse-title" onCancel={(e) => { e.preventDefault(); if (!busy) onCancel(); }}>
+    <dialog ref={dialog} className="accuse" aria-labelledby="accuse-title" onKeyDown={keys} onCancel={(e) => { e.preventDefault(); if (!busy) onCancel(); }}>
       <h2 id="accuse-title">Name the killer</h2>
       {confirming && suspect && motive ? (
         <div>
@@ -35,8 +41,8 @@ export function Accuse({ view, cost, busy, onAccuse, onCancel }: Props) {
             {view.accusationsLeft === 1 && ' This is your last: the case will go cold.'}
           </p>
           <div className="row">
-            <button type="button" disabled={busy} onClick={() => setConfirming(false)}>Think again</button>
-            <button type="button" className="danger" disabled={busy} onClick={() => onAccuse(suspect.id, motive.id)}>Make the accusation</button>
+            <button type="button" data-autofocus disabled={busy} onClick={() => setConfirming(false)}>Think again</button>
+            <button type="button" className="danger" disabled={busy} onClick={(e) => { if (e.detail <= 1) onAccuse(suspect.id, motive.id); }}>Make the accusation</button>
           </div>
         </div>
       ) : (
@@ -45,7 +51,7 @@ export function Accuse({ view, cost, busy, onAccuse, onCancel }: Props) {
             <legend>Who did it?</legend>
             {view.suspects.map((s) => (
               <label key={s.id}>
-                <input type="radio" name="suspect" value={s.id} checked={suspectId === s.id} onChange={() => setSuspect(s.id)} />
+                <input type="radio" data-autofocus={s.id === (suspectId || view.suspects[0]!.id) ? true : undefined} name="suspect" value={s.id} checked={suspectId === s.id} onChange={() => setSuspect(s.id)} />
                 <Portrait suspectId={s.id} mood={s.mood} />
                 <span>{shortName(s)}</span>
               </label>
@@ -61,7 +67,8 @@ export function Accuse({ view, cost, busy, onAccuse, onCancel }: Props) {
             ))}
           </fieldset>
           <div className="row">
-            <button type="button" onClick={onCancel}>Not yet</button>
+            {/* A double click on the step before must not fall through to the button now under the pointer. */}
+            <button type="button" onClick={(e) => { if (e.detail <= 1) onCancel(); }}>Not yet</button>
             <button type="submit" className="primary" disabled={!suspect || !motive}>Continue</button>
           </div>
         </form>

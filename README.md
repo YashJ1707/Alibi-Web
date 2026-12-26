@@ -13,9 +13,25 @@ npm install
 npm run dev          # game server and web page; open http://127.0.0.1:5173
 ```
 
-Ctrl+C stops both. To try the interface without any model calls, set `ALIBI_FAKE_LLM=1` first
-(PowerShell: `$env:ALIBI_FAKE_LLM=1`; cmd: `set ALIBI_FAKE_LLM=1`). The suspects then answer in
-notebook wording.
+Ctrl+C stops both. If a port is already taken, it says so and stops; set `ALIBI_API_PORT` or
+`ALIBI_WEB_PORT` to use another.
+
+### Test mode
+
+To try the interface without any model calls, set `ALIBI_FAKE_LLM=1` first
+(PowerShell: `$env:ALIBI_FAKE_LLM=1`; cmd: `set ALIBI_FAKE_LLM=1`). The suspects are then scripted and
+answer in notebook wording. Test mode runs at http://127.0.0.1:5174 (game server on 8788), never on
+the real game's ports, and every screen carries a banner saying so.
+
+You walk through the wada: take doors and stairs in the pictures, or jump with the floor plan
+underneath. Click or tap things to look at them closely (free; evidence goes into your notebook) and
+people to question them. Only questions use up the morning. Move the pointer, or drag on a phone, to
+look around; everything also works from the keyboard. The sounds can be turned off in the header.
+
+Suspects' lines appear as they say them, with soft blips that the header button turns off. They can
+also speak aloud, with voices that run on your computer: run `npm run voice:setup` once (64-bit
+Windows, about 600 MB to download, 1.4 GB on disk). Set `ALIBI_VOICE=0` to switch them off. See
+[voice/README.md](voice/README.md) for details and licences.
 
 Speech input uses the browser's Web Speech API (`en-IN`): hold the button, speak, release, edit,
 then send. Chrome may send your audio to Google's servers. Where speech is not supported, type.

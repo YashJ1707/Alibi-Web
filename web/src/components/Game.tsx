@@ -1,17 +1,15 @@
 // Chooses the screen. All state comes in as props, so it can be rendered in tests.
 import type { ReactNode } from 'react';
 import { roomOf } from '../state.ts';
+import type { SpeechDriver } from '../speaking.ts';
 import type { UiState } from '../state.ts';
 import { Accuse } from './Accuse.tsx';
 import { Ending } from './Ending.tsx';
-import { Header } from './Header.tsx';
-import { House } from './House.tsx';
-import type { HouseActions } from './House.tsx';
-import { Room } from './Room.tsx';
-import type { RoomActions } from './Room.tsx';
 import { StartScreen } from './StartScreen.tsx';
+import { World } from './World.tsx';
+import type { WorldActions } from './World.tsx';
 
-export interface Actions extends HouseActions, RoomActions {
+export interface Actions extends WorldActions {
   open: () => void;
   accusing: (open: boolean) => void;
   accuse: (suspectId: string, motiveId: string) => void;
@@ -19,7 +17,37 @@ export interface Actions extends HouseActions, RoomActions {
   retry: () => void;
 }
 
-export function Game({ state, actions, extra }: { state: UiState; actions: Actions; extra?: (suspectId: string) => ReactNode }) {
+export interface Audio {
+  muted: boolean;
+  onMute: () => void;
+  onMouth: (suspectId: string) => void;
+  onWalk: () => void;
+  voice?: SpeechDriver;
+  /** The player's choice; offered only while the server can speak. */
+  voiceOn?: boolean;
+  onVoice?: () => void;
+}
+
+/** Shown on every screen while the server's suspects are scripted. */
+export const TEST_BANNER = 'Test mode: scripted replies, not real suspects';
+
+interface Props {
+  state: UiState;
+  actions: Actions;
+  extra?: (suspectId: string) => ReactNode;
+  audio?: Audio;
+}
+
+export function Game(props: Props) {
+  return (
+    <>
+      {props.state.testMode && <p className="test-banner" role="note">{TEST_BANNER}</p>}
+      {screen(props)}
+    </>
+  );
+}
+
+function screen({ state, actions, extra, audio }: Props) {
   const { view } = state;
   if (!view) {
     return (
@@ -37,16 +65,13 @@ export function Game({ state, actions, extra }: { state: UiState; actions: Actio
   if (!state.opened) return <StartScreen view={view} onOpen={actions.open} />;
 
   const busy = state.pending !== null;
-  const suspect = view.suspects.find((s) => s.id === roomOf(state));
+  const talking = roomOf(state);
   return (
     <>
-      <Header view={view} busy={busy} onAccuse={() => actions.accusing(true)} />
-      {suspect
-        ? <Room key={suspect.id} view={view} state={state} suspect={suspect} actions={actions} extra={extra?.(suspect.id)} />
-        : <House view={view} state={state} actions={actions} />}
+      <World view={view} state={state} actions={actions} audio={audio} extra={talking ? extra?.(talking) : undefined} />
       {state.pending?.kind === 'end' && (
-        <div className="interlude" role="status">
-          <p>You step out into the courtyard...</p>
+        <div className="interlude" role="status" tabIndex={-1}>
+          <p>You step away...</p>
           <small>Behind you, voices drop to a murmur.</small>
         </div>
       )}

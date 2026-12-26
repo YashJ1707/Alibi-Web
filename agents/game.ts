@@ -4,16 +4,16 @@ import { GameError } from '../engine/errors.ts';
 import * as engine from '../engine/game.ts';
 import { messageOptions, validateMessage, validateReply } from '../engine/rules.ts';
 import type { Checked } from '../engine/rules.ts';
-import type { CaseFile, GameState, Message, Reply } from '../engine/types.ts';
+import type { CaseFile, GameState, Message, MoveOption, Reply } from '../engine/types.ts';
 import { toPlayerView } from '../engine/view.ts';
 import type { PlayerView } from '../engine/view.ts';
+import { fallbackLine, lineProblem, tidyLine } from './lineCheck.ts';
 import type { LlmClient, LlmRequest } from './llm.ts';
 import { fileLogger } from './log.ts';
 import type { CallLog, Logger } from './log.ts';
 import { buildMessageInput, buildReplyInput, buildSystemPrompt, messageSchema, replySchema } from './prompts.ts';
 
 export const MAX_QUESTION = 500;
-export const CANNED_LINE = 'I have nothing more to say about that just now.';
 
 interface Asked<T> {
   /** null when both attempts failed. */
@@ -50,9 +50,9 @@ export class GameSession {
     return toPlayerView(this.caseFile, this.state);
   }
 
-  search(placeId: string): PlayerView {
+  examine(propId: string): PlayerView {
     this.assertIdle();
-    this.state = engine.search(this.caseFile, this.state, placeId).state;
+    this.state = engine.examine(this.caseFile, this.state, propId).state;
     return this.view;
   }
 
@@ -77,10 +77,15 @@ export class GameSession {
       }
       const turn = engine.beginQuestion(this.caseFile, this.state, suspectId, showIds);
       const input = buildReplyInput(this.caseFile, turn.state, suspectId, { question, shownIds: showIds, options: turn.options });
+      const recent = turn.state.suspects[suspectId]!.history.map((h) => h.line);
       const asked = await this.ask<Reply>('reply', suspectId, input, replySchema(turn.options),
-        (raw) => validateReply(turn.options, raw));
-      const reply = asked.value ?? { line: CANNED_LINE, move: 'withhold' as const, claimIds: [] };
-      let next = engine.applyReply(this.caseFile, turn.state, suspectId, question, showIds, reply, { charge: !asked.down });
+        this.replyCheck(turn.state, suspectId, question, turn.options, recent));
+      // A turn that ends in the stock line was the game's failure: nothing shown counts and no
+      // question is spent. Only the line is written down, in the interrogation now open.
+      let next = asked.value
+        ? engine.applyReply(this.caseFile, turn.state, suspectId, question, showIds, asked.value)
+        : engine.applyReply(this.caseFile, { ...this.state, active: turn.state.active }, suspectId, question, [],
+          { line: fallbackLine(recent), move: 'withhold', claimIds: [] }, { charge: false });
       if (!asked.value && asked.outage) {
         next = engine.addNotice(next, 'silent', `${this.name(suspectId)} would not answer.`);
       }
@@ -120,6 +125,25 @@ export class GameSession {
       if (r.asked?.down) next = engine.addNotice(next, 'silent', `${this.name(r.id)} could not be reached between interviews.`);
     }
     this.state = next;
+  }
+
+  /** The engine judges the move; the line must also be fit to say aloud. */
+  private replyCheck(state: GameState, suspectId: string, question: string, options: MoveOption[], recent: string[]) {
+    const inPrompt = new Set([...Object.keys(state.suspects[suspectId]!.known), ...options.flatMap((o) => o.claimIds)]);
+    const context = {
+      speaker: this.caseFile.suspects.find((s) => s.id === suspectId)!.name,
+      claimTexts: this.caseFile.claims.filter((x) => inPrompt.has(x.id)).map((x) => x.text),
+      recent,
+    };
+    const names = this.caseFile.suspects.map((s) => s.name);
+    return (raw: unknown): Checked<Reply> => {
+      const checked = validateReply(options, raw);
+      if (!checked.ok) return checked;
+      // A line that carries a claim is left exactly as the model wrote it.
+      const line = checked.value.claimIds.length ? checked.value.line : tidyLine(checked.value.line, question, names);
+      const reason = lineProblem(line, context);
+      return reason ? { ok: false, reason } : { ok: true, value: { ...checked.value, line } };
+    };
   }
 
   /** One call, retried once. */

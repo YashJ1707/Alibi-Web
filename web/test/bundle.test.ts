@@ -40,6 +40,7 @@ test('the built bundle contains no case text', async () => {
       ...c.claims.flatMap((x) => [x.text, x.id]),
       ...c.clues.flatMap((x) => [x.name, x.text]),
       ...c.timeline.map((t) => t.text),
+      ...c.places.flatMap((p) => p.props.map((x) => x.text)),
       ...c.motives.map((m) => m.label),
       c.solution.motiveId, 'brokenBy', 'proofIds', 'culpritId',
     ].filter((s) => s.length > 4);
@@ -47,4 +48,8 @@ test('the built bundle contains no case text', async () => {
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
+});
+
+test("nothing in the page uses the browser's own voice", () => {
+  for (const file of files(join(web, 'src'))) assert.doesNotMatch(readFileSync(file, 'utf8'), /speechSynthesis|SpeechSynthesisUtterance/, file);
 });

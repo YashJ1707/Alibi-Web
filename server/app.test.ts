@@ -77,7 +77,7 @@ test('a full game through every route leaks no secret', async () => {
     }
     return out.data.view;
   };
-  for (const placeId of ['study', 'laundry', 'terrace']) await post('search', { placeId });
+  for (const propId of ['desk', 'desk-floor', 'printer', 'basket', 'tank']) await post('examine', { propId });
   await post('talk', { suspectId: 'kusum', text: 'What did you see?', showIds: ['E3', 'E5'] });
   await post('end', {});
   await post('talk', { suspectId: 'rohit', text: 'Terrace?', showIds: ['E8'] });
@@ -91,7 +91,7 @@ test('a full game through every route leaks no secret', async () => {
 
   const late = await call('POST', `/api/games/${id}/accuse`, { suspectId: 'meera', motiveId: 'plot-forgery' });
   assert.equal(late.status, 409);
-  assert.equal((await call('POST', `/api/games/${id}/search`, { placeId: 'kitchen' })).status, 409);
+  assert.equal((await call('POST', `/api/games/${id}/examine`, { propId: 'stove' })).status, 409);
 });
 
 test('bad input is refused with a plain message', async () => {
@@ -111,8 +111,9 @@ test('bad input is refused with a plain message', async () => {
     [at('talk', { suspectId: 'kusum', text: 'Hi', showIds: 'E9' }), 400],
     [at('talk', { suspectId: 'kusum', text: 'Hi', showIds: ['E3'] }), 400],
     [at('talk', { suspectId: 'nobody', text: 'Hi' }), 400],
-    [at('search', { placeId: 'moon' }), 400],
-    [at('search', {}), 400],
+    [at('search', { placeId: 'study' }), 404],
+    [at('examine', { propId: '__proto__' }), 400],
+    [at('examine', {}), 400],
     [at('end', {}), 400],
     [at('accuse', { suspectId: 'meera' }), 400],
     [call('GET', '/api/games/00000000-0000-0000-0000-000000000000'), 404],
@@ -149,7 +150,7 @@ test('a busy game answers 409 until the suspect has replied', async () => {
   hold = new Promise((resolve) => { release = resolve; });
   const first = call('POST', `/api/games/${id}/talk`, { suspectId: 'kusum', text: 'One?' });
   await new Promise((resolve) => setTimeout(resolve, 100));
-  for (const [action, body] of [['talk', { suspectId: 'kusum', text: 'Two?' }], ['end', {}], ['search', { placeId: 'study' }],
+  for (const [action, body] of [['talk', { suspectId: 'kusum', text: 'Two?' }], ['end', {}], ['examine', { propId: 'desk' }],
     ['accuse', { suspectId: 'meera', motiveId: 'plot-forgery' }]] as const) {
     assert.equal((await call('POST', `/api/games/${id}/${action}`, body)).status, 409, action);
   }
@@ -172,5 +173,23 @@ test('an unexpected failure tells the browser nothing about it', async (t) => {
     port = usual;
     broken.close();
     broken.closeAllConnections();
+  }
+});
+
+test('every answer says whether the suspects are scripted, outside the case view', async () => {
+  const real = await call('POST', '/api/games', { caseId: 'haldi-night' });
+  assert.equal(real.data.testMode, false);
+  assert.ok(!('testMode' in real.data.view));
+
+  const testing = createApp({ client: fake, logger: () => {}, testMode: true });
+  await new Promise<void>((resolve) => testing.listen(0, '127.0.0.1', resolve));
+  try {
+    const res = await fetch(`http://127.0.0.1:${(testing.address() as AddressInfo).port}/api/games`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ caseId: 'haldi-night' }),
+    });
+    assert.equal(((await res.json()) as { testMode: boolean }).testMode, true);
+  } finally {
+    testing.close();
+    testing.closeAllConnections();
   }
 });

@@ -4,6 +4,10 @@ import type { PlayerView } from '../../engine/view.ts';
 export interface Answer {
   view: PlayerView;
   wrongAccusationCost: number;
+  /** The suspects are scripted stand-ins, not real ones. */
+  testMode: boolean;
+  /** The server can speak the suspects' lines. */
+  voiceReady: boolean;
 }
 
 export class ApiError extends Error {
@@ -40,7 +44,7 @@ export function createApi(fetcher: Fetch = (url, init) => fetch(url, init)) {
   return {
     create: (caseId: string) => call('/api/games', { caseId }),
     get: (id: string) => call(game(id, '')),
-    search: (id: string, placeId: string) => call(game(id, '/search'), { placeId }),
+    examine: (id: string, propId: string) => call(game(id, '/examine'), { propId }),
     talk: (id: string, suspectId: string, text: string, showIds: string[]) =>
       call(game(id, '/talk'), { suspectId, text, showIds }),
     end: (id: string) => call(game(id, '/end'), {}),

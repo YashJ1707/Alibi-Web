@@ -7,7 +7,9 @@ export type ClaimMove = Exclude<Move, 'withhold'>;
 export type Gate = string[][];
 
 export interface Clue { id: string; name: string; text: string }
-export interface Place { id: string; name: string; text: string; clueIds: string[] }
+/** Something in a place the player can look at. name is public; text and clues only once examined. */
+export interface Prop { id: string; name: string; text: string; clueIds: string[] }
+export interface Place { id: string; name: string; text: string; props: Prop[] }
 export interface Motive { id: string; label: string }
 
 export interface Suspect {
@@ -79,6 +81,8 @@ export interface Notice {
   id: number;
   kind: 'broken' | 'story' | 'seen' | 'silent' | 'verdict';
   text: string;
+  /** For 'seen': who was seen going to whom, and after which interrogation. */
+  seen?: { round: number; from: string; to: string };
 }
 
 export interface SuspectState {
@@ -98,7 +102,8 @@ export interface GameState {
   accusationsLeft: number;
   /** The player's notebook. */
   notebook: { clueIds: string[]; claimIds: string[] };
-  searched: string[];
+  /** Prop ids. */
+  examined: string[];
   broken: string[];
   retired: string[];
   wronglyAccused: string[];

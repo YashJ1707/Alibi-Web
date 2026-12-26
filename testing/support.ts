@@ -29,8 +29,14 @@ export function turn(c: CaseFile, state: GameState, suspectId: string, shown: st
   return game.applyReply(c, q.state, suspectId, 'q', shown, reply);
 }
 
+/** Looks at everything in these places. */
+export function lookAround(s: GameSession, ...places: string[]) {
+  for (const p of s.view.places) if (places.includes(p.id)) p.props.forEach((x) => s.examine(x.id));
+}
+
 export function searchAll(c: CaseFile, state: GameState, ...places: string[]): GameState {
-  return places.reduce((s, p) => game.search(c, s, p).state, state);
+  return c.places.filter((p) => places.includes(p.id)).flatMap((p) => p.props)
+    .reduce((s, x) => game.examine(c, s, x.id).state, state);
 }
 
 /** legalMoves after showing ids, as { move: claimIds }. */

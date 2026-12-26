@@ -1,14 +1,31 @@
 import type { PlayerView } from '../../../engine/view.ts';
+import { clockText } from './names.ts';
 
-export function Header({ view, busy, onAccuse }: { view: PlayerView; busy: boolean; onAccuse: () => void }) {
+interface Props {
+  view: PlayerView;
+  busy: boolean;
+  muted: boolean;
+  onMute: () => void;
+  /** Absent when there is no voice to switch. */
+  voice?: { on: boolean; toggle: () => void };
+  onNotebook: () => void;
+  onAccuse: () => void;
+}
+
+export function Header({ view, busy, muted, onMute, voice, onNotebook, onAccuse }: Props) {
   return (
     <header className="bar">
       <h1>{view.title}</h1>
+      <p className="clock"><span className="sr-only">Time </span>{clockText(view)}</p>
       <dl className="counts">
         <div><dt>Questions left</dt><dd>{view.questionsLeft}</dd></div>
         <div><dt>Accusations left</dt><dd>{view.accusationsLeft}</dd></div>
       </dl>
-      <a className="to-notebook" href="#notebook">Notebook</a>
+      {voice && (
+        <button type="button" className="mute" aria-pressed={voice.on} aria-label="Voice" onClick={voice.toggle}>Voice: {voice.on ? 'on' : 'off'}</button>
+      )}
+      <button type="button" className="mute" aria-pressed={!muted} aria-label="Sound" onClick={onMute}>Sound: {muted ? 'off' : 'on'}</button>
+      <button type="button" onClick={onNotebook}>Notebook</button>
       <button type="button" className="accuse-button" disabled={busy || view.accusationsLeft === 0} onClick={onAccuse}>Accuse</button>
     </header>
   );

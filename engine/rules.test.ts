@@ -185,3 +185,11 @@ test('a suspect can pass on shown evidence, but not what the recipient knows', (
   state = turn(c, state, 'meera', ['E3'], ['M-sunita-green']);
   assert.ok(!allowed(state, 'kusum', 'meera').share!.includes('E3'));
 });
+
+test('small talk never has to carry a claim: withhold is legal unless evidence is shown now', () => {
+  const state = turn(c, searched(), 'meera', ['E3'], ['M-sunita-green']);
+  for (const who of ['meera', 'kusum', 'anand', 'rohit']) {
+    assert.ok('withhold' in offered(c, searched(), who), who);
+    assert.ok('withhold' in offered(c, state, who), who);
+  }
+});

@@ -15,3 +15,15 @@ export function itemName(view: PlayerView, id: string): string {
 }
 
 export const moodWords = { calm: 'composed', nervous: 'uneasy', angry: 'angry', sad: 'shaken' } as const;
+
+/** How much of the morning has gone: 0 at the start, 1 when no questions are left. */
+export function morning(view: PlayerView): number {
+  if (view.questionsTotal <= 0) return 0;
+  return Math.min(1, Math.max(0, (view.questionsTotal - view.questionsLeft) / view.questionsTotal));
+}
+
+/** 6:40 am, moving toward 10:40 am as questions are used. */
+export function clockText(view: PlayerView): string {
+  const minutes = 6 * 60 + 40 + Math.round(morning(view) * 240);
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')} am`;
+}

@@ -8,7 +8,7 @@ export function Ending({ view, onNew }: { view: PlayerView; onNew: () => void })
       <div className="start-art"><Wada /></div>
       <div className="start-card">
         <p className="eyebrow">{view.title}</p>
-        <h1>{solved ? 'Case solved' : 'The case goes cold'}</h1>
+        <h1 tabIndex={-1} data-home>{solved ? 'Case solved' : 'The case goes cold'}</h1>
         <div aria-live="polite">
           <p>{solved ? 'The accusation holds.' : 'You have no accusations left.'}</p>
         </div>

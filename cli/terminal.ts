@@ -6,7 +6,8 @@ import { GameError } from '../engine/errors.ts';
 import type { PlayerView } from '../engine/view.ts';
 
 const HELP = `Commands:
-  search <place>              search a place (costs 1)
+  go <place>                  see what is there (free)
+  look <thing>                look at something closely (free)
   talk <suspect>              start questioning; then type your questions (1 each)
   show <ids>                  show notebook items with your next question
   done                        end the interrogation
@@ -43,7 +44,7 @@ export async function runTerminal(
       const marks = [c.brokenShown ? 'does not fit' : '', c.retired ? 'withdrawn' : ''].filter(Boolean).join(', ');
       print(`  [${c.id}] ${c.text}${marks ? ` (${marks})` : ''}`);
     }
-    print(`Left: ${view.questionsLeft} questions or searches, ${view.accusationsLeft} accusations.`);
+    print(`Left: ${view.questionsLeft} questions, ${view.accusationsLeft} accusations.`);
   }
 
   function ending(view: PlayerView) {
@@ -72,9 +73,16 @@ export async function runTerminal(
       case 'notebook':
         notebook(view);
         return true;
-      case 'search': {
-        const after = session.search(rest[0] ?? '');
-        print(after.places.find((p) => p.id === rest[0])!.text);
+      case 'go': {
+        const place = view.places.find((p) => p.id === rest[0]?.toLowerCase());
+        if (!place) throw new GameError(`Go to one of: ${view.places.map((p) => p.id).join(', ')}`);
+        print(place.text);
+        print(`You can look at: ${place.props.map((x) => `${x.id}${x.examined ? ' (seen)' : ''}`).join(', ')}`);
+        return true;
+      }
+      case 'look': {
+        const after = session.examine(rest[0]?.toLowerCase() ?? '');
+        print(after.places.flatMap((p) => p.props).find((x) => x.id === rest[0]?.toLowerCase())!.text!);
         report(after);
         return true;
       }

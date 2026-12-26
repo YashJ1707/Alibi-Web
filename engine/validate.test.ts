@@ -28,7 +28,7 @@ test('a lie nothing breaks fails', () => {
 });
 
 test('unreachable proof fails', () => {
-  const errors = errorsAfter((c) => { c.places.find((p) => p.id === 'terrace')!.clueIds = []; });
+  const errors = errorsAfter((c) => { c.places.find((p) => p.id === 'terrace')!.props.forEach((x) => { x.clueIds = []; }); });
   assert.match(errors, /proof E4 is not reachable/);
   assert.match(errors, /claim R-terrace can never be reached/);
 });
@@ -93,4 +93,10 @@ test('validate-case exit codes', () => {
   const run = (id: string) => spawnSync(process.execPath, [script, id], { encoding: 'utf8' });
   assert.equal(run('haldi-night').status, 0);
   assert.equal(run('no-such-case').status, 1);
+});
+
+test('props are checked: unknown clues, duplicate ids, empty places', () => {
+  assert.match(errorsAfter((c) => { c.places[0]!.props[0]!.clueIds = ['E99']; }), /prop bookshelf refers to unknown id "E99"/);
+  assert.match(errorsAfter((c) => { c.places[1]!.props[0]!.id = 'desk'; }), /duplicate prop id "desk"/);
+  assert.match(errorsAfter((c) => { c.places[4]!.props = []; }), /place kitchen has no props/);
 });

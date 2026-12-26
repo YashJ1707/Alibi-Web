@@ -11,7 +11,7 @@ export function newGame(c: CaseFile, gameId: string): GameState {
     questionsLeft: c.limits.questions,
     accusationsLeft: c.limits.accusations,
     notebook: { clueIds: [...c.startClueIds], claimIds: [] },
-    searched: [],
+    examined: [],
     broken: [],
     retired: [],
     wronglyAccused: [],
@@ -33,8 +33,8 @@ function assertPlaying(state: GameState) {
   if (state.status !== 'playing') throw new GameError('This case is closed.', 'over');
 }
 
-function push(state: GameState, kind: Notice['kind'], text: string) {
-  state.notices.push({ id: state.notices.length + 1, kind, text });
+function push(state: GameState, kind: Notice['kind'], text: string, seen?: Notice['seen']) {
+  state.notices.push({ id: state.notices.length + 1, kind, text, ...(seen ? { seen } : {}) });
 }
 export function addNotice(state: GameState, kind: Notice['kind'], text: string): GameState {
   const next = structuredClone(state);
@@ -42,16 +42,15 @@ export function addNotice(state: GameState, kind: Notice['kind'], text: string):
   return next;
 }
 
-export function search(c: CaseFile, state: GameState, placeId: string): { state: GameState; found: string[] } {
+/** Looking is free: the budget is for questions. Looking again changes nothing. */
+export function examine(c: CaseFile, state: GameState, propId: string): { state: GameState; found: string[] } {
   assertPlaying(state);
-  const place = c.places.find((p) => p.id === placeId);
-  if (!place) throw new GameError('There is no such place.');
-  if (state.searched.includes(placeId)) throw new GameError('You have already searched there.');
-  if (state.questionsLeft <= 0) throw new GameError('No time left to search. You can still accuse.');
+  const prop = c.places.flatMap((p) => p.props).find((p) => p.id === propId);
+  if (!prop) throw new GameError('There is nothing like that to look at.');
+  if (state.examined.includes(propId)) return { state, found: [] };
   const next = structuredClone(state);
-  next.questionsLeft -= 1;
-  next.searched.push(placeId);
-  const found = place.clueIds.filter((id) => !next.notebook.clueIds.includes(id));
+  next.examined.push(propId);
+  const found = prop.clueIds.filter((id) => !next.notebook.clueIds.includes(id));
   next.notebook.clueIds.push(...found);
   return { state: next, found };
 }
@@ -180,7 +179,7 @@ export function applyMessageRound(
       recipient.known[id] ??= { via: 'message', afterSpeakingTo: interviewed };
     }
     const wording = SEEN[(next.round + index) % SEEN.length]!;
-    push(next, 'seen', wording(shortName(sender), shortName(suspect(c, m.to))));
+    push(next, 'seen', wording(shortName(sender), shortName(suspect(c, m.to))), { round: next.round, from: sender.id, to: m.to });
   });
   return next;
 }

@@ -11,7 +11,8 @@
     "test": "node --test",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint .",
-    "validate-case": "node cli/validate-case.ts"
+    "validate-case": "node cli/validate-case.ts",
+    "voice:setup": "node voice/setup.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

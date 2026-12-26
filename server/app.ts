@@ -7,14 +7,16 @@ import type { LlmClient } from '../agents/llm.ts';
 import type { Logger } from '../agents/log.ts';
 import { GameError } from '../engine/errors.ts';
 import { loadCase } from '../engine/loader.ts';
+import type { VoiceService } from '../voice/service.ts';
+import { REAL_PORTS } from './ports.ts';
+import { lineRef, VOICE_PATH, voiceRoute } from './voice.ts';
 
 export const MAX_BODY = 16 * 1024;
-export const WEB_PORT = 5173;
 const MAX_GAMES = 100;
 const MAX_SHOWN = 100;
 const CASE_ID = /^[a-z0-9-]+$/;
 const LOCAL_HOSTS = ['127.0.0.1', 'localhost', '[::1]'];
-const GAME_PATH = /^\/api\/games\/([A-Za-z0-9-]{1,64})(?:\/(search|talk|end|accuse))?$/;
+const GAME_PATH = /^\/api\/games\/([A-Za-z0-9-]{1,64})(?:\/(examine|talk|end|accuse))?$/;
 
 /** A refused request. The message is safe to send. */
 class HttpError extends Error {
@@ -30,6 +32,10 @@ export interface AppOptions {
   logger?: Logger;
   /** Ports, besides the server's own, that a browser page may call from. */
   webPorts?: number[];
+  /** The suspects are scripted: the browser is told, so it can say so on screen. */
+  testMode?: boolean;
+  /** Speaks the suspects' lines. Left out: the game is text only. */
+  voice?: VoiceService;
 }
 
 function send(res: ServerResponse, status: number, body: unknown): void {
@@ -96,11 +102,13 @@ function shownIds(body: Record<string, unknown>): string[] {
   return ids as string[];
 }
 
-export function createApp({ client, logger, webPorts = [WEB_PORT] }: AppOptions): Server {
+export function createApp({ client, logger, webPorts = [REAL_PORTS.web], testMode = false, voice }: AppOptions): Server {
   const games = new Map<string, GameSession>();
 
   const answer = (session: GameSession) => ({
     view: session.view,
+    testMode,
+    voiceReady: voice?.ready ?? false,
     // Public rule the player is told before accusing; PlayerView does not carry it.
     wrongAccusationCost: session.caseFile.limits.wrongAccusationCost,
   });
@@ -126,6 +134,17 @@ export function createApp({ client, logger, webPorts = [WEB_PORT] }: AppOptions)
     return session;
   }
 
+  /** Starts on the new line without holding up, or failing, the text reply. */
+  function speak(session: GameSession, suspectId: string): void {
+    try {
+      const { view } = session;
+      const ref = lineRef(view, suspectId, (view.transcripts[suspectId]?.length ?? 0) - 1);
+      if (ref) voice?.say(ref);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
   async function route(req: IncomingMessage, res: ServerResponse, ports: number[]): Promise<void> {
     checkCaller(req, ports);
     const path = (req.url ?? '').split('?')[0]!;
@@ -133,6 +152,8 @@ export function createApp({ client, logger, webPorts = [WEB_PORT] }: AppOptions)
       if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
       return send(res, 201, answer(newGame(await readBody(req))));
     }
+    const spoken = VOICE_PATH.exec(path);
+    if (spoken) return voiceRoute(voice, spoken, (id) => games.get(id)?.view, req, res);
     const match = GAME_PATH.exec(path);
     if (!match) throw new HttpError(404, 'Not found.');
     const [, gameId, action] = match;
@@ -141,8 +162,12 @@ export function createApp({ client, logger, webPorts = [WEB_PORT] }: AppOptions)
     const session = games.get(gameId!);
     if (!session) throw new HttpError(404, 'That game is no longer running.');
 
-    if (action === 'search') session.search(str(body, 'placeId'));
-    else if (action === 'talk') await session.talk(str(body, 'suspectId'), question(body), shownIds(body));
+    if (action === 'examine') session.examine(str(body, 'propId'));
+    else if (action === 'talk') {
+      const suspectId = str(body, 'suspectId');
+      await session.talk(suspectId, question(body), shownIds(body));
+      speak(session, suspectId);
+    }
     else if (action === 'end') await session.end();
     else if (action === 'accuse') session.accuse(str(body, 'suspectId'), str(body, 'motiveId'));
     send(res, 200, answer(session));

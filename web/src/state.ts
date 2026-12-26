@@ -6,16 +6,21 @@ export type Notice = PlayerView['notices'][number];
 
 export type Pending =
   | { kind: 'talk'; suspectId: string; question: string; shownIds: string[] }
-  | { kind: 'end'; suspectId: string }
-  | { kind: 'search'; placeId: string }
+  | { kind: 'end'; suspectId: string; place: string }
+  | { kind: 'examine'; propId: string }
   | { kind: 'accuse' };
 
 export interface UiState {
   view: PlayerView | null;
   wrongAccusationCost: number;
+  /** The server says its suspects are scripted. Outlives a new game. */
+  testMode: boolean;
+  voiceReady: boolean;
   /** Past the start screen. */
   opened: boolean;
-  /** The suspect whose room is open before the first question. */
+  /** The place the player is standing in; null until they have walked anywhere. */
+  at: string | null;
+  /** The suspect being talked to before the first question. */
   visiting: string | null;
   pending: Pending | null;
   error: string | null;
@@ -25,22 +30,34 @@ export interface UiState {
   fresh: Notice[];
   /** What happened between interviews, until dismissed. */
   afterwards: Notice[] | null;
-  /** The place whose findings are on screen. */
-  place: { placeId: string; found: string[] } | null;
+  /** The thing being looked at closely. `point` is where it is in the scene; `found` is what it just gave up. */
+  closeup: { propId: string; point: { x: number; y: number }; found: string[]; again: boolean } | null;
+  /** What each thing gave up, as far as this browser saw. The server never tells. */
+  found: Record<string, string[]>;
+  /** The notebook drawer. */
+  notebook: boolean;
+  /** The pairs seen talking have been left behind: no more bubbles over them. */
+  hushed: boolean;
   accusing: boolean;
 }
 
 export const MAX_QUESTION = 500;
 
 export const initialState: UiState = {
-  view: null, wrongAccusationCost: 0, opened: false, visiting: null, pending: null, error: null,
-  drafts: {}, attached: {}, fresh: [], afterwards: null, place: null, accusing: false,
+  view: null, wrongAccusationCost: 0, testMode: false, voiceReady: false, opened: false, visiting: null, pending: null, error: null,
+  drafts: {}, attached: {}, fresh: [], afterwards: null, accusing: false,
+  at: null, closeup: null, found: {}, notebook: false, hushed: false,
 };
 
 export type Action =
-  | { type: 'loaded'; answer: Answer; opened: boolean }
+  | { type: 'loaded'; answer: Answer; opened: boolean; at?: string | null; found?: Record<string, string[]>; since?: number }
   | { type: 'open' }
-  | { type: 'visit'; suspectId: string }
+  | { type: 'visit'; suspectId: string; place: string }
+  | { type: 'go'; placeId: string }
+  | { type: 'look'; propId: string; point: { x: number; y: number } }
+  | { type: 'closeup' }
+  | { type: 'notebook'; open: boolean }
+  | { type: 'dismissFresh' }
   | { type: 'leave' }
   | { type: 'draft'; suspectId: string; text: string }
   | { type: 'dictate'; suspectId: string; text: string }
@@ -49,12 +66,10 @@ export type Action =
   | { type: 'done'; answer: Answer }
   | { type: 'failed'; message: string; answer?: Answer }
   | { type: 'dismissAfterwards' }
-  | { type: 'reread'; placeId: string }
-  | { type: 'closePlace' }
   | { type: 'accusing'; open: boolean }
   | { type: 'reset' };
 
-/** The room on screen: an interrogation in progress always wins. */
+/** Who is being talked to: an interrogation in progress always wins. */
 export function roomOf(state: UiState): string | null {
   return state.view?.activeSuspectId ?? state.visiting;
 }
@@ -65,7 +80,7 @@ function done(state: UiState, answer: Answer): UiState {
   const seen = new Set(before?.notices.map((n) => n.id));
   const fresh = view.notices.filter((n) => !seen.has(n.id));
   const next: UiState = {
-    ...state, view, wrongAccusationCost: answer.wrongAccusationCost, pending: null, error: null, fresh,
+    ...state, view, wrongAccusationCost: answer.wrongAccusationCost, testMode: answer.testMode, voiceReady: answer.voiceReady === true, pending: null, error: null, fresh,
   };
   const pending = state.pending;
   if (pending?.kind === 'talk') {
@@ -81,10 +96,15 @@ function done(state: UiState, answer: Answer): UiState {
     next.visiting = null;
     next.fresh = [];
     next.afterwards = fresh;
+    next.at = pending.place;
+    next.notebook = false;
+    next.hushed = false;
   }
-  if (pending?.kind === 'search') {
+  if (pending?.kind === 'examine' && state.closeup?.propId === pending.propId) {
     const had = new Set(before?.notebook.clues.map((c) => c.id));
-    next.place = { placeId: pending.placeId, found: view.notebook.clues.filter((c) => !had.has(c.id)).map((c) => c.id) };
+    const found = view.notebook.clues.filter((c) => !had.has(c.id)).map((c) => c.id);
+    next.closeup = { ...state.closeup, found };
+    if (found.length) next.found = { ...state.found, [pending.propId]: found };
   }
   if (pending?.kind === 'accuse') next.accusing = false;
   return next;
@@ -95,14 +115,34 @@ export function reducer(state: UiState, action: Action): UiState {
     case 'loaded':
       return {
         ...initialState, view: action.answer.view, wrongAccusationCost: action.answer.wrongAccusationCost,
-        opened: action.opened,
+        testMode: action.answer.testMode,
+        voiceReady: action.answer.voiceReady === true,
+        opened: action.opened, at: action.at ?? null, found: action.found ?? {},
+        // The page was reloaded while the others were talking: show what came of it, this once.
+        afterwards: action.since === undefined ? null : action.answer.view.notices.filter((n) => n.id > action.since!),
       };
     case 'open':
       return { ...state, opened: true };
     case 'visit':
-      return { ...state, visiting: action.suspectId, error: null, fresh: [], afterwards: null, place: null };
+      return { ...state, visiting: action.suspectId, at: action.place, error: null, fresh: [], afterwards: null, closeup: null };
+    case 'go':
+      return { ...state, at: action.placeId, error: null, fresh: [], afterwards: null, closeup: null };
+    case 'look':
+      return {
+        ...state, error: null, fresh: [], afterwards: null,
+        closeup: {
+          propId: action.propId, point: action.point, found: state.found[action.propId] ?? [],
+          again: state.view?.places.some((p) => p.props.some((x) => x.id === action.propId && x.examined)) ?? false,
+        },
+      };
+    case 'closeup':
+      return { ...state, closeup: null };
+    case 'notebook':
+      return { ...state, notebook: action.open };
+    case 'dismissFresh':
+      return { ...state, fresh: [], error: null };
     case 'leave':
-      return { ...state, visiting: null, error: null, fresh: [] };
+      return { ...state, visiting: null, error: null, fresh: [], notebook: false };
     case 'draft':
       return { ...state, drafts: { ...state.drafts, [action.suspectId]: action.text } };
     case 'dictate': {
@@ -117,23 +157,23 @@ export function reducer(state: UiState, action: Action): UiState {
       return { ...state, attached: { ...state.attached, [action.suspectId]: next } };
     }
     case 'pending':
-      return { ...state, pending: action.pending, error: null, fresh: [], afterwards: null };
+      return {
+        ...state, pending: action.pending, error: null, fresh: [], afterwards: null,
+        hushed: state.hushed || action.pending.kind === 'talk',
+      };
     case 'done':
       return done(state, action.answer);
     case 'failed':
       return {
         ...state, pending: null, error: action.message, accusing: false,
-        ...(action.answer ? { view: action.answer.view } : {}),
+        closeup: state.pending?.kind === 'examine' ? null : state.closeup,
+        ...(action.answer ? { view: action.answer.view, testMode: action.answer.testMode, voiceReady: action.answer.voiceReady === true } : {}),
       };
     case 'dismissAfterwards':
       return { ...state, afterwards: null };
-    case 'reread':
-      return { ...state, place: { placeId: action.placeId, found: [] } };
-    case 'closePlace':
-      return { ...state, place: null };
     case 'accusing':
-      return { ...state, accusing: action.open };
+      return { ...state, accusing: action.open, notebook: false };
     case 'reset':
-      return initialState;
+      return { ...initialState, testMode: state.testMode };
   }
 }

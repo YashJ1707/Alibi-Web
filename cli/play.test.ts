@@ -14,11 +14,11 @@ const play = (input: string) =>
   spawnSync(process.execPath, [script, 'haldi-night', '--fake'], { input, encoding: 'utf8', timeout: 30_000 });
 
 test('piped commands run in order and the game exits at EOF', () => {
-  const run = play('bogus\nsearch study\ntalk meera\nWhere were you?\nshow E5\nAnd this?\ndone\nnotebook\n');
+  const run = play('bogus\nlook printer\ntalk meera\nWhere were you?\nshow E5\nAnd this?\ndone\nnotebook\n');
   assert.equal(run.status, 0, run.stderr);
   assert.match(run.stdout, /Unknown command/);
   assert.match(run.stdout, /story changed when you showed the Study printer log/);
-  assert.match(run.stdout, /Interrogation over\.[\s\S]*Left: 37 questions or searches/);
+  assert.match(run.stdout, /Interrogation over\.[\s\S]*Left: 38 questions/);
 });
 
 test('solving from the terminal prints the ending', () => {
@@ -56,7 +56,7 @@ test('the terminal never prints anything the player has not found', async () => 
   const output = new PassThrough();
   let printed = '';
   output.setEncoding('utf8').on('data', (d: string) => { printed += d; });
-  input.end('help\nsearch study\ntalk kusum\nWhat happened?\nshow E5\nAnd this?\ndone\ntalk meera\nYou?\ndone\nnotebook\naccuse anand unpaid-dues\nnotebook\nquit\n');
+  input.end('help\ngo study\nlook printer\ntalk kusum\nWhat happened?\nshow E5\nAnd this?\ndone\ntalk meera\nYou?\ndone\nnotebook\naccuse anand unpaid-dues\nnotebook\nquit\n');
   await runTerminal(session, input, output);
 
   const view = session.view;

@@ -18,14 +18,21 @@ function Show({ id, selection, what }: { id: string; selection: Selection; what:
   );
 }
 
-export function Notebook({ view, selection }: { view: PlayerView; selection?: Selection }) {
+interface Props {
+  view: PlayerView;
+  selection?: Selection;
+  onClose?: () => void;
+}
+
+export function Notebook({ view, selection, onClose }: Props) {
   const { clues, claims } = view.notebook;
   return (
     <aside className="notebook" id="notebook" aria-label="Notebook">
+      {onClose && <button type="button" className="close" data-autofocus onClick={onClose}>Close</button>}
       <h2>Notebook</h2>
       {selection && <p className="hint">Mark what you want {selection.name} to see with your next question.</p>}
       <h3>Evidence</h3>
-      {clues.length === 0 && <p className="empty">Nothing yet. Search the house.</p>}
+      {clues.length === 0 && <p className="empty">Nothing yet. Look around the house.</p>}
       <ul>
         {clues.map((clue) => (
           <li key={clue.id}>
@@ -56,6 +63,12 @@ export function Notebook({ view, selection }: { view: PlayerView; selection?: Se
           </section>
         );
       })}
+      {view.notices.length > 0 && (
+        <>
+          <h3>Noticed</h3>
+          <ul>{[...view.notices].reverse().map((n) => <li key={n.id}>{n.text}</li>)}</ul>
+        </>
+      )}
     </aside>
   );
 }

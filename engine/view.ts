@@ -10,10 +10,11 @@ export interface PlayerView {
   brief: { where: string; when: string; text: string };
   status: Status;
   questionsLeft: number;
+  questionsTotal: number;
   accusationsLeft: number;
   motives: { id: string; label: string }[];
   suspects: { id: string; name: string; age: number; role: string; intro: string; mood: Mood }[];
-  places: { id: string; name: string; text: string; searched: boolean }[];
+  places: { id: string; name: string; text: string; props: { id: string; name: string; examined: boolean; text: string | null }[] }[];
   notebook: {
     clues: { id: string; name: string; text: string }[];
     claims: { id: string; speakerId: string; text: string; brokenShown: boolean; retired: boolean }[];
@@ -42,12 +43,19 @@ export function toPlayerView(c: CaseFile, state: GameState): PlayerView {
     brief: { where: c.brief.where, when: c.brief.when, text: c.brief.text },
     status: state.status,
     questionsLeft: state.questionsLeft,
+    questionsTotal: c.limits.questions,
     accusationsLeft: state.accusationsLeft,
     motives: c.motives.map((m) => ({ id: m.id, label: m.label })),
     suspects: c.suspects.map((s) => ({
       id: s.id, name: s.name, age: s.age, role: s.role, intro: s.intro, mood: mood(c, state, s.id),
     })),
-    places: c.places.map((p) => ({ id: p.id, name: p.name, text: p.text, searched: state.searched.includes(p.id) })),
+    places: c.places.map((p) => ({
+      id: p.id, name: p.name, text: p.text,
+      props: p.props.map((x) => {
+        const examined = state.examined.includes(x.id);
+        return { id: x.id, name: x.name, examined, text: examined ? x.text : null };
+      }),
+    })),
     notebook: {
       clues: state.notebook.clueIds.map((id) => {
         const clue = c.clues.find((x) => x.id === id)!;
@@ -65,7 +73,10 @@ export function toPlayerView(c: CaseFile, state: GameState): PlayerView {
       s.id,
       state.suspects[s.id]!.history.map((h) => ({ question: h.question, shownIds: [...h.shownIds], line: h.line })),
     ])),
-    notices: state.notices.map((n) => ({ id: n.id, kind: n.kind, text: n.text })),
+    notices: state.notices.map((n) => ({
+      id: n.id, kind: n.kind, text: n.text,
+      ...(n.seen ? { seen: { round: n.seen.round, from: n.seen.from, to: n.seen.to } } : {}),
+    })),
     activeSuspectId: state.active?.suspectId ?? null,
     ending: state.status === 'playing' ? null : { timeline: c.timeline.map((t) => ({ time: t.time, text: t.text })) },
   };

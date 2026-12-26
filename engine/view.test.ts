@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { session } from '../testing/support.ts';
+import { lookAround, session } from '../testing/support.ts';
 import type { CaseFile } from './types.ts';
 import type { PlayerView } from './view.ts';
 
@@ -33,7 +33,7 @@ test('PlayerView leaks nothing at any stage of a game', async () => {
     return { line: SECRET, move: 'protect', claimIds: [], to: r.to };
   });
   assertNoLeak(c, s.view);
-  s.search('study');
+  lookAround(s, 'study');
   assertNoLeak(c, s.view);
   await s.talk('meera', 'Where were you?');
   assertNoLeak(c, s.view);
@@ -51,6 +51,19 @@ test('PlayerView leaks nothing at any stage of a game', async () => {
   assert.equal(s.view.ending!.timeline.length, c.timeline.length);
 });
 
+test('a prop shows only its name until it has been looked at', () => {
+  const { s, caseFile } = session();
+  const props = () => s.view.places.flatMap((p) => p.props);
+  assert.ok(props().every((x) => x.text === null && !x.examined));
+  for (const x of caseFile.places.flatMap((p) => p.props)) {
+    assert.ok(!JSON.stringify(s.view).includes(JSON.stringify(x.text).slice(1, -1)), x.id);
+  }
+  for (const x of props()) assert.deepEqual(Object.keys(x).sort(), ['examined', 'id', 'name', 'text'], x.id);
+  s.examine('desk');
+  assert.deepEqual(props().filter((x) => x.examined).map((x) => x.id), ['desk']);
+  assert.match(props().find((x) => x.id === 'desk')!.text!, /teak desk/);
+});
+
 test('private messages do not change anyone\'s mood', async () => {
   const { s } = session((_req, input) => {
     if (input.task !== 'message') return { line: 'Nothing.', move: 'withhold', claimIds: [] };
@@ -66,7 +79,7 @@ test('private messages do not change anyone\'s mood', async () => {
 test('mood follows only what the player saw', async () => {
   const { s } = session();
   const mood = (id: string) => s.view.suspects.find((x) => x.id === id)!.mood;
-  s.search('study');
+  lookAround(s, 'study');
   assert.equal(mood('meera'), 'calm');
   await s.talk('meera', 'Where were you?');
   assert.equal(mood('meera'), 'calm');
@@ -76,4 +89,23 @@ test('mood follows only what the player saw', async () => {
   assert.equal(mood('rohit'), 'nervous');
   s.accuse('anand', 'unpaid-dues');
   assert.equal(mood('anand'), 'angry');
+});
+
+test('a sighting tells who went to whom and in which round, and nothing else', async () => {
+  const { s } = session((_req, input) => {
+    if (input.task !== 'message') return { line: 'Nothing.', move: 'withhold', claimIds: [] };
+    const r = (input as { recipients: { to: string }[] }).recipients[0]!;
+    return { line: 'psst', move: 'protect', claimIds: [], to: r.to };
+  });
+  await s.talk('kusum', 'Well?');
+  await s.end();
+  const seen = s.view.notices.filter((n) => n.kind === 'seen');
+  assert.ok(seen.length > 0);
+  const who = s.view.suspects.map((x) => x.id);
+  for (const n of seen) {
+    assert.deepEqual(Object.keys(n.seen!).sort(), ['from', 'round', 'to']);
+    assert.ok(who.includes(n.seen!.from) && who.includes(n.seen!.to) && n.seen!.from !== n.seen!.to);
+    const name = (id: string) => s.view.suspects.find((x) => x.id === id)!.name.split(' ')[0]!;
+    assert.ok(n.text.indexOf(name(n.seen!.from)) < n.text.indexOf(name(n.seen!.to)), n.text);
+  }
 });

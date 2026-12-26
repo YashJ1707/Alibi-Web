@@ -1,5 +1,5 @@
 // Hand-written runtime validation of the case file shape and its references.
-import type { CaseFile, Claim, ClaimMove, Gate } from './types.ts';
+import type { CaseFile, Claim, ClaimMove, Gate, Prop } from './types.ts';
 
 type Obj = Record<string, unknown>;
 
@@ -28,6 +28,14 @@ function list<T>(v: unknown, path: string, item: (x: unknown, p: string) => T): 
   return v.map((x, i) => item(x, `${path}[${i}]`));
 }
 const strings = (v: unknown, path: string): string[] => list(v, path, str);
+
+function prop(v: unknown, path: string): Prop {
+  const o = obj(v, path, ['id', 'name', 'text', 'clueIds']);
+  return {
+    id: str(o.id, `${path}.id`), name: str(o.name, `${path}.name`), text: str(o.text, `${path}.text`),
+    clueIds: strings(o.clueIds, `${path}.clueIds`),
+  };
+}
 
 function claim(v: unknown, path: string): Claim {
   const o = obj(v, path, ['id', 'speakerId', 'text', 'truth', 'moves', 'targetId', 'unlock', 'replaces', 'brokenBy', 'reveals']);
@@ -78,8 +86,8 @@ export function parseCase(data: unknown): CaseFile {
     }),
     startClueIds: strings(o.startClueIds, 'startClueIds'),
     places: list(o.places, 'places', (v, p) => {
-      const x = obj(v, p, ['id', 'name', 'text', 'clueIds']);
-      return { id: str(x.id, `${p}.id`), name: str(x.name, `${p}.name`), text: str(x.text, `${p}.text`), clueIds: strings(x.clueIds, `${p}.clueIds`) };
+      const x = obj(v, p, ['id', 'name', 'text', 'props']);
+      return { id: str(x.id, `${p}.id`), name: str(x.name, `${p}.name`), text: str(x.text, `${p}.text`), props: list(x.props, `${p}.props`, prop) };
     }),
     suspects: list(o.suspects, 'suspects', (v, p) => {
       const s = obj(v, p, ['id', 'name', 'age', 'role', 'intro', 'persona', 'motive', 'knowledge', 'canMessage']);
@@ -122,6 +130,7 @@ export function referenceErrors(c: CaseFile): string[] {
   unique([...c.clues.map((x) => x.id), ...c.claims.map((x) => x.id)], 'clue/claim');
   unique(c.suspects.map((x) => x.id), 'suspect');
   unique(c.places.map((x) => x.id), 'place');
+  unique(c.places.flatMap((p) => p.props.map((x) => x.id)), 'prop');
   unique(c.motives.map((x) => x.id), 'motive');
 
   const need = (set: Set<string>, ids: string[], where: string) => {
@@ -130,7 +139,10 @@ export function referenceErrors(c: CaseFile): string[] {
   const known = new Set([...clueIds, ...claimIds]);
 
   need(clueIds, c.startClueIds, 'startClueIds');
-  c.places.forEach((p) => need(clueIds, p.clueIds, `place ${p.id}`));
+  for (const p of c.places) {
+    if (p.props.length === 0) errors.push(`place ${p.id} has no props to look at`);
+    p.props.forEach((x) => need(clueIds, x.clueIds, `prop ${x.id}`));
+  }
   c.suspects.forEach((s) => {
     need(suspectIds, s.canMessage, `suspect ${s.id} canMessage`);
     if (s.canMessage.includes(s.id)) errors.push(`suspect ${s.id} can message themselves`);

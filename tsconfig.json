@@ -15,5 +15,5 @@
     "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true
   },
-  "include": ["engine", "agents", "cli", "server", "web", "testing"]
+  "include": ["engine", "agents", "cli", "server", "web", "testing", "voice"]
 }

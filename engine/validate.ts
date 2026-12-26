@@ -1,4 +1,4 @@
-// Is the case solvable by what the player can force: searching and showing?
+// Is the case solvable by what the player can force: looking and showing?
 import { referenceErrors } from './caseFile.ts';
 import { isConfession } from './rules.ts';
 import type { CaseFile, Claim } from './types.ts';
@@ -13,7 +13,7 @@ const isGated = (c: Claim) => (c.unlock?.length ?? 0) > 0;
  * gated claims only via a conjunction of already reachable ids (never msg:).
  */
 export function reachableIds(c: CaseFile): Set<string> {
-  const reach = new Set<string>([...c.startClueIds, ...c.places.flatMap((p) => p.clueIds)]);
+  const reach = new Set<string>([...c.startClueIds, ...c.places.flatMap((p) => p.props.flatMap((x) => x.clueIds))]);
   const claims = new Map(c.claims.map((x) => [x.id, x]));
   // A confession can only be shown to the one who made it.
   const showable = (id: string, to: string) => !isConfession(c, claims.get(id)) || claims.get(id)!.speakerId === to;
@@ -53,7 +53,7 @@ export function validateCase(c: CaseFile): CaseReport {
     }
   }
   for (const id of c.solution.proofIds) {
-    if (!reach.has(id)) errors.push(`proof ${id} is not reachable by searching and showing`);
+    if (!reach.has(id)) errors.push(`proof ${id} is not reachable by looking and showing`);
   }
 
   const gated = c.claims.filter(isGated);

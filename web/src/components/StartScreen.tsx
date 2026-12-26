@@ -7,7 +7,7 @@ export function StartScreen({ view, onOpen }: { view: PlayerView; onOpen: () => 
       <div className="start-art"><Wada /></div>
       <div className="start-card">
         <p className="eyebrow">{view.brief.when}</p>
-        <h1>{view.title}</h1>
+        <h1 tabIndex={-1} data-home>{view.title}</h1>
         <p className="where">{view.brief.where}</p>
         <p>{view.brief.text}</p>
         <button type="button" className="primary" onClick={onOpen}>Open the case</button>
