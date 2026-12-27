@@ -3,15 +3,16 @@ import { test } from 'node:test';
 import type { PlayerView } from '../../engine/view.ts';
 import { haldi } from '../../testing/support.ts';
 import { whereabouts } from '../src/scene/whereabouts.ts';
-import type { Home, Standing } from '../src/scene/whereabouts.ts';
+import type { Stand } from '../src/scene/art.ts';
+import type { Standing } from '../src/scene/whereabouts.ts';
 
-const spot = (x: number) => ({ x, y: 760, scale: 0.7 }) as Home['spot'];
-const home = (place: string, x: number): Home => ({ place, spot: spot(x), company: [spot(x + 100), spot(x + 200), spot(x + 300)] });
-const homes: Record<string, Home> = { a: home('yard', 300), b: home('yard', 900), c: home('kitchen', 700), d: home('terrace', 500) };
+const spot = (x: number) => ({ x, y: 760, scale: 0.7 }) as Stand['spot'];
+const home = (place: string, x: number): Stand & { place: string } => ({ place, spot: spot(x), company: [spot(x + 100), spot(x + 200), spot(x + 300)] });
+const homes: Record<string, Stand & { place: string }> = { a: home('yard', 300), b: home('yard', 900), c: home('kitchen', 700), d: home('terrace', 500) };
 const ids = ['a', 'b', 'c', 'd'];
 const seen = (...moves: [number, string, string][]): PlayerView['notices'] =>
   moves.map(([round, from, to], i) => ({ id: i + 1, kind: 'seen' as const, text: '', seen: { round, from, to } }));
-const at = (notices: PlayerView['notices']) => whereabouts(ids, homes, notices, 'yard');
+const at = (notices: PlayerView['notices']) => whereabouts(ids.map((id) => ({ id, home: homes[id]!.place })), homes, notices);
 const places = (all: Record<string, Standing>) => Object.values(all).map((s) => s.place);
 
 test('everyone starts at home', () => {
@@ -41,7 +42,7 @@ test('over every possible round, whoever was seen talking stands together and ev
   for (const s of suspects) rounds = rounds.flatMap((r) => [r, ...s.canMessage.map((to): [string, string][] => [...r, [s.id, to]])]);
   assert.equal(rounds.length, suspects.reduce((n, s) => n * (s.canMessage.length + 1), 1));
   for (const round of rounds) {
-    const all = whereabouts(who, at4, seen(...round.map(([from, to]): [number, string, string] => [1, from, to])), 'yard');
+    const all = whereabouts(who.map((id) => ({ id, home: at4[id]!.place })), at4, seen(...round.map(([from, to]): [number, string, string] => [1, from, to])));
     const talked = new Set(round.flat());
     const label = JSON.stringify(round);
     for (const [from, to] of round) assert.equal(all[from]!.place, all[to]!.place, label);
@@ -54,6 +55,8 @@ test('over every possible round, whoever was seen talking stands together and ev
   }
 });
 
-test('strangers to the house get a place', () => {
-  assert.equal(whereabouts(['z'], homes, [], 'yard').z!.place, 'yard');
+test('people nobody has drawn a spot for stand at home, apart from each other', () => {
+  const all = whereabouts([{ id: 'y', home: 'attic' }, { id: 'z', home: 'attic' }], {}, []);
+  assert.deepEqual([all.y!.place, all['z']!.place], ['attic', 'attic']);
+  assert.ok(Math.abs(all.y!.spot.x - all['z']!.spot.x) >= 200);
 });

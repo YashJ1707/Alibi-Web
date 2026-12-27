@@ -1,4 +1,4 @@
-// The six drawn places, loaded through Vite and rendered to HTML.
+// Haldi Night's drawn places, loaded through Vite and rendered to HTML.
 import assert from 'node:assert/strict';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,16 +9,20 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
 import type { ViteDevServer } from 'vite';
+import type { CaseArt } from '../src/scene/art.ts';
 import type * as Scenes from '../src/scene/scenes.tsx';
 import type { SceneUi } from '../src/scene/types.ts';
 
-interface CasePlace { id: string; name: string; props: { id: string; name: string }[] }
-const { places } = JSON.parse(readFileSync(new URL('../../cases/haldi-night.json', import.meta.url), 'utf8')) as { places: CasePlace[] };
+interface CaseProp { id: string; name: string; inside?: CaseProp[] }
+interface CasePlace { id: string; name: string; exits: string[]; props: CaseProp[] }
+interface CaseText { places: CasePlace[]; startPlaceId: string; suspects: { id: string; home: string; look: string }[]; intro: { art?: string }[] }
+const { places, startPlaceId, suspects, intro } = JSON.parse(readFileSync(new URL('../../cases/haldi-night.json', import.meta.url), 'utf8')) as CaseText;
 
 const config = fileURLToPath(new URL('../vite.config.ts', import.meta.url));
 const cacheDir = mkdtempSync(join(tmpdir(), 'alibi-scenes-'));
 let vite: ViteDevServer;
 let scenes: typeof Scenes;
+let art: CaseArt;
 
 before(async () => {
   vite = await createServer({
@@ -26,6 +30,7 @@ before(async () => {
     server: { middlewareMode: true, ws: false, watch: null },
   });
   scenes = (await vite.ssrLoadModule('/src/scene/scenes.tsx')) as typeof Scenes;
+  art = (await vite.ssrLoadModule('/src/scene/cases/index.ts')).artFor('haldi-night') as CaseArt;
 });
 after(async () => {
   await vite.close();
@@ -35,13 +40,13 @@ after(async () => {
 const noop = () => {};
 function uiFor(place: CasePlace, over: Partial<SceneUi> = {}): SceneUi {
   return {
-    props: Object.fromEntries(place.props.map((p) => [p.id, { name: p.name, examined: false }])),
-    exits: Object.fromEntries((scenes.EXITS[place.id] ?? []).map((id) => [id, places.find((p) => p.id === id)!.name])),
+    props: Object.fromEntries(place.props.map((p) => [p.id, { name: p.name, examined: false, done: false }])),
+    exits: Object.fromEntries(place.exits.map((id) => [id, places.find((p) => p.id === id)!.name])),
     disabled: false, onProp: noop, onExit: noop, onFocus: noop,
     ...over,
   };
 }
-const render = (place: string, ui: SceneUi | null, light = 0.5) => renderToStaticMarkup(createElement(scenes.Scene, { place, light, ui }));
+const render = (place: string, ui: SceneUi | null, light = 0.5) => renderToStaticMarkup(createElement(scenes.Scene, { place, art: Object.hasOwn(art.places, place) ? art.places[place] : undefined, light, ui }));
 const labels = (html: string) => [...html.matchAll(/role="button"[^>]*?aria-label="([^"]+)"/g)].map((m) => m[1]!).sort();
 
 /** The hit rectangle of every hotspot, by its label. */
@@ -51,11 +56,11 @@ type Rect = { x: number; y: number; w: number; h: number };
 const overlap = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 test('every prop and exit of the case has exactly one hotspot', () => {
-  assert.deepEqual(places.map((p) => p.id).sort(), Object.keys(scenes.EXITS).sort());
+  assert.deepEqual(places.map((p) => p.id).sort(), Object.keys(art.places).sort());
   for (const place of places) {
     const want = [
       ...place.props.map((p) => `Examine: ${p.name}`),
-      ...scenes.EXITS[place.id]!.map((id) => `Go to: ${places.find((p) => p.id === id)!.name}`),
+      ...place.exits.map((id) => `Go to: ${places.find((p) => p.id === id)!.name}`),
     ].sort();
     const html = render(place.id, uiFor(place));
     assert.deepEqual(labels(html), want, place.id);
@@ -64,9 +69,10 @@ test('every prop and exit of the case has exactly one hotspot', () => {
 });
 
 test('exits work both ways and every place can be reached from the start', () => {
-  for (const [from, to] of Object.entries(scenes.EXITS)) for (const id of to) assert.ok(scenes.EXITS[id]?.includes(from), `${id} -> ${from}`);
-  const seen = new Set([scenes.START_PLACE]);
-  for (const id of seen) for (const next of scenes.EXITS[id]!) seen.add(next);
+  const exits = Object.fromEntries(places.map((p) => [p.id, p.exits]));
+  for (const [from, to] of Object.entries(exits)) for (const id of to) assert.ok(exits[id]?.includes(from), `${id} -> ${from}`);
+  const seen = new Set([startPlaceId]);
+  for (const id of seen) for (const next of exits[id]!) seen.add(next);
   assert.equal(seen.size, places.length);
 });
 
@@ -98,17 +104,18 @@ function hidden(a: Rect, over: Rect[]): number {
 /** Every way up to four people can stand in one place: at each home there, nobody, or the host and the first k company spots. */
 function crowds(place: string): Body[][] {
   let all: Body[][] = [[]];
-  for (const home of Object.values(scenes.HOMES).filter((h) => h.place === place)) {
+  for (const home of suspects.filter((s) => s.home === place).map((s) => art.stands[s.id]!)) {
     const groups = [[], ...[0, 1, 2, 3].map((k) => [home.spot, ...home.company.slice(0, k)].map(body))];
     all = all.flatMap((c) => groups.map((g) => [...c, ...g])).filter((c) => c.length <= 4);
   }
   return all.filter((c) => c.length > 0);
 }
 
-test('every home has three company spots, and every suspect of the case has a home', () => {
-  assert.deepEqual(Object.keys(scenes.HOMES).sort(), ['anand', 'kusum', 'meera', 'rohit']);
-  for (const { place, spot, company } of Object.values(scenes.HOMES)) {
-    assert.ok(places.some((p) => p.id === place));
+test('every suspect of the case has a drawn spot in a drawn place, with three company spots', () => {
+  assert.equal(suspects.length, 4);
+  for (const { id, home } of suspects) {
+    const { spot, company } = art.stands[id]!;
+    assert.ok(Object.hasOwn(art.places, home), home);
     assert.equal(company.length, 3);
     const away = company.map((c) => Math.abs(c.x - spot.x));
     assert.deepEqual(away, [...away].sort((a, b) => a - b), 'nearest first');
@@ -142,7 +149,7 @@ test('no crowd hides a prop or an exit, and everyone in it can be clicked', () =
 });
 
 test('people are drawn above the props and exits, and below the foreground', () => {
-  const html = renderToStaticMarkup(createElement(scenes.Scene, { place: 'courtyard', light: 0, ui: uiFor(places.find((p) => p.id === 'courtyard')!) }, createElement('g', { id: 'somebody' })));
+  const html = renderToStaticMarkup(createElement(scenes.Scene, { place: 'courtyard', art: art.places.courtyard, light: 0, ui: uiFor(places.find((p) => p.id === 'courtyard')!) }, createElement('g', { id: 'somebody' })));
   const order = ['layer-mid', 'mix-blend-mode', 'layer-hot', 'layer-people', 'somebody', 'layer-front'].map((mark) => html.indexOf(mark));
   assert.ok(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1]!)), String(order));
 });
@@ -152,7 +159,7 @@ test('exit labels stay clear of the window edges, of each other and of the peopl
     const html = render(place.id, uiFor(place));
     const tags = [...html.matchAll(/class="hot hot-exit".*?class="hot-tag"[^>]*>(?:<path[^>]*><\/path>)?<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)]
       .map(([, x, y, w, h]) => ({ x: +x!, y: +y!, w: +w!, h: +h! }));
-    assert.equal(tags.length, scenes.EXITS[place.id]!.length);
+    assert.equal(tags.length, place.exits.length);
     tags.forEach((t, i) => {
       assert.ok(t.x >= 170 && t.x + t.w <= 1430, `${place.id} exit label at ${t.x}..${t.x + t.w}`);
       for (const other of tags.slice(i + 1)) assert.ok(!overlap(t, other), `${place.id} exit labels overlap`);
@@ -174,7 +181,7 @@ test('nothing in the drawings or their comments singles out what a prop holds', 
 
 test('examined and disabled hotspots say so', () => {
   const study = places.find((p) => p.id === 'study')!;
-  const examined = uiFor(study, { props: { desk: { name: 'Writing desk', examined: true } } });
+  const examined = uiFor(study, { props: { desk: { name: 'Writing desk', examined: true, done: true } } });
   assert.match(render('study', examined), /aria-label="Look again: Writing desk"/);
   assert.doesNotMatch(render('study', examined), /class="glint"/);
   const off = render('study', uiFor(study, { disabled: true }));
@@ -200,7 +207,7 @@ test('scenery alone has no buttons, six distinct drawings, and no broken numbers
 });
 
 test('a place with no drawing still lists its props and exits', () => {
-  const props = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [`p${i}`, { name: `Thing ${i}`, examined: false }]));
+  const props = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [`p${i}`, { name: `Thing ${i}`, examined: false, done: false }]));
   const ui: SceneUi = { props, exits: { courtyard: 'Courtyard' }, disabled: false, onProp: noop, onExit: noop, onFocus: noop };
   for (const place of ['attic', 'constructor']) {
     const spots = areas(render(place, ui));
@@ -210,4 +217,23 @@ test('a place with no drawing still lists its props and exits', () => {
   }
   // A known place given something its drawing has no spot for.
   assert.deepEqual(labels(render('kitchen', ui)).length, 8);
+});
+
+test('a thing with things in it has a drawing with a spot for each', () => {
+  const holders = places.flatMap((p) => p.props).filter((x) => x.inside);
+  assert.ok(holders.length > 5);
+  for (const { id, inside } of holders) {
+    const closeup = art.closeups[id];
+    assert.ok(closeup, id);
+    for (const x of inside!) assert.ok(closeup.areas[x.id], `${id}: ${x.id}`);
+  }
+});
+
+test('every name for a picture that the case uses has one, and a name nobody drew has none', async () => {
+  const { artFor, drawn } = await vite.ssrLoadModule('/src/scene/cases/index.ts');
+  for (const panel of intro) if (panel.art) assert.ok(art.intro[panel.art], panel.art);
+  for (const plan of art.floors!) for (const id of plan.places) assert.ok(places.some((p) => p.id === id), id);
+  assert.equal(drawn(art.places, 'constructor'), undefined);
+  assert.deepEqual(artFor('constructor').places, {});
+  assert.match(renderToStaticMarkup(createElement('svg', null, artFor('nobody-drew-this').cover('x'))), /<path/);
 });

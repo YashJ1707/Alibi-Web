@@ -52,7 +52,7 @@ export function Accuse({ view, cost, busy, onAccuse, onCancel }: Props) {
             {view.suspects.map((s) => (
               <label key={s.id}>
                 <input type="radio" data-autofocus={s.id === (suspectId || view.suspects[0]!.id) ? true : undefined} name="suspect" value={s.id} checked={suspectId === s.id} onChange={() => setSuspect(s.id)} />
-                <Portrait suspectId={s.id} mood={s.mood} />
+                <Portrait look={s.look} mood={s.mood} />
                 <span>{shortName(s)}</span>
               </label>
             ))}

@@ -4,7 +4,8 @@ export interface Point { x: number; y: number }
 export interface Spot extends Point { scale: number }
 
 export interface SceneUi {
-  props: Record<string, { name: string; examined: boolean }>;
+  /** `done`: nothing in sight in or on it is left to look at. */
+  props: Record<string, { name: string; examined: boolean; done: boolean }>;
   /** place id -> visible label */
   exits: Record<string, string>;
   /** No hotspots active. */

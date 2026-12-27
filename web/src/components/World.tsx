@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { PlayerView } from '../../../engine/view.ts';
-import { HOMES, START_PLACE } from '../scene/scenes.tsx';
+import { artFor } from '../scene/cases/index.ts';
 import { Stage } from '../scene/Stage.tsx';
 import { whereabouts } from '../scene/whereabouts.ts';
 import { roomOf } from '../state.ts';
@@ -13,9 +13,11 @@ import { Drawer } from './Drawer.tsx';
 import { FloorPlan } from './FloorPlan.tsx';
 import type { Audio } from './Game.tsx';
 import { Header } from './Header.tsx';
+import { LeadNews, Leads } from './Leads.tsx';
 import { morning, shortName } from './names.ts';
 import { Notebook } from './Notebook.tsx';
-import { currentPlace } from './rules.ts';
+import { currentPlace, propsWithin } from './rules.ts';
+import { Search } from './Search.tsx';
 import { Talk } from './Talk.tsx';
 import type { TalkActions } from './Talk.tsx';
 
@@ -23,7 +25,9 @@ export interface WorldActions extends TalkActions {
   visit: (suspectId: string, place: string) => void;
   go: (placeId: string) => void;
   look: (propId: string, point: { x: number; y: number }) => void;
+  inspect: (propId: string) => void;
   closeup: () => void;
+  leads: (open: boolean) => void;
   dismissAfterwards: () => void;
   dismissFresh: () => void;
   accusing: (open: boolean) => void;
@@ -38,15 +42,15 @@ interface Props {
 }
 
 export function World({ view, state, actions, audio, extra }: Props) {
-  const start = view.places.some((p) => p.id === START_PLACE) ? START_PLACE : view.places[0]!.id;
-  const standings = whereabouts(view.suspects.map((s) => s.id), HOMES, view.notices, start);
+  const art = artFor(view.caseId);
+  const standings = whereabouts(view.suspects, art.stands, view.notices);
   const suspect = view.suspects.find((s) => s.id === roomOf(state));
   const talkPlace = suspect ? standings[suspect.id]!.place : null;
-  const place = currentPlace(view, talkPlace ?? state.at, start);
+  const place = currentPlace(view, talkPlace ?? state.at, view.startPlaceId);
   const at = place.id;
   const [walking, setWalking] = useState(false);
   const busy = state.pending !== null;
-  const closeAll = useCallback(() => actions.closeup(), [actions]);
+  const stepBack = useCallback(() => actions.closeup(), [actions]);
 
   const selection = suspect && {
     name: shortName(suspect), chosen: state.attached[suspect.id] ?? [], disabled: busy || view.questionsLeft === 0,
@@ -56,7 +60,7 @@ export function World({ view, state, actions, audio, extra }: Props) {
 
   // A panel that appears takes the keyboard, and Escape puts it away.
   const toasts = useRef<HTMLDivElement>(null);
-  const overlaid = state.notebook || state.accusing || state.closeup !== null;
+  const overlaid = state.notebook || state.leads || state.accusing || state.closeup !== null;
   useEffect(() => {
     if (toast) toasts.current?.querySelector('button')?.focus({ preventScroll: true });
   }, [toast, state.afterwards, state.fresh, state.error]);
@@ -84,9 +88,9 @@ export function World({ view, state, actions, audio, extra }: Props) {
     <div className={suspect ? 'shell talking' : 'shell'}>
       <Header view={view} busy={busy} muted={audio?.muted ?? false} onMute={() => audio?.onMute()}
         voice={state.voiceReady && audio?.onVoice ? { on: audio.voiceOn === true, toggle: audio.onVoice } : undefined}
-        onNotebook={() => actions.notebook(!state.notebook)} onAccuse={() => actions.accusing(true)} />
+        onLeads={() => actions.leads(!state.leads)} onNotebook={() => actions.notebook(!state.notebook)} onAccuse={() => actions.accusing(true)} />
       <div className="world">
-        <Stage view={view} place={at} light={morning(view)} standings={standings} talkingTo={suspect?.id ?? null}
+        <Stage view={view} art={art} place={at} light={morning(view)} standings={standings} talkingTo={suspect?.id ?? null}
           zoomAt={state.closeup?.point ?? null} disabled={busy || state.closeup !== null || state.accusing}
           bubbles={!state.hushed} onProp={actions.look} onGo={actions.go} onPerson={actions.visit} onWalk={audio?.onWalk}
           onWalking={setWalking} />
@@ -125,17 +129,24 @@ export function World({ view, state, actions, audio, extra }: Props) {
             onMouth={audio?.onMouth} voice={audio?.voice} extra={extra}
             canReplay={state.voiceReady && audio?.voiceOn === true && !audio.muted} />
         )}
-        {state.closeup && !suspect && (
-          <CloseUp key={state.closeup.propId} view={view} {...state.closeup} onClose={closeAll} />
+        {state.closeup && !suspect && (propsWithin(place, state.closeup.propId).length > 0
+          ? <Search key={state.closeup.propId} view={view} place={place} art={art} closeup={state.closeup} onInspect={actions.inspect} onClose={stepBack} />
+          : <CloseUp key={state.closeup.propId} view={view} {...state.closeup} onClose={stepBack} />
+        )}
+        {!suspect && <LeadNews news={state.news} onRead={actions.newsRead} />}
+        {state.leads && (
+          <Drawer label="What I still need to know" onClose={() => actions.leads(false)}>
+            <Leads leads={view.leads} onClose={() => actions.leads(false)} />
+          </Drawer>
         )}
         {state.notebook && (
-          <Drawer onClose={() => actions.notebook(false)}>
+          <Drawer label="Notebook" onClose={() => actions.notebook(false)}>
             <Notebook view={view} selection={selection} onClose={() => actions.notebook(false)} />
           </Drawer>
         )}
       </div>
       {!suspect && (
-        <FloorPlan view={view} here={at} disabled={busy || walking} onGo={actions.go}
+        <FloorPlan view={view} layout={art.floors} here={at} disabled={busy || walking} onGo={actions.go}
           where={Object.fromEntries(Object.values(standings).map((s) => [s.suspectId, s.place]))} />
       )}
     </div>

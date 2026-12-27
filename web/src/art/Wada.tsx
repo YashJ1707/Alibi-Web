@@ -7,11 +7,11 @@ const WOOD_DARK = '#361f17';
 const PILLARS = [78, 204, 330, 456, 582, 708, 824, 934];
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 
-function Window({ x, lit = false }: { x: number; lit?: boolean }) {
+function Window({ x, id, lit = false }: { x: number; id: string; lit?: boolean }) {
   return (
     <g transform={`translate(${x} 176)`}>
       <path d="M-6 100 L-6 34 Q-6 -8 35 -12 Q76 -8 76 34 L76 100Z" fill={WOOD_DARK} />
-      <path d="M2 96 L2 36 Q4 4 35 0 Q66 4 68 36 L68 96Z" fill={lit ? 'url(#study)' : '#111730'} />
+      <path d="M2 96 L2 36 Q4 4 35 0 Q66 4 68 36 L68 96Z" fill={lit ? `url(#${id}-study)` : '#111730'} />
       {lit ? (
         <g stroke="#4a2a18" strokeWidth="3" fill="none">
           <path d="M19 6 V96 M35 1 V96 M51 6 V96 M2 38 H68 M2 68 H68" />
@@ -44,31 +44,31 @@ function Toran({ from, to, y, sag }: { from: number; to: number; y: number; sag:
   );
 }
 
-export function Wada() {
+export function Wada({ id }: { id: string }) {
   return (
-    <svg className="wada-art" viewBox="0 0 1000 600" role="img"
+    <svg className="wada-art" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice" role="img"
       aria-label="Deshmukh Wada at night: a two-storey house around a courtyard, with a half-built wedding mandap and marigold strings.">
       <defs>
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={`${id}-sky`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#0b1022" />
           <stop offset="1" stopColor="#27305a" />
         </linearGradient>
-        <linearGradient id="study" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={`${id}-study`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#ffd98a" />
           <stop offset="1" stopColor="#d08a2e" />
         </linearGradient>
-        <radialGradient id="lamp">
+        <radialGradient id={`${id}-lamp`}>
           <stop offset="0" stopColor="#ffbe55" stopOpacity="0.55" />
           <stop offset="0.35" stopColor="#f09a35" stopOpacity="0.22" />
           <stop offset="1" stopColor="#f09a35" stopOpacity="0" />
         </radialGradient>
-        <radialGradient id="dusk" cx="0.5" cy="0.62" r="0.75">
+        <radialGradient id={`${id}-dusk`} cx="0.5" cy="0.62" r="0.75">
           <stop offset="0.45" stopColor="#0b1022" stopOpacity="0" />
           <stop offset="1" stopColor="#0b1022" stopOpacity="0.72" />
         </radialGradient>
       </defs>
 
-      <rect width="1000" height="600" fill="url(#sky)" />
+      <rect width="1000" height="600" fill={`url(#${id}-sky)`} />
       <g fill="#cdd6f4">
         {range(46).map((i) => <circle key={i} cx={(i * 211) % 997} cy={(i * 67) % 120 + 6} r={i % 7 === 0 ? 1.8 : 0.9} opacity={0.35 + (i % 4) * 0.15} />)}
       </g>
@@ -104,11 +104,11 @@ export function Wada() {
       <path d="M712 236 H956 V248 H712Z" fill="#6b5560" />
 
       {/* First floor windows. The wide lit one is the study. */}
-      <Window x={104} />
-      <Window x={230} />
-      <Window x={382} lit />
-      <Window x={520} />
-      <Window x={614} />
+      <Window id={id} x={104} />
+      <Window id={id} x={230} />
+      <Window id={id} x={382} lit />
+      <Window id={id} x={520} />
+      <Window id={id} x={614} />
       <path d="M760 262 h44 v48 h-44Z M864 262 h44 v48 h-44Z" fill="#141a33" stroke={WOOD_DARK} strokeWidth="6" />
 
       {/* Gallery railing. */}
@@ -216,12 +216,12 @@ export function Wada() {
 
       {/* The lamp that lights the night. */}
       <path d="M520 346 V362" stroke="#c8913c" strokeWidth="2" />
-      <circle cx="520" cy="392" r="330" fill="url(#lamp)" />
+      <circle cx="520" cy="392" r="330" fill={`url(#${id}-lamp)`} />
       <path d="M506 368 h28 l-5 -8 h-18Z M506 368 q-6 24 14 30 q20 -6 14 -30Z" fill="#ffce6b" />
       <path d="M506 368 h28 M509 388 h22 M520 368 v30" stroke="#8a5a20" strokeWidth="2.5" fill="none" />
       <circle cx="520" cy="402" r="3" fill="#c8913c" />
 
-      <rect width="1000" height="600" fill="url(#dusk)" pointerEvents="none" />
+      <rect width="1000" height="600" fill={`url(#${id}-dusk)`} pointerEvents="none" />
     </svg>
   );
 }

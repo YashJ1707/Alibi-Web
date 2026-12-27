@@ -3,7 +3,6 @@ import { ApiError } from './api.ts';
 import type { Answer, Api } from './api.ts';
 import type { Action, Pending } from './state.ts';
 
-export const CASE_ID = 'haldi-night';
 const KEY = 'alibi.game';
 
 export type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -109,9 +108,10 @@ async function resume(deps: Deps, old: Saved, first: Answer): Promise<void> {
   dispatch({ type: 'failed', message: 'The interrogation did not end. Try ending it again.' });
 }
 
-/** Resumes the saved game, or starts one if there is none or the server has forgotten it. */
+/** Resumes the saved game, or offers the cases if there is none or the server has forgotten it. */
 export async function load(deps: Deps): Promise<void> {
   const { api, store, dispatch } = deps;
+  let lost: string | null = null;
   try {
     const old = saved(store);
     if (old) {
@@ -121,9 +121,20 @@ export async function load(deps: Deps): Promise<void> {
       } catch (err) {
         if (!(err instanceof ApiError && err.status === 404)) throw err;
         store.removeItem(KEY);
+        lost = err.message;
       }
     }
-    const answer = await api.create(CASE_ID);
+    dispatch({ type: 'cases', ...await api.cases() });
+    if (lost) dispatch({ type: 'failed', message: lost });
+  } catch (err) {
+    dispatch({ type: 'failed', message: (err as Error).message });
+  }
+}
+
+/** Starts a case, at its opening panels. */
+export async function chooseCase({ api, store, dispatch }: Deps, caseId: string): Promise<void> {
+  try {
+    const answer = await api.create(caseId);
     save(store, { id: answer.view.gameId, opened: false });
     dispatch({ type: 'loaded', answer, opened: false });
   } catch (err) {
@@ -159,6 +170,7 @@ export async function act(
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) {
       await newGame(deps);
+      dispatch({ type: 'failed', message: err.message });
       return false;
     }
     keep(deps.store, () => ({ ending: undefined }));

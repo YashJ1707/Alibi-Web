@@ -2,7 +2,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { KeyboardEvent, RefObject } from 'react';
 
-const HOMES = ['.interlude', '.talk-screen [data-home]', '.stage', '[data-home]'];
+const HOMES = ['.interlude', '.talk-screen [data-home]', '.search-view', '.stage', '[data-home]'];
 // A button that has just been disabled still counts as focused for a moment, and is as good as lost.
 const lost = () => !document.activeElement || document.activeElement === document.body || document.activeElement.matches(':disabled');
 

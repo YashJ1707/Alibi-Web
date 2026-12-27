@@ -166,6 +166,16 @@ export const courtyard: Place = {
             <path d="M666 705 V252 M942 705 V252" stroke="#d9b05e" strokeWidth="4" />
             {[330, 420, 510, 600].map((y) => <path key={y} d={`M654 ${y} h16 M930 ${y} h16`} stroke="#6e5127" strokeWidth="4" />)}
             <Strand x={938} y={272} len={190} size={7} />
+            {/* A string of pegs with last night's prints, and a note on the far pole. */}
+            <path d="M718 420 Q800 440 884 418" stroke="#efe4c8" strokeWidth="2.5" fill="none" />
+            {[728, 758, 822, 852].map((x, i) => (
+              <g key={x}>
+                <path d={`M${x} 429 h22 v28 h-22Z`} fill="#fbf8f0" /><path d={`M${x + 3} 432 h16 v16 h-16Z`} fill={i % 2 ? '#7a3040' : '#c9952e'} />
+                <path d={`M${x + 11} 422 v11`} stroke={WOOD_LIT} strokeWidth="4" />
+              </g>
+            ))}
+            <path d="M800 424 v11" stroke={WOOD_LIT} strokeWidth="4" />
+            <g className="sway"><path d="M898 486 q14 -6 32 2 v36 q-16 -8 -34 -2Z" fill="#f1e7cf" /><path d="M902 496 q10 -3 22 2 M902 504 q10 -3 22 2 M901 512 q8 -3 14 1" stroke="#4c4456" strokeWidth="2" fill="none" /></g>
             {/* A ladder left against it. */}
             <g stroke="#7d5a2c" strokeLinecap="round" fill="none">
               <path d="M1022 672 L946 318 M1070 664 L982 316" strokeWidth="9" />

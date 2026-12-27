@@ -50,7 +50,7 @@ Unchanged. A truthful claim that hides nothing has no `unlock`.
 Open once `opens` is met by the notebook (absent: from the start), closed once `closes` is. Derived from the notebook, never stored. The browser gets only leads that have opened: `{id, question, hint, closed}`. A question or hint never names the culprit or an undiscovered item.
 
 ## Solution
-`{culpritId, motiveId, proofIds, explain: [{id, text}]}`. `explain` covers each proof in plain words, sent only when the game is over.
+`{culpritId, motiveId, proofIds, explain: [{id, text}]}`. `explain` covers each proof in plain words, sent only when the game is over. The browser gets each entry as `{id, kind, name, found, text}`: `kind` is `clue` or `claim`, and `found` says whether it was in the notebook, so that unfound ones are shown as missed.
 
 ## What validate-case adds
 - Error: no proof is a clue (physical evidence).

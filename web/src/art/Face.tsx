@@ -9,6 +9,8 @@ export interface FaceStyle {
   lip: string;
   iris: string;
   lashes?: boolean;
+  /** How far above the usual place the brows sit. */
+  browLift?: number;
 }
 
 const BROW: Record<Mood, { inner: number; mid: number; outer: number }> = {
@@ -54,7 +56,7 @@ function Eye({ x, side, mood, look }: { x: number; side: 1 | -1; mood: Mood; loo
 
 function Brow({ x, side, mood, look }: { x: number; side: 1 | -1; mood: Mood; look: FaceStyle }) {
   const b = BROW[mood];
-  const y = 106;
+  const y = 106 - (look.browLift ?? 0);
   const inner = `${x - side * 12} ${y + b.inner}`;
   const outer = `${x + side * 17} ${y + b.outer}`;
   const w = look.browWeight;

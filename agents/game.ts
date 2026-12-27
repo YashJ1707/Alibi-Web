@@ -146,7 +146,8 @@ export class GameSession {
       if (!checked.ok) return checked;
       // A line that carries a claim is left exactly as the model wrote it.
       const line = checked.value.claimIds.length ? checked.value.line : tidyLine(checked.value.line, question, names);
-      const reason = lineProblem(line, context);
+      const carried = this.caseFile.claims.filter((x) => checked.value.claimIds.includes(x.id)).map((x) => x.text);
+      const reason = lineProblem(line, { ...context, carried });
       return reason ? { ok: false, reason } : { ok: true, value: { ...checked.value, line } };
     };
   }

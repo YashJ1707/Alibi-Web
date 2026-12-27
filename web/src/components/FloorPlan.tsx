@@ -3,13 +3,10 @@ import { useState } from 'react';
 import type { PlayerView } from '../../../engine/view.ts';
 import { shortName } from './names.ts';
 
-const FLOORS = [
-  { name: 'Upstairs', places: ['study', 'terrace'] },
-  { name: 'Ground floor', places: ['kitchen', 'courtyard', 'laundry', 'back-door'] },
-];
-
 interface Props {
   view: PlayerView;
+  /** How the drawings lay the house out; places they leave out are listed together. */
+  layout?: { name: string; places: string[] }[];
   here: string;
   /** Suspect id to place id. */
   where: Record<string, string>;
@@ -17,12 +14,12 @@ interface Props {
   onGo: (placeId: string) => void;
 }
 
-export function FloorPlan({ view, here, where, disabled, onGo }: Props) {
+export function FloorPlan({ view, layout = [], here, where, disabled, onGo }: Props) {
   const [open, setOpen] = useState(false);
-  const planned = FLOORS.flatMap((f) => f.places);
+  const planned = layout.flatMap((f) => f.places);
   const floors = [
-    ...FLOORS,
-    { name: 'Elsewhere', places: view.places.map((p) => p.id).filter((id) => !planned.includes(id)) },
+    ...layout,
+    { name: layout.length ? 'Elsewhere' : 'Places', places: view.places.map((p) => p.id).filter((id) => !planned.includes(id)) },
   ];
   const current = view.places.find((p) => p.id === here);
   return (

@@ -7,13 +7,13 @@
 .ch-speaking .ch-head { animation: ch-sway 2.4s ease-in-out infinite; }
 
 /* Offsets so that no two people blink or breathe together. */
-[data-suspect='meera'] .ch-blink { animation-delay: -0.7s; }
-[data-suspect='kusum'] .ch-blink { animation-delay: -2.1s; animation-duration: 6.1s; }
-[data-suspect='anand'] .ch-blink { animation-delay: -3.4s; animation-duration: 4.4s; }
-[data-suspect='rohit'] .ch-blink { animation-delay: -4.6s; animation-duration: 5.7s; }
-[data-suspect='meera'] .ch-breathe { animation-delay: -1.1s; }
-[data-suspect='kusum'] .ch-breathe { animation-delay: -2.3s; }
-[data-suspect='anand'] .ch-breathe { animation-delay: -3.5s; }
+[data-look='meera'] .ch-blink { animation-delay: -0.7s; }
+[data-look='kusum'] .ch-blink { animation-delay: -2.1s; animation-duration: 6.1s; }
+[data-look='anand'] .ch-blink { animation-delay: -3.4s; animation-duration: 4.4s; }
+[data-look='rohit'] .ch-blink { animation-delay: -4.6s; animation-duration: 5.7s; }
+[data-look='meera'] .ch-breathe { animation-delay: -1.1s; }
+[data-look='kusum'] .ch-breathe { animation-delay: -2.3s; }
+[data-look='anand'] .ch-breathe { animation-delay: -3.5s; }
 
 @keyframes ch-blink {
   0%, 94%, 100% { transform: scaleY(1); }

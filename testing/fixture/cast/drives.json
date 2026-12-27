@@ -1,0 +1,6 @@
+{
+  "escape": {"label": "escape", "text": "Do not get caught."},
+  "shield": {"label": "shield", "text": "Protect your own."},
+  "pride": {"label": "pride", "text": "Do not lose face."},
+  "clear": {"label": "clear", "text": "Do not get blamed."}
+}

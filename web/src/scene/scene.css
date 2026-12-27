@@ -17,6 +17,7 @@
 .scene-art .hot:focus-visible .hot-tag { opacity: 1; }
 .scene-art .hot-tag text { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
 
+.scene-art .hot-done { opacity: 0.8; }
 .scene-art .glint { opacity: 0; animation: scene-glint 6s ease-in-out infinite; }
 .scene-art .sway { transform-box: fill-box; transform-origin: 50% 0; animation: scene-sway 5s ease-in-out infinite alternate; }
 .scene-art .flicker { transform-box: fill-box; transform-origin: 50% 100%; animation: scene-flicker 0.9s ease-in-out infinite alternate; }
@@ -38,6 +39,11 @@
 @keyframes scene-ripple { 0%, 74% { opacity: 0; transform: scale(0.2); } 78% { opacity: 0.8; } 100% { opacity: 0; transform: scale(1.4); } }
 @keyframes scene-bird { from { transform: translateX(-260px); } to { transform: translateX(1860px); } }
 @keyframes scene-wing { from { transform: scaleY(1); } to { transform: scaleY(-0.4); } }
+
+/* A finger cannot hover, so what can be touched keeps its spark. */
+@media (hover: none) {
+  .scene-art .hot-prop .glint { animation: none; opacity: 0.85; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .scene-art .layer { transform: none; }

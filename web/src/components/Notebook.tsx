@@ -1,4 +1,5 @@
 import type { PlayerView } from '../../../engine/view.ts';
+import { Thumb } from './Evidence.tsx';
 import { shortName } from './names.ts';
 
 export interface Selection {
@@ -36,8 +37,13 @@ export function Notebook({ view, selection, onClose }: Props) {
       <ul>
         {clues.map((clue) => (
           <li key={clue.id}>
-            <strong>{clue.name}</strong>
-            <span>{clue.text}</span>
+            <div className="item">
+              <Thumb clue={clue} />
+              <div>
+                <strong>{clue.name}</strong>
+                <span>{clue.text}</span>
+              </div>
+            </div>
             {selection && <Show id={clue.id} selection={selection} what={clue.name} />}
           </li>
         ))}
@@ -69,6 +75,9 @@ export function Notebook({ view, selection, onClose }: Props) {
           <ul>{[...view.notices].reverse().map((n) => <li key={n.id}>{n.text}</li>)}</ul>
         </>
       )}
+      <h3>The case</h3>
+      <p className="brief"><em>{view.brief.when} {view.brief.where}</em></p>
+      <p className="brief">{view.brief.text}</p>
     </aside>
   );
 }

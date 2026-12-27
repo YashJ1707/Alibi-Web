@@ -1,0 +1,88 @@
+{
+  "id": "fixture",
+  "title": "The Fixture Case",
+  "tagline": "A case that exists for the tests.",
+  "brief": {"where": "A house with an upstairs office.", "when": "The night of a party.", "text": "The head of the house was found dead by his desk this morning."},
+  "intro": [
+    {"id": "who", "title": "The dead man", "text": "Head of the house."},
+    {"id": "people", "title": "Four people", "text": "All were in the house.", "suspectIds": ["asha", "bela", "chet", "dev"]},
+    {"id": "job", "title": "Your job", "text": "Say who, and why."}
+  ],
+  "common": [
+    "Dinner was at nine.",
+    "The office is up the only stairs."
+  ],
+  "limits": {"questions": 40, "accusations": 2, "wrongAccusationCost": 10},
+  "motives": [
+    {"id": "m-will", "label": "The new will"},
+    {"id": "m-dues", "label": "Money owed"},
+    {"id": "m-forgery", "label": "A forged sale"}
+  ],
+  "clues": [
+    {"id": "C-lamp", "name": "Brass lamp", "text": "A heavy lamp under the desk, wiped, with a dark stain in its grooves."},
+    {"id": "C-note", "name": "Pocket notebook", "text": "The last entry reads: the signature on the orchard sale is not mine.", "exhibit": {"kind": "diary", "title": "Pocket notebook", "lines": ["The signature is not mine."]}},
+    {"id": "C-scarf", "name": "Red scarf", "text": "A red scarf pushed to the bottom of the basket, one end stiff with oil."},
+    {"id": "C-photo", "name": "Roof photo", "text": "A night photo: the office window is lit and someone in a scarf stands by the desk.", "exhibit": {"kind": "photo", "art": "night-window", "caption": "Taken from the roof."}},
+    {"id": "C-log", "name": "Office printer log", "text": "The log shows a draft printed at 12:42 am from a laptop named ASHA."},
+    {"id": "C-mud", "name": "Muddy sandals", "text": "Fresh mud on the gate step, and Chet's sandals beside it."},
+    {"id": "C-slip", "name": "Payment slip", "text": "A payment made across town at 12:41 am.", "exhibit": {"kind": "receipt", "lines": ["12:41 am"]}},
+    {"id": "C-cans", "name": "Empty bottles", "text": "Two empty bottles and a lens cap behind the tank."},
+    {"id": "C-doctor", "name": "Doctor's note", "text": "Death from a blow, between 12:45 am and 1:30 am.", "exhibit": {"kind": "document", "title": "Note", "lines": ["A blow to the head."]}},
+    {"id": "C-key", "name": "Small key", "text": "A small key taped under the tray."}
+  ],
+  "startPlaceId": "hall",
+  "startClueIds": ["C-doctor"],
+  "places": [
+    {"id": "office", "name": "Office", "text": "The upstairs office.", "exits": ["hall", "roof"], "props": [{"id": "shelf", "name": "Bookshelf", "text": "Old ledgers under an even coat of dust.", "clueIds": []}, {"id": "desk", "name": "Desk", "text": "A teak desk with one thing left open on it.", "clueIds": ["C-note"]}, {"id": "under-desk", "name": "Floor by the desk", "text": "Something has been pushed out of sight here.", "clueIds": ["C-lamp"]}, {"id": "printer", "name": "Printer", "text": "An old printer, still switched on.", "clueIds": ["C-log"]}]},
+    {"id": "wash", "name": "Wash room", "text": "Where the washing waits.", "exits": ["hall", "gate"], "props": [{"id": "basket", "name": "Basket", "text": "Clothes from the party, the lowest pushed down hard.", "clueIds": ["C-scarf"]}]},
+    {"id": "roof", "name": "Roof", "text": "The flat roof, facing the office window.", "exits": ["office"], "props": [{"id": "tank", "name": "Water tank", "text": "A black tank on brick legs.", "clueIds": ["C-cans"]}]},
+    {"id": "gate", "name": "Back gate", "text": "The gate to the lane.", "exits": ["wash"], "props": [{"id": "door", "name": "Gate and step", "text": "An iron bolt and a stone step.", "clueIds": ["C-mud"]}]},
+    {"id": "hall", "name": "Hall", "text": "The middle of the house.", "exits": ["office", "wash"], "props": [{"id": "chest", "name": "Chest", "text": "A wooden chest with a loose lid.", "clueIds": [], "inside": [{"id": "chest-tray", "name": "Tray", "text": "A shallow tray of odds and ends.", "clueIds": []}, {"id": "chest-base", "name": "Under the tray", "text": "Bare wood, and tape.", "clueIds": ["C-key"], "after": "chest-tray"}]}, {"id": "rug", "name": "Rug", "text": "The rug that lay beneath the chest.", "clueIds": [], "after": "chest"}]}
+  ],
+  "suspects": [
+    {"id": "asha", "name": "Asha Rao", "age": 34, "role": "The daughter, a lawyer", "intro": "Says she went to bed early.", "cast": {"traits": ["calm"], "speech": "formal", "drive": "escape", "secrets": ["deed"]}, "about": "You are a lawyer home for a family wedding.", "stakes": "Nobody may learn what you did about the orchard.", "knowledge": ["You forged your father's signature to sell the orchard.", "You went to the office late that night."], "canMessage": ["bela", "chet", "dev"], "home": "roof", "look": "asha", "voice": {"id": "en_priya", "pitch": 1}},
+    {"id": "bela", "name": "Bela Bai", "age": 55, "role": "The cook", "intro": "Has cooked here for thirty years.", "cast": {"traits": ["motherly"], "speech": "plain", "drive": "shield", "secrets": ["sight"]}, "about": "You have run this kitchen for thirty years.", "stakes": "You would lose your home here.", "knowledge": ["At 1:05 you woke to voices.", "You saw a scarlet scarf on the stairs and have told nobody."], "canMessage": ["asha", "chet"], "home": "hall", "look": "bela", "voice": {"id": "hi_shivani", "pitch": 1}},
+    {"id": "chet", "name": "Chet Rao", "age": 38, "role": "The son", "intro": "Says he slept early.", "cast": {"traits": ["prickly"], "speech": "quick", "drive": "pride", "secrets": ["debt"]}, "about": "You ran a tea shop that closed.", "stakes": "The family must not learn what you owe.", "knowledge": ["You owe 6 lakh to a lender called Mehta.", "You slipped out after midnight."], "canMessage": ["asha", "bela"], "home": "hall", "look": "chet", "voice": {"id": "en_arjun", "pitch": 1}},
+    {"id": "dev", "name": "Dev Nair", "age": 29, "role": "The photographer", "intro": "Argued with the dead man at ten.", "cast": {"traits": ["breezy"], "speech": "loose", "drive": "clear", "secrets": ["friend"]}, "about": "You photograph weddings for a living.", "stakes": "You shouted at the dead man and it looks bad.", "knowledge": ["You were on the roof with your friend Sid.", "You had ginger soda up there."], "canMessage": ["bela"], "home": "hall", "look": "dev", "voice": {"id": "en_dev", "pitch": 1}}
+  ],
+  "claims": [
+    {"id": "a-bed", "speakerId": "asha", "text": "Asha says she went to bed by 11:30, exhausted after the party.", "truth": false, "moves": ["share"], "brokenBy": ["C-log"]},
+    {"id": "a-visit", "speakerId": "asha", "text": "Asha admits she went to the office near one and says she put out the light as she left.", "truth": false, "moves": ["change_story"], "replaces": ["a-bed"], "unlock": [["C-log"]], "brokenBy": ["C-photo", "b-scarf"]},
+    {"id": "a-other-scarf", "speakerId": "asha", "text": "Asha says the red scarf could be anyone's, because Chet's wife wore red too.", "truth": false, "moves": ["share"], "unlock": [["C-scarf"]], "brokenBy": ["c-wife-yellow"]},
+    {"id": "a-dev-row", "speakerId": "asha", "text": "Asha points out that Dev quarrelled with her father at ten.", "truth": true, "moves": ["accuse"], "targetId": "dev"},
+    {"id": "a-chet-nights", "speakerId": "asha", "text": "Asha says to ask Chet where he goes at night.", "truth": true, "moves": ["accuse"], "targetId": "chet", "unlock": [["C-mud"], ["b-door"], ["c-out"]]},
+    {"id": "a-bela-loyal", "speakerId": "asha", "text": "Asha says Bela has nothing to do with this.", "truth": true, "moves": ["protect"], "targetId": "bela"},
+    {"id": "a-confess", "speakerId": "asha", "text": "Asha admits she picked up the brass lamp when he would not forgive the sale.", "truth": true, "moves": ["change_story"], "replaces": ["a-bed", "a-visit", "a-other-scarf"], "unlock": [["C-scarf", "C-photo", "C-note"], ["C-scarf", "C-photo", "C-log"]]},
+    {"id": "b-voices", "speakerId": "bela", "text": "Bela Bai says she heard raised voices in the office at about one.", "truth": true, "moves": ["share"]},
+    {"id": "b-door", "speakerId": "bela", "text": "Bela Bai says she heard the back gate, and that Chet goes out at night.", "truth": true, "moves": ["accuse"], "targetId": "chet"},
+    {"id": "b-asleep", "speakerId": "bela", "text": "Bela Bai says Asha was asleep by half past eleven.", "truth": false, "moves": ["protect"], "targetId": "asha", "brokenBy": ["C-log"]},
+    {"id": "b-scarf", "speakerId": "bela", "text": "Bela Bai says she saw a red scarf coming down the stairs, and no face.", "truth": true, "moves": ["change_story"], "replaces": ["b-asleep"], "unlock": [["C-scarf", "C-log"], ["C-scarf", "c-scarf-worn"], ["C-photo"]]},
+    {"id": "b-dev-good", "speakerId": "bela", "text": "Bela Bai says Dev would never hurt anyone.", "truth": true, "moves": ["protect"], "targetId": "dev"},
+    {"id": "c-slept", "speakerId": "chet", "text": "Chet says he was asleep by midnight.", "truth": false, "moves": ["share"], "brokenBy": ["C-mud"]},
+    {"id": "c-out", "speakerId": "chet", "text": "Chet admits he left by the back gate to pay a man across town.", "truth": true, "moves": ["change_story"], "replaces": ["c-slept"], "unlock": [["C-mud"], ["b-door"]], "reveals": ["C-slip"]},
+    {"id": "c-will", "speakerId": "chet", "text": "Chet says Asha was drafting a new will for their father.", "truth": true, "moves": ["accuse"], "targetId": "asha"},
+    {"id": "c-scarf-worn", "speakerId": "chet", "text": "Chet says Asha wore a red scarf at the party.", "truth": true, "moves": ["accuse"], "targetId": "asha", "unlock": [["C-scarf"]]},
+    {"id": "c-wife-yellow", "speakerId": "chet", "text": "Chet says his wife wore yellow, and the photos show it.", "truth": true, "moves": ["share"], "unlock": [["C-scarf"], ["a-other-scarf"]]},
+    {"id": "c-home", "speakerId": "chet", "text": "Chet says he lives on the ground floor with his wife.", "truth": true, "moves": ["share"]},
+    {"id": "d-store", "speakerId": "dev", "text": "Dev says he slept in the store room after the quarrel.", "truth": false, "moves": ["share"], "brokenBy": ["C-cans"]},
+    {"id": "d-row", "speakerId": "dev", "text": "Dev says the quarrel was over money he was owed.", "truth": true, "moves": ["share"]},
+    {"id": "d-roof", "speakerId": "dev", "text": "Dev admits he was up on the roof after midnight.", "truth": true, "moves": ["change_story"], "replaces": ["d-store"], "unlock": [["C-cans"]]},
+    {"id": "d-photo", "speakerId": "dev", "text": "Dev checks his camera and hands over a night shot of the office window.", "truth": true, "moves": ["share"], "unlock": [["d-roof"]], "reveals": ["C-photo"]},
+    {"id": "d-visit", "speakerId": "dev", "text": "Dev says Asha came to speak to him privately after the questions began.", "truth": true, "moves": ["accuse"], "targetId": "asha", "unlock": [["msg:asha"]]},
+    {"id": "d-camera", "speakerId": "dev", "text": "Dev says he was hired to photograph the wedding.", "truth": true, "moves": ["share"]}
+  ],
+  "leads": [
+    {"id": "l-worry", "question": "Was something on his mind?", "hint": "Look where he sat.", "closes": [["C-note"]]},
+    {"id": "l-late", "question": "Was anyone busy upstairs late?", "hint": "Some machines remember the time.", "closes": [["C-log"]]},
+    {"id": "l-hidden", "question": "Was something put out of sight?", "hint": "Think about the washing.", "closes": [["C-scarf"]]},
+    {"id": "l-view", "question": "Could anyone have seen in?", "hint": "Find who was awake.", "closes": [["C-photo"]], "opens": [["C-lamp"], ["b-voices"]]},
+    {"id": "l-door", "question": "Did anyone leave the house?", "hint": "Try the way to the lane.", "closes": [["c-out"]]}
+  ],
+  "timeline": [
+    {"time": "10:00 pm", "text": "Dev quarrels with the father over money."},
+    {"time": "12:42 am", "text": "Asha prints the draft."},
+    {"time": "1:10 am", "text": "Asha strikes him with the lamp."},
+    {"time": "6:10 am", "text": "The cook finds him."}
+  ],
+  "solution": {"culpritId": "asha", "motiveId": "m-forgery", "proofIds": ["C-note", "C-scarf", "C-photo", "C-log"], "explain": [{"id": "C-note", "text": "He had found the forged signature."}, {"id": "C-scarf", "text": "The scarf wiped the lamp."}, {"id": "C-photo", "text": "The window was still lit with someone at the desk."}, {"id": "C-log", "text": "She was up and printing when she said she slept."}]}
+}

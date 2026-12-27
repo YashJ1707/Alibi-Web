@@ -4,12 +4,14 @@ import { roomOf } from '../state.ts';
 import type { SpeechDriver } from '../speaking.ts';
 import type { UiState } from '../state.ts';
 import { Accuse } from './Accuse.tsx';
+import { CaseList } from './CaseList.tsx';
 import { Ending } from './Ending.tsx';
-import { StartScreen } from './StartScreen.tsx';
+import { Intro } from './Intro.tsx';
 import { World } from './World.tsx';
 import type { WorldActions } from './World.tsx';
 
 export interface Actions extends WorldActions {
+  choose: (caseId: string) => void;
   open: () => void;
   accusing: (open: boolean) => void;
   accuse: (suspectId: string, motiveId: string) => void;
@@ -49,6 +51,7 @@ export function Game(props: Props) {
 
 function screen({ state, actions, extra, audio }: Props) {
   const { view } = state;
+  if (!view && state.cases) return <CaseList cases={state.cases} error={state.error} onChoose={actions.choose} />;
   if (!view) {
     return (
       <main className="loading">
@@ -62,7 +65,7 @@ function screen({ state, actions, extra, audio }: Props) {
     );
   }
   if (view.status !== 'playing') return <Ending view={view} onNew={actions.newGame} />;
-  if (!state.opened) return <StartScreen view={view} onOpen={actions.open} />;
+  if (!state.opened) return <Intro view={view} onOpen={actions.open} onLeave={actions.newGame} />;
 
   const busy = state.pending !== null;
   const talking = roomOf(state);

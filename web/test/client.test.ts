@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PlayerView } from '../../engine/view.ts';
+import { fixtureSession } from '../../testing/fixture.ts';
 import { session } from '../../testing/support.ts';
 import { ApiError, createApi } from '../src/api.ts';
 import type { Answer, Api } from '../src/api.ts';
 import { createActions } from '../src/actions.ts';
-import { act, keepPlace, load, openCase, safeStore } from '../src/game.ts';
+import { act, chooseCase, keepPlace, load, openCase, safeStore } from '../src/game.ts';
 import type { Deps, Store } from '../src/game.ts';
 import { initialState, reducer, roomOf } from '../src/state.ts';
 import type { Action, Pending, UiState } from '../src/state.ts';
@@ -63,23 +64,41 @@ test('whether the server can listen follows every answer', () => {
   assert.equal(run([{ type: 'failed', message: 'no', answer: on }]).listenReady, true);
 });
 
-test('load starts a game, resumes it, and starts over when the server has forgotten it', async () => {
+test('load offers the cases, resumes a chosen one, and offers them again when the server has forgotten it', async () => {
   const store = memory();
   const actions: Action[] = [];
-  let created = 0;
+  const chosen: string[] = [];
   let known = true;
+  const cases = [{ id: 'one', title: 'One', tagline: 'x', basedOn: null }];
   const api = {
-    create: async () => { created++; return view(); },
-    get: async () => { if (!known) throw new ApiError('gone', 404); return view(); },
+    cases: async () => ({ cases, testMode: true }),
+    create: async (id: string) => { chosen.push(id); return view(); },
+    get: async () => { if (!known) throw new ApiError('That game is no longer running.', 404); return view(); },
   } as unknown as Api;
   const deps: Deps = { api, store, dispatch: (a) => actions.push(a) };
   await load(deps);
+  assert.deepEqual(run(actions).cases, cases);
+  assert.equal(run(actions).testMode, true, 'the list says so too');
+  assert.equal(store.data.size, 0);
+  await chooseCase(deps, 'one');
+  assert.deepEqual(chosen, ['one']);
+  assert.deepEqual([run(actions).cases, run(actions).opened], [null, false]);
+  openCase(deps, 'test-game');
   await load(deps);
-  assert.equal(created, 1);
+  assert.deepEqual([chosen.length, run(actions).opened], [1, true], 'resumed, past the opening');
   known = false;
   await load(deps);
-  assert.equal(created, 2);
-  assert.ok(actions.every((a) => a.type === 'loaded'));
+  const lost = run(actions);
+  assert.deepEqual([lost.cases, lost.view, lost.error], [cases, null, 'That game is no longer running.']);
+  assert.equal(store.data.size, 0);
+});
+
+test('a game lost in the middle goes back to the cases and says why', async () => {
+  let state = run([{ type: 'loaded', answer: view(), opened: true }]);
+  const api = { cases: async () => ({ cases: [], testMode: false }) } as unknown as Api;
+  await act({ api, store: memory(), dispatch: (a) => { state = reducer(state, a); } }, 'g1', { kind: 'examine', propId: 'x' },
+    async () => { throw new ApiError('Gone.', 404); });
+  assert.deepEqual([state.cases, state.error], [[], 'Gone.']);
 });
 
 test('load reports an unreachable server and keeps the saved game', async () => {
@@ -150,7 +169,7 @@ test('a close look reports what turned up, and closes if the server refuses', ()
     { type: 'look', propId: 'basket', point: { x: 5, y: 6 } },
     { type: 'pending', pending: { kind: 'examine', propId: 'basket' } },
   ]);
-  assert.deepEqual(reducer(looking, { type: 'done', answer: found }).closeup, { propId: 'basket', point: { x: 5, y: 6 }, found: ['E3'], again: false });
+  assert.deepEqual(reducer(looking, { type: 'done', answer: found }).closeup, { propId: 'basket', point: { x: 5, y: 6 }, found: ['E3'], again: false, inner: null });
   assert.equal(reducer(looking, { type: 'failed', message: 'no' }).closeup, null);
   assert.equal(reducer(looking, { type: 'go', placeId: 'study' }).closeup, null);
 });
@@ -170,7 +189,7 @@ test('a refresh puts the player back where they stood', async () => {
   const deps: Deps = { api, store, dispatch: (a) => actions.push(a) };
   keepPlace(store, 'study'); // nothing saved yet: nothing to keep
   assert.equal(store.data.size, 0);
-  await load(deps);
+  await chooseCase(deps, 'haldi-night');
   openCase(deps, 'g1');
   keepPlace(store, 'study');
   await load(deps);
@@ -193,7 +212,7 @@ async function wired() {
   } as unknown as Api;
   let state = initialState;
   const deps: Deps = { api, store, dispatch: (a) => { state = reducer(state, a); } };
-  await load(deps);
+  await chooseCase(deps, 'haldi-night');
   const actions = createActions(deps, () => state);
   actions.open();
   const settled = () => new Promise((resolve) => setTimeout(resolve, 10));
@@ -202,17 +221,17 @@ async function wired() {
 
 test('looking asks the server once; looking again shows what this browser saw come out of it', async () => {
   const g = await wired();
-  g.actions.look('desk', { x: 1, y: 2 });
+  g.actions.look('printer', { x: 1, y: 2 });
   await g.settled();
-  assert.deepEqual(g.calls, ['examine desk']);
-  assert.deepEqual([g.state().closeup!.found, g.state().closeup!.again], [['E2'], false]);
+  assert.deepEqual(g.calls, ['examine printer']);
+  assert.deepEqual([g.state().closeup!.found, g.state().closeup!.again], [['E5'], false]);
   g.actions.closeup();
-  g.actions.look('desk', { x: 1, y: 2 });
+  g.actions.look('printer', { x: 1, y: 2 });
   assert.equal(g.calls.length, 1);
-  assert.deepEqual([g.state().closeup!.found, g.state().closeup!.again], [['E2'], true]);
+  assert.deepEqual([g.state().closeup!.found, g.state().closeup!.again], [['E5'], true]);
   // And after a reload.
   await load(g.deps);
-  assert.deepEqual(g.state().found, { desk: ['E2'] });
+  assert.deepEqual(g.state().found, { printer: ['E5'] });
 });
 
 test('walking to a room or a person is kept with the game', async () => {
@@ -279,4 +298,76 @@ test('whether there is a voice comes with every answer', () => {
   const state = run([{ type: 'loaded', answer: { ...view(), voiceReady: true }, opened: true }]);
   assert.equal(state.voiceReady, true);
   assert.equal(run([{ type: 'done', answer: view() }], state).voiceReady, false);
+});
+
+/** The nested thing of the fixture case, looked into through the real actions. */
+async function chest() {
+  const { s } = fixtureSession();
+  const store = memory();
+  const calls: string[] = [];
+  const answer = (): Answer => ({ view: s.view, wrongAccusationCost: 10, testMode: false, voiceReady: false, listenReady: false });
+  const api = {
+    create: async () => answer(), get: async () => answer(),
+    examine: async (_: string, propId: string) => { calls.push(propId); s.examine(propId); return answer(); },
+  } as unknown as Api;
+  let state = initialState;
+  const deps: Deps = { api, store, dispatch: (a) => { state = reducer(state, a); } };
+  await chooseCase(deps, 'fixture');
+  const actions = createActions(deps, () => state);
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 5));
+  actions.look('chest', { x: 1, y: 2 });
+  await settled();
+  return { actions, calls, settled, deps, state: () => state };
+}
+
+test('looking at a thing within a thing keeps both open, and stepping back goes up one at a time', async () => {
+  const g = await chest();
+  g.actions.inspect('chest-tray');
+  await g.settled();
+  assert.deepEqual([g.state().closeup!.propId, g.state().closeup!.inner!.propId], ['chest', 'chest-tray']);
+  assert.ok(g.state().view!.places.some((p) => p.props.some((x) => x.id === 'chest-base')), 'what was under it is there at once');
+  g.actions.inspect('chest-base');
+  await g.settled();
+  assert.deepEqual(g.state().closeup!.inner, { propId: 'chest-base', found: ['C-key'], again: false });
+  assert.deepEqual(g.state().closeup!.found, [], 'found in the thing itself, not in what holds it');
+  g.actions.closeup();
+  assert.deepEqual([g.state().closeup!.propId, g.state().closeup!.inner], ['chest', null]);
+  g.actions.inspect('chest-base');
+  assert.deepEqual(g.state().closeup!.inner, { propId: 'chest-base', found: ['C-key'], again: true });
+  assert.deepEqual(g.calls, ['chest', 'chest-tray', 'chest-base'], 'asked once each');
+  g.actions.closeup();
+  g.actions.closeup();
+  assert.equal(g.state().closeup, null);
+});
+
+test('questions that open or close are news until read; anything else is not', () => {
+  const lead = (id: string, closed = false) => ({ id, question: `${id}?`, hint: 'h', closed });
+  const leads = (...list: ReturnType<typeof lead>[]) => view((v) => { v.leads = list; });
+  const start = run([{ type: 'loaded', answer: leads(lead('a'), lead('b')), opened: true }]);
+  assert.deepEqual(start.news, [], 'not on arrival');
+  const next = reducer(start, { type: 'done', answer: leads(lead('a', true), lead('b'), lead('c')) });
+  assert.deepEqual(next.news, [{ id: 'a', question: 'a?', closed: true }, { id: 'c', question: 'c?', closed: false }]);
+  const same = reducer(next, { type: 'done', answer: leads(lead('a', true), lead('b'), lead('c')) });
+  assert.equal(same.news, next.news, 'nothing new: the slip is not started over');
+  const more = reducer(same, { type: 'done', answer: leads(lead('a', true), lead('b'), lead('c', true)) });
+  assert.deepEqual(more.news.map((n) => [n.id, n.closed]), [['a', true], ['c', true]], 'the later news of the same question');
+  const crowd = reducer(more, { type: 'done', answer: leads(lead('a', true), lead('b', true), lead('c', true)) });
+  assert.deepEqual(crowd.news.map((n) => n.id), ['c', 'b'], 'the latest two only');
+  assert.deepEqual(reducer(more, { type: 'newsRead' }).news, []);
+});
+
+test('the notebook and the leads take turns', () => {
+  const leads = run([{ type: 'loaded', answer: view(), opened: true }, { type: 'notebook', open: true }, { type: 'leads', open: true }]);
+  assert.deepEqual([leads.leads, leads.notebook], [true, false]);
+  const notebook = reducer(leads, { type: 'notebook', open: true });
+  assert.deepEqual([notebook.leads, notebook.notebook], [false, true]);
+});
+
+test('the case list is read from the server, and a garbled one is an error', async () => {
+  const cases = [{ id: 'a', title: 'A', tagline: 't', basedOn: null }];
+  const seen: string[] = [];
+  const api = createApi(async (url) => { seen.push(url); return Response.json({ cases }); });
+  assert.deepEqual(await api.cases(), { cases, testMode: false });
+  assert.deepEqual(seen, ['/api/cases']);
+  await assert.rejects(createApi(async () => Response.json({ view: {} })).cases(), /Could not reach/);
 });

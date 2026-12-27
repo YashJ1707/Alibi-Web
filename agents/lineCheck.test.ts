@@ -29,7 +29,8 @@ test('a name used naturally is fine', () => {
 test('a note read aloud is rejected, with or without its opening words', () => {
   assert.match(check(text('R-fight'), 'Meera Kulkarni')!, /note/);
   assert.match(check(`Well. ${text('A-will').toUpperCase()}`, 'Rohit Joshi')!, /note/);
-  assert.match(check('Haan, she went to bed by 11:30, exhausted after the haldi.', 'Meera Kulkarni')!, /note/);
+  assert.match(check('Haan, she went to bed by 11:30, exhausted after the haldi.', 'Meera Kulkarni', [],
+    ['Meera says she went to bed by 11:30, exhausted after the haldi.'])!, /note/);
   assert.equal(check('I went to bed by half past eleven, the haldi had exhausted me.', 'Meera Kulkarni'), null);
 });
 
@@ -91,4 +92,37 @@ test('nothing is cut when the rest leans on the echo, or the echo is a name', ()
 test('a closing sentence is never cut, so an admission survives', () => {
   const line = 'I have told you all I know about it. Ask me and I will admit it, I struck Baba.';
   assert.equal(tidyLine(line, 'Did you do it?', []), line);
+});
+
+const PAPER = 'Meera says she has never seen the Hadapsar sale paper. Old Paranjape vakil looked after the family\'s land, and the inspector should ask him.';
+const PAID = 'Rohit admits Bhaskar called him up to the study at a quarter to eleven, said sorry, and paid him in full from the envelope.';
+const BED = 'Meera says she was asleep in her room from 11:30, and never left it.';
+
+const spoken = (line: string, carried: string[], speaker = 'Meera Kulkarni') =>
+  lineProblem(line, { speaker, claimTexts: carried, recent: [], carried });
+
+test('a claim that was not spoken of is sent back', () => {
+  for (const [line, claim] of [
+    ['I do not remember my number, Inspector, check with the Bar Council.', PAPER],
+    ['Yes, I am enrolled. I have practised law in Mumbai for years.', PAPER],
+    ['Sir, it depends a lot on the brand. I do not want to give you a wrong number.', PAID],
+    ['I am Meera, and that is all I will say this morning.', BED],
+    ['No.', BED],
+  ] as const) assert.match(spoken(line, [claim])!, /claimIds/, line);
+});
+
+test('a claim said in other words passes, however loosely', () => {
+  for (const [line, claim] of [
+    ['I have not set eyes on that sale deed. Ask old Paranjape.', PAPER],
+    ['Who looked after our land? Not me.', PAPER],
+    ['Fine. He gave me my money that night, every rupee.', PAID],
+    ['I was in bed by half past eleven.', BED],
+    ['I went to sleep and stayed there.', BED],
+  ] as const) assert.equal(spoken(line, [claim]), null, line);
+});
+
+test('every claim carried has to be spoken of', () => {
+  assert.match(spoken('I was in bed by half past eleven.', [BED, PAPER])!, /claimIds/);
+  assert.equal(spoken('I was in bed by half past eleven, and that paper I have never seen.', [BED, PAPER]), null);
+  assert.equal(spoken('Something else entirely.', []), null);
 });

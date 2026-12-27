@@ -4,9 +4,12 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { PlayerView } from '../../../engine/view.ts';
 import { FullBody } from '../art/Portrait.tsx';
 import { shortName } from '../components/names.ts';
+import { isDone, topProps } from '../components/rules.ts';
 import { approach, closeUpShot, createGesture, drag, focusFromPointer, frame, NARROW, zoomTo } from './camera.ts';
 import type { Size } from './camera.ts';
-import { EXITS, Scene, SCENE } from './scenes.tsx';
+import type { CaseArt } from './art.ts';
+import { drawn } from './cases/index.ts';
+import { Scene, SCENE } from './scenes.tsx';
 import type { Point, SceneUi } from './types.ts';
 import type { Standing } from './whereabouts.ts';
 import './scene.css';
@@ -18,6 +21,7 @@ const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(pre
 
 interface Props {
   view: PlayerView;
+  art: CaseArt;
   place: string;
   light: number;
   standings: Record<string, Standing>;
@@ -61,7 +65,7 @@ export function Person({ standing, suspect, interactive, bubble, onPick, onFocus
         onFocus: () => onFocus({ x, y: y - 320 * scale }),
       } : {})}>
       <g className="figure" transform={`translate(${x - 120 * scale} ${y - 636 * scale}) scale(${scale})`}>
-        <FullBody suspectId={suspect.id} mood={suspect.mood} />
+        <FullBody look={suspect.look} mood={suspect.mood} />
       </g>
       {interactive && <rect x={x - 100 * scale} y={top} width={200 * scale} height={640 * scale} fill="transparent" />}
       {interactive && (
@@ -81,7 +85,7 @@ export function Person({ standing, suspect, interactive, bubble, onPick, onFocus
 }
 
 export function Stage(props: Props) {
-  const { view, place, light, standings, talkingTo, zoomAt, disabled, bubbles } = props;
+  const { view, art, place, light, standings, talkingTo, zoomAt, disabled, bubbles } = props;
   const [shown, setShown] = useState(place);
   const [arriving, setArriving] = useState(false);
   const moving = shown !== place || arriving;
@@ -212,11 +216,10 @@ export function Stage(props: Props) {
 
   const pan = (at: Point) => { look.current = at; };
   const here = view.places.find((p) => p.id === shown)!;
-  const exits = EXITS[shown] ?? view.places.map((p) => p.id).filter((id) => id !== shown);
   const talking = talkingTo !== null;
   const ui: SceneUi | null = talking ? null : {
-    props: Object.fromEntries(here.props.map((p) => [p.id, { name: p.name, examined: p.examined }])),
-    exits: Object.fromEntries(exits.flatMap((id) => view.places.filter((p) => p.id === id).map((p) => [id, p.name]))),
+    props: Object.fromEntries(topProps(here).map((p) => [p.id, { name: p.name, examined: p.examined, done: isDone(here, p) }])),
+    exits: Object.fromEntries(here.exits.flatMap((id) => view.places.filter((p) => p.id === id).map((p) => [id, p.name]))),
     disabled: disabled || moving,
     onProp: (id, at) => { if (!disabled && !moving) props.onProp(id, at); },
     onExit: (id, at) => {
@@ -235,7 +238,7 @@ export function Stage(props: Props) {
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
       onClickCapture={(e) => { if (gesture.current.eatClick()) e.stopPropagation(); }}>
       <div ref={world} className="canvas" style={{ width: SCENE.width, height: SCENE.height }}>
-        <Scene place={shown} light={light} ui={ui}>
+        <Scene place={shown} art={drawn(art.places, shown)} light={light} ui={ui}>
           {people.map((s) => (
             <Person key={s.suspectId} standing={s} suspect={view.suspects.find((x) => x.id === s.suspectId)!}
               interactive={!talking && !disabled && !moving}

@@ -82,6 +82,8 @@ export const study: Place = {
           <path d="M964 208 h112 v140 h-112Z" fill={BRASS} />
           <path d="M974 218 h92 v120 h-92Z" fill={mix('#8a7c80', '#e8dcc4', light)} />
           <path d="M984 338 q4 -46 36 -46 q32 0 36 46Z" fill="#7c4658" />
+          <path d="M1008 293 Q986 298 980 338 H1010 Q1014 312 1008 293Z M1032 293 Q1054 298 1060 338 H1030 Q1026 312 1032 293Z" fill="#22805a" />
+          <path d="M1008 293 Q1014 312 1010 338 M1032 293 Q1026 312 1030 338" stroke="#e6b84a" strokeWidth="5" fill="none" />
           <ellipse cx="1020" cy="268" rx="22" ry="27" fill="#b98566" />
           <path d="M996 268 q-4 -38 24 -38 q28 0 24 38 q-6 -26 -24 -26 q-18 0 -24 26Z" fill="#2a1c1c" />
           <circle cx="1020" cy="256" r="3" fill="#9a2430" />
@@ -169,14 +171,19 @@ export const study: Place = {
           {/* Papers, reading glasses, a pen stand. */}
           <path d="M918 570 l70 -8 l10 14 l-72 6Z" fill="#e9e0c8" />
           <path d="M1022 562 l72 -4 l8 18 l-78 3Z" fill="#e9e0c8" />
-          <path d="M1014 567 l70 -5 l10 16 l-74 5Z" fill="#f6efdc" />
-          <g stroke="#2a2430" strokeWidth="3" fill="#cfe0ee" fillOpacity="0.45"><ellipse cx="1046" cy="566" rx="13" ry="7" /><ellipse cx="1080" cy="565" rx="13" ry="7" /><path d="M1059 566 h8 M1033 565 l-10 -6 M1093 564 l10 -7" fill="none" /></g>
+          <path d="M1006 580 L1016 558 Q1034 552 1050 558 Q1066 552 1082 558 L1094 578 Q1072 574 1051 580 Q1028 576 1006 580Z" fill="#6e2430" />
+          <path d="M1011 576 L1019 556 Q1035 550 1050 556 Q1065 550 1080 556 L1089 574 Q1070 570 1051 576 Q1030 572 1011 576Z" fill="#fbf3dd" />
+          <path d="M1050 556 V576 M1024 561 h18 M1022 566 h20 M1058 561 h18 M1059 566 h12" stroke="#8d8576" strokeWidth="2" />
+          <g stroke="#2a2430" strokeWidth="3" fill="#cfe0ee" fillOpacity="0.55"><ellipse cx="1062" cy="555" rx="13" ry="7" /><ellipse cx="1096" cy="553" rx="13" ry="7" /><path d="M1075 555 h8 M1049 553 l-6 -9 M1109 551 l4 -9" fill="none" /></g>
+          {/* Shade between the drawers and the far leg, and what is in it. */}
+          <path d="M1002 600 H1164 V690 L1120 668 H1002Z" fill="#140d1c" opacity="0.62" />
+          <path d="M1036 680 Q1028 660 1036 638 Q1050 646 1054 657 L1064 654 L1072 657 L1092 656 Q1092 648 1100 645 Q1106 658 1101 672 Q1094 670 1092 663 L1072 664 L1064 667 L1054 664 Q1050 676 1036 680Z M1103 656 q14 -2 18 3 q-6 5 -18 4Z" fill={mix('#4a3428', '#7d5a2c', light)} />
           <path d="M1136 572 v-28 h24 v28Z" fill={BRASS} />
           <path d="M1143 546 l-8 -34 M1150 546 l4 -38 M1156 546 l14 -28" stroke="#2a2430" strokeWidth="4" strokeLinecap="round" />
           <path d="M1100 540 v30 q14 6 28 0 v-30Z" fill="#dfe6ea" opacity="0.5" />
 
           {/* Chalk outline and loose sheets. */}
-          <g fill="none" stroke="#f4f1e8" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" opacity="0.85" strokeDasharray="20 9">
+          <g fill="none" stroke="#f4f1e8" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" opacity="0.85" strokeDasharray="20 9" transform="translate(1426 0) scale(-1 1)">
             <ellipse cx="584" cy="792" rx="30" ry="19" />
             <path d="M614 784 Q640 772 668 778 L712 756 Q728 750 732 762 L706 786 L770 788 L852 766 Q872 766 866 780 L800 808 L866 828 Q872 846 852 844 L762 824 L696 822 L668 846 Q650 856 646 844 L656 818 Q634 816 612 802" />
           </g>

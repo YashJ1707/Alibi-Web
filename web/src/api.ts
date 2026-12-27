@@ -12,6 +12,9 @@ export interface Answer {
   listenReady: boolean;
 }
 
+export interface CaseSummary { id: string; title: string; tagline: string; basedOn: string | null }
+export interface CaseList { cases: CaseSummary[]; testMode: boolean }
+
 export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {
@@ -26,7 +29,7 @@ export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 const UNREACHABLE = 'Could not reach the game server. Check that it is still running, then try again.';
 
 export function createApi(fetcher: Fetch = (url, init) => fetch(url, init)) {
-  async function call(path: string, body?: object): Promise<Answer> {
+  async function request<T>(path: string, body: object | undefined, isGood: (data: T) => boolean): Promise<T> {
     let res: Response;
     try {
       res = await fetcher(path, body === undefined ? undefined : {
@@ -37,10 +40,11 @@ export function createApi(fetcher: Fetch = (url, init) => fetch(url, init)) {
     } catch {
       throw new ApiError(UNREACHABLE, 0);
     }
-    const data = (await res.json().catch(() => null)) as (Partial<Answer> & { error?: unknown }) | null;
-    if (res.ok && data?.view) return data as Answer;
+    const data = (await res.json().catch(() => null)) as (T & { error?: unknown }) | null;
+    if (res.ok && data && isGood(data)) return data;
     throw new ApiError(typeof data?.error === 'string' ? data.error : UNREACHABLE, res.status);
   }
+  const call = (path: string, body?: object) => request<Answer>(path, body, (data) => Boolean(data.view));
   const game = (id: string, action: string) => `/api/games/${encodeURIComponent(id)}${action}`;
 
   /** A 16 kHz mono WAV in, its words out. */
@@ -60,6 +64,10 @@ export function createApi(fetcher: Fetch = (url, init) => fetch(url, init)) {
 
   return {
     transcribe,
+    cases: async (): Promise<CaseList> => {
+      const data = await request<CaseList>('/api/cases', undefined, (d) => Array.isArray(d.cases));
+      return { cases: data.cases, testMode: data.testMode === true };
+    },
     create: (caseId: string) => call('/api/games', { caseId }),
     get: (id: string) => call(game(id, '')),
     examine: (id: string, propId: string) => call(game(id, '/examine'), { propId }),

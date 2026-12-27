@@ -2,9 +2,22 @@
 import { openLeads } from './leads.ts';
 import type { OpenLead } from './leads.ts';
 import { visibleProps } from './props.ts';
+import { MAX_SHOWN } from './rules.ts';
 import type { CaseFile, Clue, Exhibit, GameState, IntroPanel, Notice, Status } from './types.ts';
 
 export type Mood = 'calm' | 'nervous' | 'angry' | 'sad';
+
+/** One piece of the answer, and whether the player ever had it. */
+export interface Explained {
+  /** The clue or claim it is about. */
+  id: string;
+  kind: 'clue' | 'claim';
+  /** The clue's name, or who would have said it. */
+  name: string;
+  /** In the notebook when the game ended. */
+  found: boolean;
+  text: string;
+}
 
 export interface PlayerView {
   gameId: string;
@@ -19,6 +32,8 @@ export interface PlayerView {
   questionsLeft: number;
   questionsTotal: number;
   accusationsLeft: number;
+  /** How many things may be shown with one question. */
+  maxShown: number;
   motives: { id: string; label: string }[];
   suspects: { id: string; name: string; age: number; role: string; intro: string; mood: Mood; home: string; look: string }[];
   places: { id: string; name: string; text: string; exits: string[]; props: { id: string; name: string; examined: boolean; text: string | null; within?: string }[] }[];
@@ -31,7 +46,16 @@ export interface PlayerView {
   leads: OpenLead[];
   notices: Notice[];
   activeSuspectId: string | null;
-  ending: { timeline: { time: string; text: string }[]; explain: { id: string; text: string }[] } | null;
+  ending: { timeline: { time: string; text: string }[]; explain: Explained[] } | null;
+}
+
+/** Only for the ending: it names things the player may never have found. */
+function explained(c: CaseFile, state: GameState, { id, text }: { id: string; text: string }): Explained {
+  const clue = c.clues.find((x) => x.id === id);
+  if (clue) return { id, kind: 'clue', name: clue.name, found: state.notebook.clueIds.includes(id), text };
+  const speaker = c.claims.find((x) => x.id === id)!.speakerId;
+  const name = `Something ${c.suspects.find((x) => x.id === speaker)!.name.split(' ')[0]} could have told you`;
+  return { id, kind: 'claim', name, found: state.notebook.claimIds.includes(id), text };
 }
 
 /** Derived only from things the player has already seen. */
@@ -80,6 +104,7 @@ export function toPlayerView(c: CaseFile, state: GameState): PlayerView {
     questionsLeft: state.questionsLeft,
     questionsTotal: c.limits.questions,
     accusationsLeft: state.accusationsLeft,
+    maxShown: MAX_SHOWN,
     motives: c.motives.map((m) => ({ id: m.id, label: m.label })),
     suspects: c.suspects.map((s) => ({
       id: s.id, name: s.name, age: s.age, role: s.role, intro: s.intro, mood: mood(c, state, s.id),
@@ -116,7 +141,7 @@ export function toPlayerView(c: CaseFile, state: GameState): PlayerView {
     activeSuspectId: state.active?.suspectId ?? null,
     ending: state.status === 'playing' ? null : {
       timeline: c.timeline.map((t) => ({ time: t.time, text: t.text })),
-      explain: c.solution.explain.map((e) => ({ id: e.id, text: e.text })),
+      explain: c.solution.explain.map((e) => explained(c, state, e)),
     },
   };
 }

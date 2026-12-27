@@ -1,0 +1,14 @@
+.exhibit { margin: 0; }
+.exhibit-art { display: block; width: 100%; height: auto; border-radius: 6px; }
+.exhibit figcaption { padding: 0.7rem 0.2rem 0; }
+.exhibit figcaption p { margin: 0 0 0.3rem; }
+.exhibit .exhibit-title { font: 600 1.1rem var(--serif); }
+.exhibit .exhibit-caption { font: italic 1rem var(--serif); color: var(--quiet); }
+
+/* A photograph does not blink. */
+.exhibit-art * { animation: none !important; }
+
+/* Already readable in the drawing. On a narrow screen the drawing is too small, so the words come back below it. */
+@media (min-width: 521px) {
+  .exhibit .exhibit-drawn { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

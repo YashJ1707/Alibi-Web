@@ -7,6 +7,8 @@ import type { UiState } from '../state.ts';
 import type { Mouth, Speech, SpeechDriver } from '../speaking.ts';
 import { useSpeech } from '../useSpeech.ts';
 import { Drama, isDramatic } from './Drama.tsx';
+import { Thumb } from './Evidence.tsx';
+import { LeadNews } from './Leads.tsx';
 import { follows, saidUpTo } from './rules.ts';
 import { itemName, moodWords, shortName } from './names.ts';
 import type { Suspect } from './names.ts';
@@ -18,6 +20,7 @@ export interface TalkActions {
   end: (place: string) => void;
   leave: () => void;
   notebook: (open: boolean) => void;
+  newsRead: () => void;
 }
 
 interface Props {
@@ -99,6 +102,11 @@ export function Talk({ view, state, suspect, place, actions, onMouth, voice, can
   const lastTop = useRef(0);
   const spoken = asking !== null || times > 0 || speech.chars >= (latest?.length ?? 0);
   const finished = !speech.speaking && speech.chars >= (latest?.length ?? 0);
+  // A thing is held out once the words that go with it have been said, and only while we watch.
+  const [putAway, setPutAway] = useState(0);
+  const told = !isNew || finished || times > 0;
+  const given = isNew && told && putAway !== index
+    ? view.notebook.clues.filter((c) => history.at(-1)!.revealedIds.includes(c.id)) : [];
   // Nothing to read yet: the voice is still being made.
   const waiting = speech.speaking && speech.chars === 0 && times === 0;
   // A new question or answer is followed again, wherever the player had scrolled to.
@@ -124,6 +132,7 @@ export function Talk({ view, state, suspect, place, actions, onMouth, voice, can
   };
   const earlier = asking ? history : history.slice(0, -1);
   const last = asking ? null : history.at(-1);
+  const handed = (ids: string[]) => ids.length > 0 && <p className="shown">{who} gave you: {ids.map((id) => itemName(view, id)).join(' / ')}</p>;
   const shown = (ids: string[]) => ids.length > 0 && <p className="shown">You showed: {ids.map((id) => itemName(view, id)).join(' / ')}</p>;
 
   return (
@@ -132,7 +141,7 @@ export function Talk({ view, state, suspect, place, actions, onMouth, voice, can
         onMouth={(m) => { if (m !== 'rest') onMouth?.(suspect.id); }} />
       <section className="sitter">
         <div className="bust">
-          <Bust suspectId={suspect.id} mood={suspect.mood} mouth={speech.mouth} speaking={speech.speaking}
+          <Bust look={suspect.look} mood={suspect.mood} mouth={speech.mouth} speaking={speech.speaking}
             label={`${suspect.name}, looking ${moodWords[suspect.mood]}`} />
         </div>
         <div className="nameplate">
@@ -140,6 +149,17 @@ export function Talk({ view, state, suspect, place, actions, onMouth, voice, can
           <p className="role">{suspect.role}, {suspect.age}</p>
           <p className="intro">{suspect.intro}</p>
         </div>
+        {given.length > 0 && (
+          <div className="given">
+            {given.map((c) => (
+              <div key={c.id} className="given-thing">
+                <Thumb clue={c} />
+                <p><b>{who} hands you</b> {c.name}</p>
+              </div>
+            ))}
+            <button type="button" onClick={() => { setPutAway(index); box.current?.focus(); }}>Put it away</button>
+          </div>
+        )}
       </section>
 
       <section className="talk">
@@ -155,6 +175,7 @@ export function Talk({ view, state, suspect, place, actions, onMouth, voice, can
               <p className="you"><b>You</b> {h.question}</p>
               {shown(h.shownIds)}
               <p className="them"><b>{who}</b> {h.line}</p>
+              {handed(h.revealedIds)}
             </div>
           ))}
           {(asking || last) && (
@@ -171,6 +192,7 @@ export function Talk({ view, state, suspect, place, actions, onMouth, voice, can
                     <span className="sr-only">{last!.line}</span>
                   </p>
                 )}
+              {last && told && handed(last.revealedIds)}
               {!asking && canReplay && (
                 <button type="button" className={finished ? 'again' : 'again unready'} onClick={() => setAgain({ index, times: times + 1 })}>Hear again</button>
               )}
@@ -181,7 +203,9 @@ export function Talk({ view, state, suspect, place, actions, onMouth, voice, can
         <div className="sr-only" aria-live="polite">
           {isNew && latest !== null && <p key={history.length}>{who}: {latest}</p>}
           {state.fresh.map((n) => <p key={n.id}>{n.text}</p>)}
+          {given.map((c) => <p key={c.id}>{who} hands you: {c.name}</p>)}
         </div>
+        {!asking && told && <LeadNews news={state.news} onRead={actions.newsRead} />}
 
         {state.error && <p className="error" role="alert">{state.error}</p>}
 

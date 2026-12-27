@@ -5,6 +5,7 @@ import type { CallLog } from '../agents/log.ts';
 import { readFileSync } from 'node:fs';
 import * as game from '../engine/game.ts';
 import { loadCase } from '../engine/loader.ts';
+import { visibleProps } from '../engine/props.ts';
 import { legalMoves } from '../engine/rules.ts';
 import type { CaseFile, GameState, Reply } from '../engine/types.ts';
 
@@ -36,12 +37,20 @@ export function turn(c: CaseFile, state: GameState, suspectId: string, shown: st
 
 /** Looks at everything in these places. */
 export function lookAround(s: GameSession, ...places: string[]) {
-  for (const p of s.view.places) if (places.includes(p.id)) p.props.forEach((x) => s.examine(x.id));
+  // Again for what a first look brings into view.
+  const left = () => s.view.places.filter((p) => places.includes(p.id)).flatMap((p) => p.props).filter((x) => !x.examined);
+  for (let next = left(); next.length; next = left()) next.forEach((x) => s.examine(x.id));
 }
 
 export function searchAll(c: CaseFile, state: GameState, ...places: string[]): GameState {
-  return c.places.filter((p) => places.includes(p.id)).flatMap((p) => p.props)
-    .reduce((s, x) => game.examine(c, s, x.id).state, state);
+  let out = state;
+  for (const place of c.places.filter((p) => places.includes(p.id))) {
+    const left = () => visibleProps(place, new Set(out.examined)).filter((x) => !out.examined.includes(x.prop.id));
+    for (let next = left(); next.length; next = left()) {
+      for (const x of next) out = game.examine(c, out, x.prop.id).state;
+    }
+  }
+  return out;
 }
 
 /** legalMoves after showing ids, as { move: claimIds }. */

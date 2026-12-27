@@ -1,31 +1,17 @@
 // The suspects, lit from the left by one lamp. One base figure per suspect; only the face changes.
 // Heads and busts are drawn in a 240 x 300 box; full bodies in a 240 x 640 box that reuses the head.
 import { useId } from 'react';
-import type { ReactNode } from 'react';
 import type { Mood } from '../../../engine/view.ts';
 import type { Mouth } from '../speaking.ts';
 import './characters.css';
 import { Face } from './Face.tsx';
-import type { FaceStyle } from './Face.tsx';
-
-const SHADE = '#1c1233';
-const LAMP = '#ffc46b';
-/** Lamplight on slate blue: plain amber there mixes to an olive. */
-const ROSE = '#d98a78';
-
-interface Figure {
-  skin: string;
-  skinDark: string;
-  head: string;
-  look: FaceStyle;
-  /** Hair and anything else behind the body. */
-  back: ReactNode;
-  body: ReactNode;
-  /** Drawn on the skin, under the features. */
-  skinDetail?: ReactNode;
-  /** Hair and ornaments over the face. */
-  front: ReactNode;
-}
+import { baban, babanStanding } from './baban.tsx';
+import { caetano, caetanoStanding } from './caetano.tsx';
+import { dinbai, dinbaiStanding } from './dinbai.tsx';
+import { edulji, eduljiStanding } from './edulji.tsx';
+import { leela, leelaStanding } from './leela.tsx';
+import { Foot, Hand, LAMP, ROSE, SHADE } from './parts.tsx';
+import type { Figure, Standing } from './parts.tsx';
 
 const meera: Figure = {
   skin: '#c98d66',
@@ -214,41 +200,16 @@ const rohit: Figure = {
   ),
 };
 
-const FIGURES: Record<string, Figure> = { meera, kusum, anand, rohit };
-
-const SKIN_LINE = '#6e3524';
-
-/** A relaxed hand hanging from the wrist at (x, y). side is -1 on the left of the drawing, 1 on the right. */
-function Hand({ x, y, side, skin }: { x: number; y: number; side: 1 | -1; skin: string }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${-side * 0.93} 0.93)`}>
-      <path d="M5 2 C11 8 15 17 13 24 C11 28 8 27 7 23 L5 17Z" fill={skin} />
-      <path d="M-7 -3 L7 -3 C10 7 11 17 9 26 C8 34 4 39 -1 39 C-7 39 -10 33 -10 24 C-11 14 -9 6 -7 -3Z" fill={skin} />
-      <path d="M-4.5 26 L-4 36 M0.5 27 L1 38 M5 25 L5 34 M6 9 Q4 15 5 21" fill="none" stroke={SKIN_LINE} strokeWidth="1.2" strokeLinecap="round" opacity="0.6" />
-    </g>
-  );
-}
-
-/** A bare foot seen from the front, standing on y = 636 with the ankle at x. */
-function Foot({ x, side, skin }: { x: number; side: 1 | -1; skin: string }) {
-  return (
-    <g transform={`translate(${x} 604.5) scale(${side * 0.84} 0.84)`}>
-      <path d="M-8 0 L8 0 C8 12 10 19 15 26 C20 32 18 37 10 37.5 L-7 38 C-12 37 -13 31 -10 24 C-8 17 -8 9 -8 0Z" fill={skin} />
-      <path d="M-4 37 q0 -5 1 -6 M2 37.5 q0 -5 1 -6 M8 37 q0 -4 0 -5 M13 35 q-1 -3 -1.5 -4 M-6 18 q2 2 4 0" fill="none" stroke={SKIN_LINE} strokeWidth="1.2" strokeLinecap="round" opacity="0.6" />
-    </g>
-  );
-}
-
-interface Standing {
-  /** Where the top of the head (without hair) sits: it sets the person's height. */
-  crown: number;
-  /** Everything below the chin, in the 240 x 640 box. */
-  body: (skin: string) => ReactNode;
-}
+const FIGURES: Record<string, Figure> = { meera, kusum, anand, rohit, leela, dinbai, caetano, baban, edulji };
 
 const HEAD_SCALE = 0.56;
 
 const STANDING: Record<string, Standing> = {
+  leela: leelaStanding,
+  dinbai: dinbaiStanding,
+  caetano: caetanoStanding,
+  baban: babanStanding,
+  edulji: eduljiStanding,
   // Knee-length kurta and churidar.
   meera: {
     crown: 34,
@@ -431,8 +392,8 @@ function Head({ f, id, mood, mouth }: { f: Figure; id: string; mood: Mood; mouth
   );
 }
 
-function figure(suspectId: string) {
-  const known = Object.hasOwn(FIGURES, suspectId) ? suspectId : 'rohit';
+function figure(look: string) {
+  const known = Object.hasOwn(FIGURES, look) ? look : 'rohit';
   return { f: FIGURES[known]!, standing: STANDING[known]! };
 }
 
@@ -450,11 +411,11 @@ function HalfFigure({ f, id, mood, mouth }: { f: Figure; id: string; mood: Mood;
 
 const named = (label?: string) => (label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true });
 
-export function Portrait({ suspectId, mood, label }: { suspectId: string; mood: Mood; label?: string }) {
+export function Portrait({ look, mood, label }: { look: string; mood: Mood; label?: string }) {
   const id = useId();
-  const { f } = figure(suspectId);
+  const { f } = figure(look);
   return (
-    <svg className="portrait" viewBox="0 0 240 300" data-suspect={suspectId} data-mood={mood} {...named(label)}>
+    <svg className="portrait" viewBox="0 0 240 300" data-look={look} data-mood={mood} {...named(label)}>
       <defs>
         <radialGradient id={`${id}glow`} cx="0.08" cy="0.42" r="0.95">
           <stop offset="0" stopColor="#a8682a" />
@@ -473,28 +434,28 @@ export function Portrait({ suspectId, mood, label }: { suspectId: string; mood: 
   );
 }
 
-export function Bust({ suspectId, mood, mouth = 'rest', speaking = false, label }: {
-  suspectId: string; mood: Mood; mouth?: Mouth; speaking?: boolean; label?: string;
+export function Bust({ look, mood, mouth = 'rest', speaking = false, label }: {
+  look: string; mood: Mood; mouth?: Mouth; speaking?: boolean; label?: string;
 }) {
   const id = useId();
-  const { f } = figure(suspectId);
+  const { f } = figure(look);
   return (
-    <svg className={speaking ? 'bust ch-speaking' : 'bust'} viewBox="0 -6 240 306" data-suspect={suspectId} data-mood={mood} data-mouth={mouth} {...named(label)}>
+    <svg className={speaking ? 'bust ch-speaking' : 'bust'} viewBox="0 -6 240 306" data-look={look} data-mood={mood} data-mouth={mouth} {...named(label)}>
       <HalfFigure f={f} id={id} mood={mood} mouth={mouth} />
     </svg>
   );
 }
 
 /** Head to toe in a 240 x 640 box with the feet at (120, 636), for drawing inside a scene. */
-export function FullBody({ suspectId, mood, mouth = 'rest', speaking = false }: {
-  suspectId: string; mood: Mood; mouth?: Mouth; speaking?: boolean;
+export function FullBody({ look, mood, mouth = 'rest', speaking = false }: {
+  look: string; mood: Mood; mouth?: Mouth; speaking?: boolean;
 }) {
   const id = useId();
-  const { f, standing } = figure(suspectId);
+  const { f, standing } = figure(look);
   // Puts the face of the 240 x 300 drawing (centre line x = 120, crown y = 56) onto the standing body.
   const head = `translate(${120 * (1 - HEAD_SCALE)} ${standing.crown - 56 * HEAD_SCALE}) scale(${HEAD_SCALE})`;
   return (
-    <g className={speaking ? 'full-body ch-speaking' : 'full-body'} data-suspect={suspectId} data-mood={mood} data-mouth={mouth}>
+    <g className={speaking ? 'full-body ch-speaking' : 'full-body'} data-look={look} data-mood={mood} data-mouth={mouth}>
       <ellipse cx="120" cy="635" rx="70" ry="9" fill="#0b0714" opacity="0.4" />
       <ellipse cx="120" cy="635" rx="42" ry="5" fill="#0b0714" opacity="0.4" />
       <g className="ch-breathe ch-standing">

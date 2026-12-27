@@ -1,126 +1,129 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { haldi, searchAll, turn } from '../testing/support.ts';
+import { searchAll, turn } from '../testing/support.ts';
+import { fixtureCase } from '../testing/fixture.ts';
 import { accuse, applyMessageRound, beginQuestion, endInterrogation, examine, newGame } from './game.ts';
 import type { GameState, Message } from './types.ts';
 
-const c = haldi();
+const c = fixtureCase();
 const fresh = () => newGame(c, 'g');
 const texts = (s: GameState) => s.notices.map((n) => n.text);
 
 test('looking is free, finds only what that prop hides, and can be repeated', () => {
   const { state, found } = examine(c, fresh(), 'desk');
-  assert.deepEqual(found, ['E2']);
-  assert.deepEqual(state.notebook.clueIds, ['E9', 'E2']);
+  assert.deepEqual(found, ['C-note']);
+  assert.deepEqual(state.notebook.clueIds, ['C-doctor', 'C-note']);
   assert.equal(state.questionsLeft, 40);
   assert.deepEqual(examine(c, state, 'desk'), { state, found: [] });
-  assert.deepEqual(examine(c, state, 'bookshelf').found, []);
-  assert.throws(() => examine(c, state, 'study'), /nothing like that/);
-  assert.deepEqual(examine(c, { ...state, questionsLeft: 0 }, 'printer').found, ['E5'], 'the scene stays open when questions run out');
+  assert.deepEqual(examine(c, state, 'shelf').found, []);
+  assert.throws(() => examine(c, state, 'office'), /nothing like that/);
+  assert.deepEqual(examine(c, { ...state, questionsLeft: 0 }, 'printer').found, ['C-log'], 'the scene stays open when questions run out');
   assert.throws(() => examine(c, { ...state, status: 'failed' }, 'printer'), { code: 'over' });
 });
 
 test('questions cost 1, and none can be asked at 0', () => {
-  assert.equal(turn(c, fresh(), 'kusum', []).questionsLeft, 39);
-  assert.throws(() => beginQuestion(c, { ...fresh(), questionsLeft: 0 }, 'kusum', []), /No questions left/);
+  assert.equal(turn(c, fresh(), 'bela', []).questionsLeft, 39);
+  assert.throws(() => beginQuestion(c, { ...fresh(), questionsLeft: 0 }, 'bela', []), /No questions left/);
 });
 
 test('only notebook items can be shown', () => {
-  assert.throws(() => beginQuestion(c, fresh(), 'kusum', ['E3']), /notebook/);
-  assert.throws(() => beginQuestion(c, fresh(), 'kusum', ['M-bed']), /notebook/);
-  assert.ok(beginQuestion(c, fresh(), 'kusum', ['E9']));
+  assert.throws(() => beginQuestion(c, fresh(), 'bela', ['C-scarf']), /notebook/);
+  assert.throws(() => beginQuestion(c, fresh(), 'bela', ['a-bed']), /notebook/);
+  assert.ok(beginQuestion(c, fresh(), 'bela', ['C-doctor']));
 });
 
 test('a breaker shown to the speaker gives a notice once', () => {
-  const searched = searchAll(c, fresh(), 'study');
-  const told = turn(c, searched, 'meera', [], ['M-bed']);
+  const searched = searchAll(c, fresh(), 'office');
+  const told = turn(c, searched, 'asha', [], ['a-bed']);
   assert.deepEqual(texts(told), []);
-  const elsewhere = turn(c, told, 'kusum', ['E5']);
+  const elsewhere = turn(c, told, 'bela', ['C-log']);
   assert.deepEqual(elsewhere.broken, [], 'showing someone else does not mark it');
-  const caught = turn(c, told, 'meera', ['E5']);
-  assert.deepEqual(texts(caught), ['That does not fit what Meera told you earlier.']);
-  assert.deepEqual(texts(turn(c, caught, 'meera', ['E5'])), texts(caught));
+  const caught = turn(c, told, 'asha', ['C-log']);
+  assert.deepEqual(texts(caught), [
+    'That does not fit what Asha told you earlier: "Asha says she went to bed by 11:30, exhausted after the party."',
+  ]);
+  assert.deepEqual(texts(turn(c, caught, 'asha', ['C-log'])), texts(caught));
 });
 
 test('a changed story says what was shown', () => {
-  const told = turn(c, searchAll(c, fresh(), 'study'), 'meera', [], ['M-bed']);
-  const state = turn(c, told, 'meera', ['E5'], ['M-visit']);
-  assert.equal(texts(state).at(-1), "Meera's story changed when you showed the Study printer log.");
+  const told = turn(c, searchAll(c, fresh(), 'office'), 'asha', [], ['a-bed']);
+  const state = turn(c, told, 'asha', ['C-log'], ['a-visit']);
+  assert.equal(texts(state).at(-1), "Asha's story changed when you showed the Office printer log.");
 });
 
 test('no story-change notice when the player never heard the old story', () => {
-  const state = turn(c, searchAll(c, fresh(), 'study'), 'meera', ['E5'], ['M-visit']);
-  assert.ok(state.retired.includes('M-bed'));
+  const state = turn(c, searchAll(c, fresh(), 'office'), 'asha', ['C-log'], ['a-visit']);
+  assert.ok(state.retired.includes('a-bed'));
   assert.deepEqual(texts(state), []);
 });
 
 test('the confession cannot be shown to anyone else, and costs nothing to try', () => {
-  const state = searchAll(c, fresh(), 'study');
-  state.notebook.claimIds.push('M-confess');
-  for (const who of ['kusum', 'anand', 'rohit']) {
-    assert.throws(() => beginQuestion(c, state, who, ['E2', 'M-confess']), { code: 'invalid', message: 'Keep the confession for your accusation.' });
+  const state = searchAll(c, fresh(), 'office');
+  state.notebook.claimIds.push('a-confess');
+  for (const who of ['bela', 'chet', 'dev']) {
+    assert.throws(() => beginQuestion(c, state, who, ['C-note', 'a-confess']), { code: 'invalid', message: 'Keep the confession for your accusation.' });
   }
-  assert.ok(beginQuestion(c, state, 'meera', ['M-confess']));
+  assert.ok(beginQuestion(c, state, 'asha', ['a-confess']));
 });
 
 const say = (from: string, to: string, claimIds: string[]): Message & { from: string } =>
   ({ from, to, line: 'private words', move: 'share', claimIds });
 
 test('a message round gives the recipient the ids and shows only that two people talked', () => {
-  const state = applyMessageRound(c, fresh(), 'kusum', [say('kusum', 'meera', ['K-argument'])]);
-  assert.deepEqual(Object.keys(state.suspects.meera!.known), ['K-argument', 'msg:kusum']);
-  assert.deepEqual(state.suspects.anand!.known, {});
+  const state = applyMessageRound(c, fresh(), 'bela', [say('bela', 'asha', ['b-voices'])]);
+  assert.deepEqual(Object.keys(state.suspects.asha!.known), ['b-voices', 'msg:bela']);
+  assert.deepEqual(state.suspects.chet!.known, {});
   assert.deepEqual(state.notebook, fresh().notebook, 'messages never reach the notebook');
   assert.equal(state.notices.length, 1);
-  assert.deepEqual(state.notices[0]!.seen, { round: state.round, from: 'kusum', to: 'meera' });
+  assert.deepEqual(state.notices[0]!.seen, { round: state.round, from: 'bela', to: 'asha' });
   const text = state.notices[0]!.text;
-  assert.match(text, /Kusum/);
-  assert.match(text, /Meera/);
+  assert.match(text, /Bela/);
+  assert.match(text, /Asha/);
   assert.doesNotMatch(text, /private words|voices|share/);
 });
 
 test('at most one message per suspect per round', () => {
-  const state = applyMessageRound(c, fresh(), 'kusum', [
-    say('kusum', 'meera', ['K-argument']), say('kusum', 'anand', ['K-argument']),
+  const state = applyMessageRound(c, fresh(), 'bela', [
+    say('bela', 'asha', ['b-voices']), say('bela', 'chet', ['b-voices']),
   ]);
   assert.equal(state.notices.length, 1);
-  assert.deepEqual(state.suspects.anand!.known, {});
+  assert.deepEqual(state.suspects.chet!.known, {});
 });
 
 test('a story unlocked by a message is put down to the interrogation before it', () => {
-  // Rohit's R-meera-came is gated on msg:meera; use a change_story gated on a message instead.
-  const custom = haldi();
-  const terrace = custom.claims.find((x) => x.id === 'R-terrace')!;
-  terrace.unlock = [['msg:meera']];
-  let state = turn(custom, newGame(custom, 'g'), 'rohit', [], ['R-storeroom']);
-  state = applyMessageRound(custom, endInterrogation(state).state, 'anand', [say('meera', 'rohit', [])]);
-  state = turn(custom, state, 'rohit', [], ['R-terrace']);
-  assert.equal(texts(state).at(-1), "Rohit's story changed after you spoke to Anand.");
+  // Dev's d-visit is gated on msg:asha; use a change_story gated on a message instead.
+  const custom = fixtureCase();
+  const terrace = custom.claims.find((x) => x.id === 'd-roof')!;
+  terrace.unlock = [['msg:asha']];
+  let state = turn(custom, newGame(custom, 'g'), 'dev', [], ['d-store']);
+  state = applyMessageRound(custom, endInterrogation(state).state, 'chet', [say('asha', 'dev', [])]);
+  state = turn(custom, state, 'dev', [], ['d-roof']);
+  assert.equal(texts(state).at(-1), "Dev's story changed after you spoke to Chet.");
 });
 
 test('a message never breaks a claim; only showing does', () => {
-  let state = turn(c, fresh(), 'meera', [], ['M-bed']);
-  state = applyMessageRound(c, endInterrogation(state).state, 'meera', [say('kusum', 'meera', ['E5'])]);
+  let state = turn(c, fresh(), 'asha', [], ['a-bed']);
+  state = applyMessageRound(c, endInterrogation(state).state, 'asha', [say('bela', 'asha', ['C-log'])]);
   assert.deepEqual(state.broken, []);
 });
 
 test('endInterrogation reports a round only after a question, and only once', () => {
-  const asked = turn(c, fresh(), 'kusum', []);
+  const asked = turn(c, fresh(), 'bela', []);
   const closed = endInterrogation(asked);
-  assert.equal(closed.interviewed, 'kusum');
+  assert.equal(closed.interviewed, 'bela');
   assert.throws(() => endInterrogation(closed.state), /not interrogating/);
-  const unasked = beginQuestion(c, fresh(), 'kusum', []).state;
+  const unasked = beginQuestion(c, fresh(), 'bela', []).state;
   assert.equal(endInterrogation(unasked).interviewed, null);
 });
 
 test('a second suspect cannot be questioned until the first is finished', () => {
-  const state = turn(c, fresh(), 'kusum', []);
-  assert.throws(() => beginQuestion(c, state, 'meera', []), /End the current/);
+  const state = turn(c, fresh(), 'bela', []);
+  assert.throws(() => beginQuestion(c, state, 'asha', []), /End the current/);
 });
 
 test('a wrong verdict costs 10 questions and does not say which half was wrong', () => {
-  const culprit = accuse(c, fresh(), 'anand', 'plot-forgery');
-  const motive = accuse(c, fresh(), 'meera', 'property-will');
+  const culprit = accuse(c, fresh(), 'chet', 'm-forgery');
+  const motive = accuse(c, fresh(), 'asha', 'm-will');
   assert.equal(culprit.questionsLeft, 30);
   assert.equal(culprit.accusationsLeft, 1);
   assert.equal(culprit.status, 'playing');
@@ -128,25 +131,45 @@ test('a wrong verdict costs 10 questions and does not say which half was wrong',
 });
 
 test('two wrong accusations fail the case, never going below 0 questions', () => {
-  let state = accuse(c, { ...fresh(), questionsLeft: 4 }, 'anand', 'unpaid-dues');
+  let state = accuse(c, { ...fresh(), questionsLeft: 4 }, 'chet', 'm-dues');
   assert.equal(state.questionsLeft, 0);
-  state = accuse(c, state, 'rohit', 'unpaid-dues');
+  state = accuse(c, state, 'dev', 'm-dues');
   assert.equal(state.status, 'failed');
-  assert.throws(() => accuse(c, state, 'meera', 'plot-forgery'), /closed/);
+  assert.throws(() => accuse(c, state, 'asha', 'm-forgery'), /closed/);
   assert.throws(() => examine(c, state, 'desk'), /closed/);
 });
 
 test('the right culprit and motive solve it, even with no questions left', () => {
-  assert.equal(accuse(c, { ...fresh(), questionsLeft: 0 }, 'meera', 'plot-forgery').status, 'solved');
-  assert.throws(() => accuse(c, fresh(), 'meera', 'nonsense'), /no such motive/);
-  assert.throws(() => accuse(c, fresh(), 'sunita', 'plot-forgery'), /no such suspect/);
+  assert.equal(accuse(c, { ...fresh(), questionsLeft: 0 }, 'asha', 'm-forgery').status, 'solved');
+  assert.throws(() => accuse(c, fresh(), 'asha', 'nonsense'), /no such motive/);
+  assert.throws(() => accuse(c, fresh(), 'sunita', 'm-forgery'), /no such suspect/);
 });
 
 test('state transitions do not mutate their input', () => {
   const state = fresh();
   const copy = structuredClone(state);
   examine(c, state, 'desk');
-  turn(c, state, 'kusum', [], ['K-argument']);
-  accuse(c, state, 'anand', 'unpaid-dues');
+  turn(c, state, 'bela', [], ['b-voices']);
+  accuse(c, state, 'chet', 'm-dues');
   assert.deepEqual(state, copy);
+});
+
+test('no more than three things can be shown with one question', () => {
+  const state = searchAll(c, fresh(), 'office', 'wash');
+  const four = ['C-note', 'C-scarf', 'C-lamp', 'C-log'];
+  assert.throws(() => beginQuestion(c, state, 'asha', four), { code: 'invalid', message: /at most 3 things with one question/ });
+  state.notebook.claimIds.push('a-bed');
+  assert.throws(() => beginQuestion(c, state, 'asha', [...four.slice(0, 3), 'a-bed']), /at most 3/, 'statements count too');
+  assert.ok(beginQuestion(c, state, 'asha', four.slice(0, 3)));
+});
+
+test('a gate needing more than three things is met over several questions', () => {
+  const custom = fixtureCase();
+  custom.claims.find((x) => x.id === 'a-confess')!.unlock = [['C-scarf', 'C-photo', 'C-note', 'C-log']];
+  const state = searchAll(custom, newGame(custom, 'g'), 'office', 'wash');
+  state.notebook.clueIds.push('C-photo');
+  const options = (from: GameState, shown: string[]) => beginQuestion(custom, from, 'asha', shown).options.flatMap((o) => o.claimIds);
+  const first = turn(custom, state, 'asha', ['C-scarf', 'C-photo', 'C-note']);
+  assert.ok(!options(state, ['C-log']).includes('a-confess'), 'the fourth alone is not enough');
+  assert.deepEqual(options(first, ['C-log']), ['a-confess'], 'the three shown earlier still count');
 });

@@ -132,7 +132,11 @@ export const laundry: Place = {
           <path d="M548 682 q30 -40 74 -20 q-10 16 -40 20Z M632 660 q40 -18 60 18 q-30 12 -60 -18Z" fill={pale} />
           <path d="M588 646 q22 16 56 6 M542 668 q26 -6 40 12 M652 648 q-8 22 20 36" stroke={fold} strokeWidth="5" fill="none" />
           <path d="M690 684 q40 4 40 62 q-18 8 -24 -8 q-2 -34 -28 -40Z" fill={deep} />
+          <path d="M578 690 q14 -22 38 -16 q18 2 30 16Z" fill={mix('#174a40', '#22805a', light)} />
+          <path d="M588 688 q16 -12 44 -4" stroke={mix('#1f6650', '#3aa477', light)} strokeWidth="3" fill="none" />
           <ellipse cx="618" cy="692" rx="106" ry="9" fill="none" stroke="#b08a48" strokeWidth="9" />
+          <path d="M664 700 l32 4 l-5 38 l-30 -4Z" fill="#f1e7cf" />
+          <path d="M669 711 l20 2 M668 719 l20 3 M667 727 l12 2" stroke="#4c4456" strokeWidth="2.5" />
 
           {/* A water drum and a brass ghanga. */}
           <Shadow x={352} y={668} rx={62} />

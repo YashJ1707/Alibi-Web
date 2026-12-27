@@ -1,5 +1,6 @@
 // One player action per run, for playing without a live terminal. The game is saved between runs
 // under state/turns/. Prints only what is in PlayerView and the engine's refusals.
+import { MAX_SHOWN } from '../engine/rules.ts';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,8 +22,8 @@ const HELP = `node cli/turn.ts <command> [--save <name>] [--fake]
   look                               where you are, what you can examine, who is here
   go <place>                         walk or jump to a place (free)
   examine <thing>                    look closely at something here (free)
-  talk <suspect> <question> [--show <id,id>]   ask one question
-  end                                end the interrogation
+  talk <suspect> <question> [--show <id,id>]   ask one question, showing up to ${MAX_SHOWN} things; talking to somebody else ends the last interrogation
+  end                                stop questioning; the household then talk among themselves
   notebook                           what you have learned
   leads                              the questions worth chasing
   hint [leadId]                      a nudge on one lead
@@ -36,6 +37,8 @@ export interface TurnOptions {
   dir?: string;
   /** Where the case files are, when not in cases/. */
   casesDir?: string;
+  /** Where the cast blocks are, when not in cast/. */
+  castDir?: string;
   print?: (text: string) => void;
   client?: LlmClient;
   logger?: Logger;
@@ -62,7 +65,7 @@ interface Game { session: GameSession; placeId: string; fake: boolean }
 function start(caseId: string, fake: boolean, options: TurnOptions, saved?: unknown): GameSession {
   let caseFile;
   try {
-    caseFile = loadCase(caseId, options.casesDir);
+    caseFile = loadCase(caseId, options.casesDir, options.castDir);
   } catch {
     // The reason may quote the case, which the player must not read.
     throw new Refused('That case could not be loaded. Check the case id.');
@@ -133,7 +136,10 @@ function ending(print: Print, view: PlayerView) {
   if (!view.ending) return;
   print(view.status === 'solved' ? 'CASE SOLVED' : 'THE CASE GOES COLD');
   for (const t of view.ending.timeline) print(`  ${t.time}  ${t.text}`);
-  for (const e of view.ending.explain) print(`  [${e.id}] ${e.text}`);
+  for (const e of view.ending.explain.filter((x) => x.found)) print(`  [${e.id}] ${e.text}`);
+  const missed = view.ending.explain.filter((x) => !x.found);
+  if (missed.length) print('What you missed:');
+  for (const e of missed) print(`  [${e.id}] ${e.name}. ${e.text}`);
 }
 
 /** What the last action changed: notices, notebook entries and leads. */
@@ -149,6 +155,13 @@ function changes(print: Print, before: PlayerView, after: PlayerView) {
   }
 }
 
+/** Who is being questioned, and what stops it. Walking away does not. */
+function questioning(print: Print, view: PlayerView) {
+  if (!view.activeSuspectId) return;
+  const who = nameOf(view, view.activeSuspectId);
+  print(`You are still questioning ${who}. Talking to somebody else ends it, and so does "end"; then the household can talk among themselves.`);
+}
+
 function look(print: Print, view: PlayerView, placeId: string) {
   const here = place(view, placeId);
   print(`${here.name} (${here.id}). ${here.text}`);
@@ -156,7 +169,7 @@ function look(print: Print, view: PlayerView, placeId: string) {
   print(`Exits: ${here.exits.join(', ')}`);
   const people = view.suspects.filter((s) => s.home === placeId);
   if (people.length) print(`Here: ${people.map((s) => `${s.id} (${s.name})`).join(', ')}`);
-  if (view.activeSuspectId) print(`You are questioning ${nameOf(view, view.activeSuspectId)}.`);
+  questioning(print, view);
 }
 
 function opening(print: Print, view: PlayerView) {
@@ -207,16 +220,22 @@ async function play(game: Game, command: string, rest: string[], show: string[],
       if (!who) throw new Refused(`Talk to one of: ${before.suspects.map((s) => s.id).join(', ')}`);
       const after = await session.talk(who.id, rest.slice(1).join(' '), show);
       game.placeId = who.home;
+      const left = before.activeSuspectId;
+      if (left && left !== who.id) {
+        print(`That ended your questioning of ${nameOf(before, left)}; the household have had their chance to talk among themselves.`);
+      }
       const said = after.transcripts[who.id]!.at(-1)!;
       print(`${who.name}: ${said.line}`);
       for (const id of said.revealedIds) print(`Handed to you: ${after.notebook.clues.find((c) => c.id === id)!.name} [${id}]`);
       changes(print, before, after);
       print(`Questions left: ${after.questionsLeft}`);
+      questioning(print, after);
       return true;
     }
     case 'end': {
-      changes(print, before, await session.end());
-      print('Interrogation over.');
+      const after = await session.end();
+      print(`You have finished questioning ${nameOf(before, before.activeSuspectId!)}. The household can now talk among themselves.`);
+      changes(print, before, after);
       return true;
     }
     case 'notebook':

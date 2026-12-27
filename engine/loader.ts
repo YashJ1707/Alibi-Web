@@ -30,8 +30,8 @@ export function readCase(caseId: string, dir: string = CASES_DIR, blocks: CastBl
 }
 
 /** readCase, refusing a case with broken references. */
-export function loadCase(caseId: string, dir?: string): CaseFile {
-  const blocks = readBlocks();
+export function loadCase(caseId: string, dir?: string, castDir?: string): CaseFile {
+  const blocks = readBlocks(castDir);
   const c = readCase(caseId, dir, blocks);
   const errors = [...referenceErrors(c), ...castErrors(c.suspects, blocks)];
   if (errors.length) throw new Error(`Case file: ${errors.join('; ')}`);
@@ -41,10 +41,12 @@ export function loadCase(caseId: string, dir?: string): CaseFile {
 export interface CaseSummary { id: string; title: string; tagline: string; basedOn: string | null }
 
 /** What the start screen may know about each case. A case that will not load is left out. */
-export function listCases(dir: string = CASES_DIR, log: (message: string) => void = console.error): CaseSummary[] {
+export function listCases(
+  dir: string = CASES_DIR, log: (message: string) => void = console.error, castDir?: string,
+): CaseSummary[] {
   return readdirSync(dir).filter((name) => name.endsWith('.json')).sort().flatMap((name) => {
     try {
-      const c = loadCase(name.slice(0, -'.json'.length), dir);
+      const c = loadCase(name.slice(0, -'.json'.length), dir, castDir);
       return [{ id: c.id, title: c.title, tagline: c.tagline, basedOn: c.basedOn ?? null }];
     } catch (err) {
       log(`${name}: ${(err as Error).message}`);

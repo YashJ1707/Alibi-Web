@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PlayerView } from '../../../engine/view.ts';
 import { closeUpShot } from '../scene/camera.ts';
 import { SCENE } from '../scene/scenes.tsx';
+import { Finds } from './Evidence.tsx';
 import { useModal } from './focus.ts';
 import { accidental, openingTail } from './rules.ts';
 
@@ -47,14 +48,7 @@ export function CloseUp({ view, propId, point, found, again, onClose }: Props) {
         <h2>{prop.name}</h2>
         <div aria-live="polite">
           {prop.text === null ? <p className="looking">Looking closely...</p> : <p>{prop.text}</p>}
-          {clues.map((c) => (
-            <div key={c.id} className="evidence">
-              <p className="tag">Evidence</p>
-              <h3>{c.name}</h3>
-              <p>{c.text}</p>
-              <p className="into">{again ? 'In your notebook' : 'Goes into your notebook'}</p>
-            </div>
-          ))}
+          <Finds clues={clues} again={again} />
         </div>
         <button type="button" data-autofocus onClick={(e) => close(e.detail, openingTail)}>Step back</button>
       </section>

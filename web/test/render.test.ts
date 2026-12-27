@@ -10,6 +10,7 @@ import type { FunctionComponent } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
 import type { ViteDevServer } from 'vite';
+import { fixtureSession } from '../../testing/fixture.ts';
 import { lookAround, session } from '../../testing/support.ts';
 import { initialState } from '../src/state.ts';
 import type { UiState } from '../src/state.ts';
@@ -50,8 +51,8 @@ test('all sixteen suspect and expression combinations are distinct drawings', as
   const seen = new Set<string>();
   for (const suspectId of ['meera', 'kusum', 'anand', 'rohit']) {
     for (const mood of ['calm', 'nervous', 'angry', 'sad']) {
-      const html = await render('/src/art/Portrait.tsx', 'Portrait', { suspectId, mood, label: 'x' });
-      assert.match(html, new RegExp(`data-suspect="${suspectId}" data-mood="${mood}"`));
+      const html = await render('/src/art/Portrait.tsx', 'Portrait', { look: suspectId, mood, label: 'x' });
+      assert.match(html, new RegExp(`data-look="${suspectId}" data-mood="${mood}"`));
       assert.doesNotMatch(html, /NaN|undefined/);
       seen.add(html);
     }
@@ -59,11 +60,12 @@ test('all sixteen suspect and expression combinations are distinct drawings', as
   assert.equal(seen.size, 16);
 });
 
-test('start screen shows the brief and the way in', async () => {
+test('a new game starts with its first panel, not in the house', async () => {
   const view = session().s.view;
   const html = await game({ view });
-  assert.match(html, /Haldi Night at Deshmukh Wada/);
-  assert.match(html, /Open the case/);
+  assert.ok(html.includes(view.intro[0]!.title));
+  assert.match(html, /1 of \d/);
+  assert.doesNotMatch(html, /class="stage/);
 });
 
 test('the courtyard offers its props, its ways out, its people and the whole floor plan', async () => {
@@ -90,7 +92,7 @@ test('a place already walked to is shown, with a thing looked at closely', async
   const { s } = session();
   s.examine('desk');
   const clue = s.view.notebook.clues.at(-1)!;
-  const html = await game({ view: s.view, opened: true, at: 'study', closeup: { propId: 'desk', point: { x: 1, y: 1 }, found: [clue.id], again: false } });
+  const html = await game({ view: s.view, opened: true, at: 'study', closeup: { propId: 'desk', point: { x: 1, y: 1 }, found: [clue.id], again: false, inner: null } });
   assert.match(html, /data-place="study"/);
   assert.match(html, /role="dialog" aria-modal="true" aria-label="Writing desk"/);
   assert.match(html, /teak desk/);
@@ -274,4 +276,152 @@ test('the voice switch and "Hear again" are offered only while there is a voice 
   assert.match(off, /Voice: off/);
   assert.doesNotMatch(off, /Hear again/);
   assert.doesNotMatch(await screen(true, { muted: true }), /Hear again/);
+});
+
+const text = (x: string) => x.replaceAll("'", '&#x27;').replaceAll('"', '&quot;');
+
+test('the case list offers every case by name, its credit only if it has one, and any error', async () => {
+  const cases = [
+    { id: 'one', title: 'First case', tagline: 'A line.', basedOn: 'Inspired by a real case' },
+    { id: 'haldi-night', title: 'Second case', tagline: 'Another.', basedOn: null },
+  ];
+  const html = await game({ cases, error: 'That game is gone.' });
+  assert.match(html, /First case.*A line\..*Inspired by a real case.*Second case.*Another\./);
+  assert.equal(html.split('Inspired by').length, 2);
+  assert.equal(html.split('class="cover"').length, 3, 'a case nobody has drawn has a cover too');
+  assert.match(html, /role="alert">That game is gone\./);
+});
+
+test('an opening panel shows the credit, and the faces it names and no others', async () => {
+  const view = fixtureSession().s.view;
+  view.basedOn = 'Inspired by a real case';
+  view.intro = [{ id: 'people', title: 'People', text: 'Two of them.', suspectIds: ['asha', 'dev'] }];
+  const html = await game({ view });
+  assert.match(html, /Inspired by a real case/);
+  assert.deepEqual([...html.matchAll(/data-look="([^"]+)"/g)].map((m) => m[1]), ['asha', 'dev']);
+  view.basedOn = null;
+  view.intro = [];
+  const plain = await game({ view });
+  assert.doesNotMatch(plain, /Inspired/);
+  assert.ok(plain.includes(text(view.brief.text)), 'with no panels, the brief');
+});
+
+test('a room shows only its own things; one is ticked when nothing in sight on it is left', async () => {
+  const { s } = fixtureSession();
+  const room = async () => {
+    const html = await game({ view: s.view, opened: true, at: 'hall' });
+    const at = html.indexOf(': Chest"');
+    return { html, ticked: html.slice(at, html.indexOf('aria-label', at + 10)).includes('hot-done') };
+  };
+  assert.equal((await room()).ticked, false);
+  s.examine('chest');
+  const opened = await room();
+  assert.doesNotMatch(opened.html, /Tray/);
+  assert.equal(opened.ticked, false, 'the tray is still to be looked at');
+  s.examine('chest-tray');
+  assert.equal((await room()).ticked, false, 'and now what was under it');
+  s.examine('chest-base');
+  assert.equal((await room()).ticked, true);
+});
+
+test('inside a thing with no drawing, everything in sight has its own spot, ticked once examined', async () => {
+  const { s } = fixtureSession();
+  s.examine('chest');
+  s.examine('chest-tray');
+  const closeup = { propId: 'chest', point: { x: 1, y: 1 }, found: [], again: false, inner: { propId: 'chest-tray', found: [], again: false } };
+  const html = await game({ view: s.view, opened: true, at: 'hall', closeup });
+  const search = html.slice(html.indexOf('data-closeup="chest"'));
+  assert.match(search, /aria-label="Look again: Tray".*hot-done.*aria-label="Examine: Under the tray"/);
+  assert.equal(search.split('class="hot-done"').length, 2);
+  const tray = s.view.places.flatMap((p) => p.props).find((p) => p.id === 'chest-tray')!;
+  assert.ok(search.includes(text(tray.text!)));
+});
+
+test('what an inner thing gives up is on its card, not on the card of what holds it', async () => {
+  const { s } = fixtureSession();
+  for (const id of ['chest', 'chest-tray', 'chest-base']) s.examine(id);
+  const closeup = { propId: 'chest', point: { x: 1, y: 1 }, found: [], again: false };
+  const look = (inner: object | null) => game({ view: s.view, opened: true, at: 'hall', closeup: { ...closeup, inner } as UiState['closeup'] });
+  assert.match(await look({ propId: 'chest-base', found: ['C-key'], again: false }), /class="evidence".*Small key.*Goes into your notebook/);
+  assert.doesNotMatch(await look(null), /class="evidence"/);
+});
+
+test('evidence is drawn on the card that finds it and in the notebook, when it has a drawing', async () => {
+  const { s } = fixtureSession();
+  s.examine('desk');
+  s.examine('under-desk');
+  const closeup = { propId: 'desk', point: { x: 1, y: 1 }, found: ['C-note'], again: false, inner: null };
+  const card = await game({ view: s.view, opened: true, at: 'office', closeup });
+  assert.match(card, /class="evidence".*aria-label="Look closer: Pocket notebook"/);
+  const notebook = await render('/src/components/Notebook.tsx', 'Notebook', { view: s.view });
+  assert.match(notebook, /aria-label="Look closer: Pocket notebook"/);
+  assert.match(notebook, /Brass lamp/);
+  assert.doesNotMatch(notebook, /Look closer: Brass lamp/);
+  assert.ok(notebook.includes(text(s.view.brief.text)), 'and the brief can be read again');
+});
+
+test('leads are one press away in a room and in a talk, counting those still open', async () => {
+  const { s } = fixtureSession();
+  s.examine('desk');
+  const { leads } = s.view;
+  const open = leads.filter((l) => !l.closed);
+  assert.ok(open.length > 0 && open.length < leads.length);
+  for (const visiting of [null, 'dev']) {
+    assert.ok((await game({ view: s.view, opened: true, visiting })).includes(`aria-label="Leads: what I still need to know, ${open.length} open"`));
+  }
+  const html = await game({ view: s.view, opened: true, leads: true });
+  for (const l of leads) assert.ok(html.includes(text(l.question)), l.question);
+  for (const l of leads) assert.ok(!html.includes(text(l.hint)), l.hint);
+  assert.equal(html.split('Answered: ').length - 1, leads.length - open.length);
+});
+
+test('lead news shows in the room and in a talk', async () => {
+  const news = [{ id: 'a', question: 'Who was up?', closed: false }, { id: 'b', question: 'Who left?', closed: true }];
+  const html = await game({ view: fixtureSession().s.view, opened: true, news });
+  assert.match(html, /To find out<\/b> Who was up\?.*Answered<\/b> Who left\?/);
+  assert.match(await game({ view: fixtureSession().s.view, opened: true, visiting: 'dev', news }), /Answered<\/b> Who left\?/);
+});
+
+test('a room offers the ways out that the case gives it, and no others', async () => {
+  const { s } = fixtureSession();
+  for (const p of s.view.places) {
+    const html = await game({ view: s.view, opened: true, at: p.id });
+    const offered = [...html.matchAll(/aria-label="Go to: ([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(offered, p.exits.map((id) => text(s.view.places.find((x) => x.id === id)!.name)), p.id);
+  }
+});
+
+test('a suspect is drawn by their look, not their id, wherever they appear', async () => {
+  const { s } = fixtureSession();
+  const view = s.view;
+  view.suspects.forEach((x) => { x.look = `look-${x.id}`; });
+  const looks = async (state: Partial<UiState>) => [...(await game({ view, opened: true, ...state })).matchAll(/data-look="([^"]+)"/g)].map((m) => m[1]!);
+  assert.ok((await looks({ visiting: 'dev' })).includes('look-dev'));
+  for (const state of [{ at: 'hall' }, { visiting: 'dev' }, { accusing: true }]) {
+    const seen = await looks(state);
+    assert.ok(seen.length > 0 && seen.every((x) => x.startsWith('look-')), JSON.stringify(state));
+  }
+});
+
+test('the ending explains each proof before the timeline, with its drawing if it was found', async () => {
+  const { s, caseFile } = fixtureSession();
+  s.examine('desk');
+  s.accuse(caseFile.solution.culpritId, caseFile.solution.motiveId);
+  const view = s.view;
+  const html = await game({ view, opened: true });
+  const order = ['Case solved', ...view.ending!.explain.map((e) => text(e.text)), text(view.ending!.timeline[0]!.text)].map((x) => html.indexOf(x));
+  assert.ok(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1]!)), String(order));
+  assert.match(html, /Look closer: Pocket notebook/);
+  const missed = view.ending!.explain.filter((e) => !e.found);
+  assert.equal(missed.length, view.ending!.explain.length - 1);
+  assert.equal(html.split('You never found this').length - 1, missed.length);
+  for (const e of missed) assert.ok(html.includes(`<h3>${text(e.name)}</h3>`), e.name);
+});
+
+test('the floor plan follows the drawings, or lists the places of a house nobody has drawn', async () => {
+  const plan = (html: string) => html.slice(html.indexOf('aria-label="Floor plan"'));
+  assert.match(plan(await game({ view: session().s.view, opened: true })), /Upstairs.*Ground floor/);
+  const plain = plan(await game({ view: fixtureSession().s.view, opened: true }));
+  assert.doesNotMatch(plain, /Upstairs|Elsewhere/);
+  for (const p of fixtureSession().s.view.places) assert.ok(plain.includes(`<span>${text(p.name)}</span>`), p.name);
 });

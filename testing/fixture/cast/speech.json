@@ -1,0 +1,6 @@
+{
+  "formal": {"label": "formal", "text": "You speak in whole, careful sentences."},
+  "plain": {"label": "plain", "text": "You speak simply."},
+  "quick": {"label": "quick", "text": "You speak fast and short."},
+  "loose": {"label": "loose", "text": "You speak casually."}
+}

@@ -1,6 +1,6 @@
 // What the screen is showing. Game facts come only from the server's view.
 import type { PlayerView } from '../../engine/view.ts';
-import type { Answer } from './api.ts';
+import type { Answer, CaseList, CaseSummary } from './api.ts';
 
 export type Notice = PlayerView['notices'][number];
 
@@ -10,8 +10,16 @@ export type Pending =
   | { kind: 'examine'; propId: string }
   | { kind: 'accuse' };
 
+/** A thing being looked at. `found` is what it gave up; `again` if it had been looked at before. */
+export interface Look { propId: string; found: string[]; again: boolean }
+
+/** A question that has just come up, or been answered. */
+export interface News { id: string; question: string; closed: boolean }
+
 export interface UiState {
   view: PlayerView | null;
+  /** The cases to choose from, while none is chosen. */
+  cases: CaseSummary[] | null;
   wrongAccusationCost: number;
   /** The server says its suspects are scripted. Outlives a new game. */
   testMode: boolean;
@@ -32,33 +40,42 @@ export interface UiState {
   fresh: Notice[];
   /** What happened between interviews, until dismissed. */
   afterwards: Notice[] | null;
-  /** The thing being looked at closely. `point` is where it is in the scene; `found` is what it just gave up. */
-  closeup: { propId: string; point: { x: number; y: number }; found: string[]; again: boolean } | null;
+  /** The thing being looked at closely, and perhaps one of the things within it. `point` is where it is in the scene. */
+  closeup: Look & { point: { x: number; y: number }; inner: Look | null } | null;
   /** What each thing gave up, as far as this browser saw. The server never tells. */
   found: Record<string, string[]>;
   /** The notebook drawer. */
   notebook: boolean;
+  /** The drawer of things still to learn. It and the notebook take turns. */
+  leads: boolean;
+  news: News[];
   /** The pairs seen talking have been left behind: no more bubbles over them. */
   hushed: boolean;
   accusing: boolean;
 }
 
 export const MAX_QUESTION = 500;
+const MAX_NEWS = 2;
 
 export const initialState: UiState = {
-  view: null, wrongAccusationCost: 0, testMode: false, voiceReady: false, listenReady: false, opened: false, visiting: null, pending: null, error: null,
+  view: null, cases: null, wrongAccusationCost: 0, testMode: false, voiceReady: false, listenReady: false, opened: false, visiting: null, pending: null, error: null,
   drafts: {}, attached: {}, fresh: [], afterwards: null, accusing: false,
-  at: null, closeup: null, found: {}, notebook: false, hushed: false,
+  at: null, closeup: null, found: {}, notebook: false, leads: false, news: [], hushed: false,
 };
 
 export type Action =
+  | ({ type: 'cases' } & CaseList)
   | { type: 'loaded'; answer: Answer; opened: boolean; at?: string | null; found?: Record<string, string[]>; since?: number }
   | { type: 'open' }
   | { type: 'visit'; suspectId: string; place: string }
   | { type: 'go'; placeId: string }
   | { type: 'look'; propId: string; point: { x: number; y: number } }
+  | { type: 'inspect'; propId: string }
+  /** Up one level: from the thing within to what holds it, from that to the room. */
   | { type: 'closeup' }
   | { type: 'notebook'; open: boolean }
+  | { type: 'leads'; open: boolean }
+  | { type: 'newsRead' }
   | { type: 'dismissFresh' }
   | { type: 'leave' }
   | { type: 'draft'; suspectId: string; text: string }
@@ -76,6 +93,17 @@ export function roomOf(state: UiState): string | null {
   return state.view?.activeSuspectId ?? state.visiting;
 }
 
+/** Questions that opened or closed between two views. */
+function leadNews(before: PlayerView, now: PlayerView): News[] {
+  const old = new Map(before.leads.map((l) => [l.id, l.closed]));
+  return now.leads.filter((l) => old.get(l.id) !== l.closed).map(({ id, question, closed }) => ({ id, question, closed }));
+}
+
+const lookAt = (state: UiState, propId: string): Look => ({
+  propId, found: state.found[propId] ?? [],
+  again: state.view?.places.some((p) => p.props.some((x) => x.id === propId && x.examined)) ?? false,
+});
+
 function done(state: UiState, answer: Answer): UiState {
   const before = state.view;
   const { view } = answer;
@@ -84,6 +112,11 @@ function done(state: UiState, answer: Answer): UiState {
   const next: UiState = {
     ...state, view, wrongAccusationCost: answer.wrongAccusationCost, testMode: answer.testMode, voiceReady: answer.voiceReady === true, listenReady: answer.listenReady === true, pending: null, error: null, fresh,
   };
+  if (before) {
+    const news = leadNews(before, view);
+    // The latest few only: the full list is a press away.
+    if (news.length) next.news = [...state.news.filter((n) => !news.some((x) => x.id === n.id)), ...news].slice(-MAX_NEWS);
+  }
   const pending = state.pending;
   if (pending?.kind === 'talk') {
     // A suspect who could not be reached costs nothing, so the question stays ready to resend.
@@ -100,12 +133,14 @@ function done(state: UiState, answer: Answer): UiState {
     next.afterwards = fresh;
     next.at = pending.place;
     next.notebook = false;
+    next.leads = false;
     next.hushed = false;
   }
-  if (pending?.kind === 'examine' && state.closeup?.propId === pending.propId) {
+  const { closeup } = state;
+  if (pending?.kind === 'examine' && closeup && [closeup.propId, closeup.inner?.propId].includes(pending.propId)) {
     const had = new Set(before?.notebook.clues.map((c) => c.id));
     const found = view.notebook.clues.filter((c) => !had.has(c.id)).map((c) => c.id);
-    next.closeup = { ...state.closeup, found };
+    next.closeup = closeup.propId === pending.propId ? { ...closeup, found } : { ...closeup, inner: { ...closeup.inner!, found } };
     if (found.length) next.found = { ...state.found, [pending.propId]: found };
   }
   if (pending?.kind === 'accuse') next.accusing = false;
@@ -114,6 +149,8 @@ function done(state: UiState, answer: Answer): UiState {
 
 export function reducer(state: UiState, action: Action): UiState {
   switch (action.type) {
+    case 'cases':
+      return { ...initialState, cases: action.cases, testMode: action.testMode };
     case 'loaded':
       return {
         ...initialState, view: action.answer.view, wrongAccusationCost: action.answer.wrongAccusationCost,
@@ -133,19 +170,22 @@ export function reducer(state: UiState, action: Action): UiState {
     case 'look':
       return {
         ...state, error: null, fresh: [], afterwards: null,
-        closeup: {
-          propId: action.propId, point: action.point, found: state.found[action.propId] ?? [],
-          again: state.view?.places.some((p) => p.props.some((x) => x.id === action.propId && x.examined)) ?? false,
-        },
+        closeup: { ...lookAt(state, action.propId), point: action.point, inner: null },
       };
+    case 'inspect':
+      return state.closeup ? { ...state, closeup: { ...state.closeup, inner: lookAt(state, action.propId) } } : state;
     case 'closeup':
-      return { ...state, closeup: null };
+      return { ...state, closeup: state.closeup?.inner ? { ...state.closeup, inner: null } : null };
     case 'notebook':
-      return { ...state, notebook: action.open };
+      return { ...state, notebook: action.open, leads: false };
+    case 'leads':
+      return { ...state, leads: action.open, notebook: false };
+    case 'newsRead':
+      return { ...state, news: [] };
     case 'dismissFresh':
       return { ...state, fresh: [], error: null };
     case 'leave':
-      return { ...state, visiting: null, error: null, fresh: [], notebook: false };
+      return { ...state, visiting: null, error: null, fresh: [], notebook: false, leads: false };
     case 'draft':
       return { ...state, drafts: { ...state.drafts, [action.suspectId]: action.text } };
     case 'dictate': {
@@ -175,7 +215,7 @@ export function reducer(state: UiState, action: Action): UiState {
     case 'dismissAfterwards':
       return { ...state, afterwards: null };
     case 'accusing':
-      return { ...state, accusing: action.open, notebook: false };
+      return { ...state, accusing: action.open, notebook: false, leads: false };
     case 'reset':
       return { ...initialState, testMode: state.testMode };
   }

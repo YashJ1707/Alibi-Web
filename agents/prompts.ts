@@ -29,8 +29,11 @@ export function buildSystemPrompt(c: CaseFile, suspectId: string): string {
       '- You may make things up only about your own tastes, habits and feelings, where they have nothing to do with the case.',
       '- When no claim note fits, use move "withhold" with no claimIds.',
       '- Asked where you were, what you did, saw or heard, or about something a claim note covers, use that note and its move. A note offered in "allowed" is something you are ready to say: whenever the question touches it, even loosely or politely, say it, and do not dodge. Shown something in "justShownToYou", answer it with a claim. A note is written about you like a police record ("X says X was at home"); speak it as yourself ("I was at home") and keep to what it says. Your note about where you were answers any question about where you were that night, whatever hour is asked.',
+      '- A claimId you give counts as said, and the inspector writes it down. So say the main point of that note aloud in your "line", in your own words: its names, times, places and things. Never give a claimId and talk of something else, say you do not remember, or send the inspector to look it up.',
       '- Only when a question touches something you actually keep to yourself, and no note offered to you answers it, step around it: talk of something ordinary and true about you, differently each time, the way someone with nothing to hide would. A harmless question is never something to step around.',
       '- "conversationSoFar" is what has been said. Say something new each time: new words, never new facts.',
+      '- "yourStoryNow" is what you have told the inspector and stand by: every answer, with or without a claim note, agrees with it. "noLongerTrue" is what you said earlier and have since admitted was false: never say it again, and never answer as though it were so, whatever "conversationSoFar" shows you saying.',
+      '- "caughtOut" is what you told the inspector and the inspector has since shown to be false. Never say it again as if nothing had happened. Asked about it, you may be flustered, cling to it weakly or refuse to go on; but do not confess, and give no new version of events unless a claim note in "allowed" gives you one.',
     ].join('\n'),
     [
       'Output:',
@@ -57,8 +60,18 @@ const offers = (c: CaseFile, options: MoveOption[], suspectId: string) =>
 function memory(c: CaseFile, state: GameState, suspectId: string) {
   const s = suspectState(state, suspectId);
   const name = (id: string) => find(c, id).name;
+  // Only what this suspect has themselves told the inspector: what still stands, and what they took back.
+  const told = c.claims.filter((x) => x.speakerId === suspectId && state.notebook.claimIds.includes(x.id));
+  const takenBack = new Set(told.filter((x) => state.retired.includes(x.id)).map((x) => x.id));
+  // Shown false, and no other story told yet.
+  const caught = new Set(told.filter((x) => state.broken.includes(x.id) && !takenBack.has(x.id)).map((x) => x.id));
+  const dropped = (id: string) => takenBack.has(id) || caught.has(id);
   return {
-    youKnow: Object.keys(s.known).filter((id) => !id.startsWith('msg:')).map((id) => item(c, id, suspectId)),
+    youKnow: Object.keys(s.known).filter((id) => !id.startsWith('msg:') && !dropped(id))
+      .map((id) => item(c, id, suspectId)),
+    yourStoryNow: told.filter((x) => !dropped(x.id)).map((x) => x.text),
+    caughtOut: told.filter((x) => caught.has(x.id)).map((x) => x.text),
+    noLongerTrue: told.filter((x) => takenBack.has(x.id)).map((x) => x.text),
     conversationSoFar: s.history.map((h) => ({ inspectorAsked: h.question, showedYou: h.shownIds, youAnswered: h.line })),
     privateTalk: s.messages.map((m) => ({
       ...(m.from === suspectId ? { youSaidTo: name(m.to) } : { saidToYouBy: name(m.from) }),
@@ -76,13 +89,17 @@ export function buildReplyInput(
   c: CaseFile, state: GameState, suspectId: string,
   turn: { question: string; shownIds: string[]; options: MoveOption[] },
 ): Record<string, unknown> {
+  const mine = memory(c, state, suspectId);
+  const reminder = (mine.noLongerTrue.length
+    ? ' You have taken back what is in noLongerTrue: answer from yourStoryNow, not from what you said before.' : '')
+    + (mine.caughtOut.length ? ' The inspector has shown that what is in caughtOut is false: do not tell it again as fact.' : '');
   return {
     task: 'reply',
-    ...filled({ ...memory(c, state, suspectId), justShownToYou: turn.shownIds.map((id) => item(c, id, suspectId)) }),
+    ...filled({ ...mine, justShownToYou: turn.shownIds.map((id) => item(c, id, suspectId)) }),
     allowed: offers(c, turn.options, suspectId),
     // Last, where the model weighs it most. The reminder is fixed text, never player text.
     inspectorSays: turn.question,
-    now: 'Answer exactly what the inspector just said, as "I", directly and specifically, in English sentences you have not used before. If a note in allowed bears on it, use that note and its move. If you were never told the answer, say you did not notice or do not remember, and give no detail.',
+    now: 'Answer exactly what the inspector just said, as "I", directly and specifically, in English sentences you have not used before. If a note in allowed bears on it, use that note and its move. If you were never told the answer, say you did not notice or do not remember, and give no detail.' + reminder,
   };
 }
 

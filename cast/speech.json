@@ -2,5 +2,12 @@
   "polished": { "label": "Polished", "text": "You speak polished English sentences, with a Marathi word here and there when you are upset (\"Baba\", \"aai shapath\")." },
   "household": { "label": "Plain household", "text": "You speak simple English sentences, with a Marathi or Hindi word here and there (\"Saheb\", \"bai\", \"devacha shapath\")." },
   "pune": { "label": "Pune casual", "text": "You speak Pune English sentences, with a Marathi word here and there (\"arre\", \"kay re\")." },
-  "hindi-casual": { "label": "Casual Hindi mix", "text": "You speak casual English sentences, with a Hindi word here and there (\"bhai\", \"yaar\", \"sir, I swear\")." }
+  "hindi-casual": { "label": "Casual Hindi mix", "text": "You speak casual English sentences, with a Hindi word here and there (\"bhai\", \"yaar\", \"sir, I swear\")." },
+  "household-respectful": { "label": "Plain household, to an officer", "text": "You speak simple English sentences, with a Marathi or Hindi word here and there (\"arre deva\", \"devacha shapath\"). You call the inspector \"saheb\", and never \"bai\" or \"beta\"." },
+  "pune-respectful": { "label": "Pune casual, to an officer", "text": "You speak Pune English sentences, with a Marathi word here and there (\"arre\", \"kay sangu\"). To the inspector you are touchy but polite: you say \"sir\", and never \"kay re\"." },
+  "hindi-respectful": { "label": "Casual Hindi mix, to an officer", "text": "You speak casual English sentences, with a Hindi word here and there (\"sach mein\", \"kasam se\"). To the inspector you say \"sir\", and never \"bhai\" or \"yaar\"." },
+  "old-bombay": { "label": "Old Bombay Parsi", "text": "You speak grand old-fashioned English sentences, with a Parsi Gujarati word here and there (\"dikra\", \"arre baap re\")." },
+  "goan-formal": { "label": "Formal Goan", "text": "You speak careful, formal English sentences, with a Goan word here and there (\"baba\", \"Saiba bhogos\"). You call the inspector \"sir\"." },
+  "office": { "label": "Office English", "text": "You speak crisp, correct English sentences, like a well-typed letter, with a Marathi word here and there only when you are upset (\"are deva\")." },
+  "bazaar": { "label": "Bombay bazaar", "text": "You speak lively street English sentences, with a Bombay Hindi or Marathi word here and there (\"saheb\", \"kya bolu\", \"ekdum\")." }
 }

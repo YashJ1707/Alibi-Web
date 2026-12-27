@@ -1,7 +1,8 @@
 // What the player can do, wired to the server and the reducer. No React, so it can be tested.
 import type { Actions } from './components/Game.tsx';
-import { act, keepFound, keepPlace, load, newGame, openCase } from './game.ts';
+import { act, chooseCase, keepFound, keepPlace, load, newGame, openCase } from './game.ts';
 import type { Deps } from './game.ts';
+import type { PlayerView } from '../../engine/view.ts';
 import type { Pending, UiState } from './state.ts';
 
 export function createActions(deps: Deps, get: () => UiState): Actions {
@@ -16,7 +17,23 @@ export function createActions(deps: Deps, get: () => UiState): Actions {
     working = true;
     void act(deps, view.gameId, ...step, view.notices.at(-1)?.id ?? 0).finally(() => { working = false; });
   };
+  /** Asks the server about a thing the first time; looking again is only reading. */
+  const examine = (view: PlayerView, propId: string) => {
+    if (view.places.some((p) => p.props.some((x) => x.id === propId && x.examined))) return;
+    const had = new Set(view.notebook.clues.map((c) => c.id));
+    run((id) => [{ kind: 'examine', propId }, async () => {
+      const answer = await api.examine(id, propId);
+      const found = answer.view.notebook.clues.filter((c) => !had.has(c.id)).map((c) => c.id);
+      if (found.length) keepFound(store, propId, found);
+      return answer;
+    }]);
+  };
   return {
+    choose: (caseId) => {
+      if (working) return;
+      working = true;
+      void chooseCase(deps, caseId).finally(() => { working = false; });
+    },
     open: () => openCase(deps, get().view!.gameId),
     visit: (suspectId, place) => {
       keepPlace(store, place);
@@ -30,6 +47,8 @@ export function createActions(deps: Deps, get: () => UiState): Actions {
     draft: (suspectId, text) => dispatch({ type: 'draft', suspectId, text }),
     attach: (suspectId, id) => dispatch({ type: 'attach', suspectId, id }),
     notebook: (open) => dispatch({ type: 'notebook', open }),
+    leads: (open) => dispatch({ type: 'leads', open }),
+    newsRead: () => dispatch({ type: 'newsRead' }),
     closeup: () => dispatch({ type: 'closeup' }),
     dismissAfterwards: () => dispatch({ type: 'dismissAfterwards' }),
     dismissFresh: () => dispatch({ type: 'dismissFresh' }),
@@ -38,15 +57,13 @@ export function createActions(deps: Deps, get: () => UiState): Actions {
       const view = get().view;
       if (working || !view) return;
       dispatch({ type: 'look', propId, point });
-      // Looking again is only reading: nothing to ask the server.
-      if (view.places.some((p) => p.props.some((x) => x.id === propId && x.examined))) return;
-      const had = new Set(view.notebook.clues.map((c) => c.id));
-      run((id) => [{ kind: 'examine', propId }, async () => {
-        const answer = await api.examine(id, propId);
-        const found = answer.view.notebook.clues.filter((c) => !had.has(c.id)).map((c) => c.id);
-        if (found.length) keepFound(store, propId, found);
-        return answer;
-      }]);
+      examine(view, propId);
+    },
+    inspect: (propId) => {
+      const view = get().view;
+      if (working || !view) return;
+      dispatch({ type: 'inspect', propId });
+      examine(view, propId);
     },
     talk: (suspectId) => run((id) => {
       const question = (get().drafts[suspectId] ?? '').trim();

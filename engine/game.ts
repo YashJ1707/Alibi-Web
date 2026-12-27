@@ -1,7 +1,7 @@
 // State transitions. Every function returns a new state and leaves its input alone.
 import { GameError } from './errors.ts';
 import { propList, visibleProps } from './props.ts';
-import { isConfession, legalMoves, satisfied, suspectState } from './rules.ts';
+import { isConfession, legalMoves, MAX_SHOWN, satisfied, suspectState } from './rules.ts';
 import type { CaseFile, Claim, GameState, Message, MoveOption, Notice, Reply, Source, Suspect } from './types.ts';
 
 export function newGame(c: CaseFile, gameId: string): GameState {
@@ -70,6 +70,9 @@ export function beginQuestion(
   if (state.active && state.active.suspectId !== suspectId) throw new GameError('End the current interrogation first.');
   if (state.questionsLeft <= 0) throw new GameError('No questions left. You can still accuse.');
   if (new Set(shownIds).size !== shownIds.length) throw new GameError('You listed the same item twice.');
+  if (shownIds.length > MAX_SHOWN) {
+    throw new GameError(`Show at most ${MAX_SHOWN} things with one question. What you have shown still counts, so put the rest with the next.`);
+  }
   const notebook = [...state.notebook.clueIds, ...state.notebook.claimIds];
   if (!shownIds.every((id) => notebook.includes(id))) throw new GameError('You can only show what is in your notebook.');
 
@@ -86,7 +89,9 @@ export function beginQuestion(
     && x.brokenBy?.some((id) => shownIds.includes(id)));
   if (caught.length) {
     next.broken.push(...caught.map((x) => x.id));
-    push(next, 'broken', `That does not fit what ${shortName(who)} told you earlier.`);
+    // Named in the notebook's words, which the player already has.
+    const quoted = caught.map((x) => `"${x.text}"`).join(' and ');
+    push(next, 'broken', `That does not fit what ${shortName(who)} told you earlier: ${quoted}`);
   }
   return { state: next, options: legalMoves(c, next, suspectId, shownIds) };
 }

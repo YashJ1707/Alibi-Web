@@ -6,6 +6,16 @@ export function currentPlace(view: PlayerView, wanted: string | null, start: str
   return view.places.find((p) => p.id === wanted) ?? view.places.find((p) => p.id === start) ?? view.places[0]!;
 }
 
+type Place = PlayerView['places'][number];
+type Prop = Place['props'][number];
+
+/** The things to be seen in the room itself, and those in sight within one of them. */
+export const topProps = (place: Place): Prop[] => place.props.filter((p) => p.within === undefined);
+export const propsWithin = (place: Place, id: string): Prop[] => place.props.filter((p) => p.within === id);
+
+/** Looked at, along with everything now in sight within it. Says nothing about what is not in sight. */
+export const isDone = (place: Place, prop: Prop): boolean => prop.examined && propsWithin(place, prop.id).every((p) => p.examined);
+
 /** Answers up to here are old news. While a question is out, that is everything said so far. */
 export const saidUpTo = (before: number, length: number, asking: boolean) => (asking ? length : before);
 

@@ -9,10 +9,12 @@ interface Props {
   /** Absent when there is no voice to switch. */
   voice?: { on: boolean; toggle: () => void };
   onNotebook: () => void;
+  onLeads: () => void;
   onAccuse: () => void;
 }
 
-export function Header({ view, busy, muted, onMute, voice, onNotebook, onAccuse }: Props) {
+export function Header({ view, busy, muted, onMute, voice, onNotebook, onLeads, onAccuse }: Props) {
+  const open = view.leads.filter((l) => !l.closed).length;
   return (
     <header className="bar">
       <h1>{view.title}</h1>
@@ -25,6 +27,7 @@ export function Header({ view, busy, muted, onMute, voice, onNotebook, onAccuse 
         <button type="button" className="mute" aria-pressed={voice.on} aria-label="Voice" onClick={voice.toggle}>Voice: {voice.on ? 'on' : 'off'}</button>
       )}
       <button type="button" className="mute" aria-pressed={!muted} aria-label="Sound" onClick={onMute}>Sound: {muted ? 'off' : 'on'}</button>
+      <button type="button" aria-label={`Leads: what I still need to know, ${open} open`} onClick={onLeads}>Leads <b className="count">{open}</b></button>
       <button type="button" onClick={onNotebook}>Notebook</button>
       <button type="button" className="accuse-button" disabled={busy || view.accusationsLeft === 0} onClick={onAccuse}>Accuse</button>
     </header>

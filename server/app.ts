@@ -42,6 +42,8 @@ export interface AppOptions {
   listener?: ListenHelper;
   /** Where the case files are, when not in cases/. */
   casesDir?: string;
+  /** Where the cast blocks are, when not in cast/. */
+  castDir?: string;
 }
 
 function send(res: ServerResponse, status: number, body: unknown): void {
@@ -114,7 +116,7 @@ function shownIds(body: Record<string, unknown>): string[] {
   return ids as string[];
 }
 
-export function createApp({ client, logger, webPorts = [REAL_PORTS.web], testMode = false, voice, listener, casesDir }: AppOptions): Server {
+export function createApp({ client, logger, webPorts = [REAL_PORTS.web], testMode = false, voice, listener, casesDir, castDir }: AppOptions): Server {
   const games = new Map<string, GameSession>();
 
   const answer = (session: GameSession) => ({
@@ -132,7 +134,7 @@ export function createApp({ client, logger, webPorts = [REAL_PORTS.web], testMod
     if (!CASE_ID.test(caseId)) throw new HttpError(400, 'There is no such case.');
     let caseFile;
     try {
-      caseFile = loadCase(caseId, casesDir);
+      caseFile = loadCase(caseId, casesDir, castDir);
     } catch (err) {
       const message = (err as Error).message;
       if (message.startsWith('No case called')) throw new HttpError(404, 'There is no such case.');
@@ -186,7 +188,7 @@ export function createApp({ client, logger, webPorts = [REAL_PORTS.web], testMod
     }
     if (path === '/api/cases') {
       if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed.');
-      return send(res, 200, { cases: listCases(casesDir) });
+      return send(res, 200, { cases: listCases(casesDir, console.error, castDir), testMode });
     }
     if (path === '/api/transcribe') {
       if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed.');

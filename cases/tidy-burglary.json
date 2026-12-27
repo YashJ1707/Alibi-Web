@@ -1,0 +1,329 @@
+{
+  "id": "tidy-burglary",
+  "title": "A Very Tidy Burglary",
+  "tagline": "A dead baronet, a broken door, and a burglar who wishes to complain.",
+  "basedOn": "Inspired by a real case",
+  "brief": {
+    "where": "Seaview, a bungalow on Malabar Hill, Bombay. It has not had a view of the sea since the flats went up in 1929.",
+    "when": "The night of Tuesday 14 July 1936, in heavy monsoon rain.",
+    "text": "At 6:30 this morning, Wednesday 15 July, the butler took up the tea and found Sir Edulji Kharas (71), retired cotton merchant, dead in his bed, smothered with his own pillow. Downstairs the garden door had been broken, the drawers pulled out and a bundle left in the hall. The secretary, Miss Pradhan, sent for a constable and typed a list of what was stolen. A known housebreaker, Baban Shelar, had already been caught in the lane at 1:30 am and is now handcuffed to the hat stand. It is about nine in the morning. You are the inspector from Gamdevi police station. The Commissioner would like it to be the housebreaker, and has given you until lunch, about 38 questions."
+  },
+  "intro": [
+    {"id": "victim", "title": "Sir Edulji Kharas", "art": "victim", "text": "Seventy-one. Made a fortune in cotton, a knighthood in charity and a nuisance of himself at the Gymkhana. Last night somebody held a pillow over his face while he slept."},
+    {"id": "night", "title": "The burglary", "art": "night", "text": "One broken door. Every drawer pulled out. A bundle packed and left behind in the hall. It has everything a burglary ought to have, and the Commissioner is delighted with it."},
+    {"id": "people", "title": "Four people", "art": "people", "text": "A sister who is deaf. A butler who is wounded. A secretary who has already typed everything out. And a burglar, who has looked round the hall and says that he has never been so insulted.", "suspectIds": ["dinbai", "caetano", "leela", "baban"]},
+    {"id": "job", "title": "Your job", "art": "job", "text": "You have a list of what was stolen. Walk the house with it. Looking is free, questions are not. Put what you find in front of them, then name who did it, and why."}
+  ],
+  "common": [
+    "Dinner was at eight: mulligatawny, mutton cutlets and caramel custard. Sir Edulji, his sister Dinbai and Miss Pradhan sat at table, and Caetano served.",
+    "At dinner Sir Edulji wore his old velvet jacket, Dinbai her black lace, Miss Pradhan a grey sari, and Caetano a black coat and white gloves.",
+    "Coffee was in the drawing room at nine. Sir Edulji went up to bed at ten, as he did every night, and slept soundly, being a man who snored.",
+    "The rain began at nine in the evening and did not stop until five in the morning. The garden is a pond.",
+    "Those who slept in the house were Sir Edulji, his sister Dinbai, Miss Pradhan and Caetano. The cook goes home to Girgaon at nine and the sweeper is on leave in Ratnagiri. There were no visitors yesterday.",
+    "Upstairs are the bedrooms of Sir Edulji, Dinbai and Miss Pradhan. Downstairs are the hall, drawing room, office and pantry. Caetano's bed is in the pantry, beside the door to the garden. One staircase joins the two floors, and its seventh stair squeaks.",
+    "The office has a glass door with a Yale lock. Miss Pradhan has the only key. Sir Edulji lost his in 1931 and she declined to give him another.",
+    "Sir Edulji kept a small iron cash box under his bed. He wore its key on a chain round his neck, day and night.",
+    "At half past six Caetano took up the tea, found Sir Edulji and called out. Everybody came. Miss Pradhan pointed at the broken garden door and said that this was where the man had come in.",
+    "Caetano ran for the constable on the corner, and Constable Tambe came in at 6:35. He has been sitting in the pantry ever since, guarding the garden door and drinking tea, and nobody has touched anything there. Sir Edulji's bedroom was locked and kept for the police. Constable Shinde, who works the night beat, came at seven with his prisoner.",
+    "Miss Pradhan opened the office at a quarter to seven this morning and typed the list of stolen property there.",
+    "Sir Edulji's will is no secret. What there is goes to his sister Dinbai, with Rs 500 to Caetano and a good reference to Miss Pradhan. He never married.",
+    "Sir Edulji collected the rents of two old chawls in Parel. Miss Pradhan keeps the rent books."
+  ],
+  "limits": {"questions": 38, "accusations": 2, "wrongAccusationCost": 10},
+  "motives": [
+    {"id": "caught-stealing", "label": "Disturbed while stealing"},
+    {"id": "missing-silver", "label": "The missing table silver"},
+    {"id": "allowance", "label": "An allowance cut in half"},
+    {"id": "rent-money", "label": "Money missing from the rents"},
+    {"id": "inheritance", "label": "What the will leaves"}
+  ],
+  "clues": [
+    {"id": "E1", "name": "List of stolen property", "text": "Typed by Miss Pradhan at 6:45 this morning, in triplicate. It lists a gold watch from the bedside, five gold rings and Rs 9,000 of rent money from the cash box, and the table silver from the pantry.", "exhibit": {"kind": "document", "art": "typed-list", "title": "LIST OF STOLEN PROPERTY", "lines": ["1. Gold watch, from the bedside.", "2. Gold rings (5), from the cash box.", "3. Rent money, Rs 9,000, from the cash box.", "4. Table silver, from the pantry. Quantity uncertain.", "Nothing else is missing.", "Certified complete, 6.45 a.m. L. Pradhan"], "caption": "Three copies. The margins are perfect."}},
+    {"id": "E2", "name": "Cash box", "text": "A small iron cash box from under the bed. The constable's label says he found it locked at 8:05 am, opened it with the key from the chain round the dead man's neck, and was the first to open it. It was empty. A slip in Sir Edulji's hand, gummed inside the lid and dated Sunday, says it held five rings and no cash.", "exhibit": {"kind": "object", "art": "cash-box", "title": "Cash box, with two pieces of writing", "lines": ["Label: \"Found LOCKED, 8.05 a.m. Key on chain round neck of deceased. First opened by me. Empty. P.C. Shinde\"", "Slip in the lid: \"Sunday 12 July. Rings, five. Cash, nil. Stamps, three annas. Must economise. E.K.\""], "caption": "Locked, empty, and perfectly polite about it."}},
+    {"id": "E3", "name": "Auditors' letter", "text": "A letter to Sir Edulji from his auditors, dated Monday and marked Personal. The rents his tenants paid come to Rs 9,000 more than his secretary's books show. Two men will come on Thursday at ten, and as he asked, Miss Pradhan has not been told. The flap of the envelope has been gummed down twice, once by the post and once more, neatly, with office gum.", "exhibit": {"kind": "document", "art": "letter", "title": "Messrs Wadia and Crane, Auditors", "lines": ["PERSONAL. Monday 13 July 1936", "The tenants' receipts exceed your rent books by Rs 9,000.", "We shall call on Thursday at ten to examine the books and the cash.", "As you ask, we have not mentioned this to Miss Pradhan."], "caption": "The envelope was opened, and closed again, before he saw it."}},
+    {"id": "E4", "name": "Broken garden door", "text": "The pantry door to the garden, forced beside the lock. All the marks are on the inner face, where the green paint is scraped by something thin and flat, no wider than a thumb. The splinters lie indoors. The bolt is drawn back and quite unhurt. The outer face, wet from the rain, has not a scratch.", "exhibit": {"kind": "object", "art": "forced-door", "caption": "Inner face. Outside, not a scratch."}},
+    {"id": "E5", "name": "Parcel behind the skirting", "text": "Five gold rings and a gold watch, hidden behind the loose skirting board by Caetano's bed. They are wrapped in a leaf torn from a wall calendar, Tuesday 14 July. One corner of the leaf is missing.", "exhibit": {"kind": "object", "art": "calendar-parcel", "title": "Wrapped in a calendar leaf", "lines": ["TUESDAY 14 JULY 1936"], "caption": "Five rings, one watch, one missing corner."}},
+    {"id": "E6", "name": "Office calendar", "text": "The wall calendar in the office shows today, Wednesday 15 July. Caught under the clip is a torn corner of Tuesday's leaf. It hangs where anyone can see it through the glass door, but only someone inside the locked office could tear a leaf from it.", "exhibit": {"kind": "object", "art": "wall-calendar", "title": "Office calendar", "lines": ["WEDNESDAY 15 JULY 1936"], "caption": "A corner of yesterday is still under the clip."}},
+    {"id": "E7", "name": "Paper knife", "text": "A steel paper knife from Miss Pradhan's desk drawer, thin and flat, as wide as a thumb. The tip is bent, and there are flakes of green paint where the blade meets the handle.", "exhibit": {"kind": "object", "art": "paper-knife", "caption": "For opening letters. It has lately opened something larger."}},
+    {"id": "E8", "name": "Bundle in the hall", "text": "A tablecloth packed for carrying off and left on the hall floor. It holds an opera glass, a toothpick case, a brass bell and the cook's thimble. It is tied with pink office tape, in a neat bow.", "exhibit": {"kind": "object", "art": "tied-bundle", "caption": "One opera glass, one bell, one thimble. A desperate character."}},
+    {"id": "E9", "name": "Constable's beat book", "text": "The beat constable's book. From midnight to 12:30 am he was lecturing Baban Shelar at Gowalia Tank, twenty minutes' walk away. At 1:30 am he caught him in the lane behind Seaview, with a tool bag and a small silver box that plays a tune.", "exhibit": {"kind": "document", "art": "beat-book", "title": "P.C. Shinde, beat book", "lines": ["12.00 to 12.30 a.m. Gowalia Tank. Met Baban Shelar. Advised him on his way of life. He thanked me.", "1.30 a.m. Lane behind Seaview. Met Baban Shelar again.", "In bag: jemmy, lantern, putty, peppermints, one silver box (plays a tune).", "Says the box was his late mother's. Says he is sheltering from the rain.", "House dark and quiet. Did not like to wake a knight."]}},
+    {"id": "E10", "name": "Gap on the mantelpiece", "text": "A clean square in the dust, in the very middle of the drawing room mantelpiece. A framed photograph beside it shows what always stood there: Sir Edulji's silver musical snuffbox. It is not on the list of stolen property.", "exhibit": {"kind": "photo", "art": "mantel-photo", "title": "Sir Edulji at home", "lines": ["With the musical snuffbox, 1934"], "caption": "It stood in the middle of the mantelpiece. It does not now."}},
+    {"id": "E11", "name": "Mended window pane", "text": "In the drawing room veranda door, one small pane beside the catch has been cut out in a clean circle and put back with fresh putty. The putty is still soft. The floor below has been wiped dry.", "exhibit": {"kind": "object", "art": "cut-pane", "caption": "A perfect circle, and he puttied it afterwards."}},
+    {"id": "E12", "name": "Pawnbroker's receipt", "text": "A receipt from a pawnbroker on Grant Road, dated last night. The last of Sir Edulji's table silver was pledged for him by Caetano Fernandes, who came at 11:20 pm and waited there for the rain until 12:55 am. It is pinned to a note in Sir Edulji's hand.", "exhibit": {"kind": "receipt", "art": "pawn-receipt", "title": "Popatlal and Sons, Grant Road", "lines": ["14 July 1936. Forks 12, spoons 12, fish knives 6.", "For Sir E. Kharas, by hand of C. Fernandes.", "Came 11.20 p.m. Gave him tea. Left 12.55 a.m., rain.", "Note pinned to it: \"Caetano, the last of it. Not one word to my sister. E.K.\""]}},
+    {"id": "E13", "name": "Dinbai's wireless notebook", "text": "An exercise book kept beside the wireless earphones, full of Dinbai's remarks on last night's and other nights' concerts. She writes that the second violin was flat and that somebody in the audience had a cough.", "exhibit": {"kind": "diary", "art": "exercise-book", "title": "Concerts heard. D. Kharas, private", "lines": ["Sunday. Second violin flat. A cough in the fourth row, left.", "Monday. The tenor has a cold and is hiding it.", "Tuesday, 9.30. Rain on the roof louder than Beethoven. Beethoven better."], "caption": "Nine years of remarks, all in one hand."}},
+    {"id": "E15", "name": "Office window", "text": "The window in Miss Pradhan's office is painted white, not green, and opens easily. A small typed label on the frame says that its hinges were oiled in June.", "exhibit": {"kind": "object", "art": "office-window", "title": "Label on the frame", "lines": ["Hinges oiled, June. L.P."], "caption": "White paint. No sticking."}},
+    {"id": "E14", "name": "Doctor's note", "text": "The police surgeon's note: smothered in his sleep with his own pillow, between midnight and half past twelve. He did not wake.", "exhibit": {"kind": "document", "art": "doctor-note", "title": "Police surgeon's note", "lines": ["Smothered with a pillow while asleep.", "Between midnight and 12.30 a.m.", "He did not wake."]}}
+  ],
+  "startPlaceId": "hall",
+  "startClueIds": ["E1", "E14"],
+  "places": [
+    {
+      "id": "hall", "name": "Hall", "text": "A dark panelled hall, with a staircase, a hat stand, and a burglar attached to the hat stand. A fat bundle sits in the middle of the floor.", "exits": ["pantry", "office", "drawing-room", "bedroom"],
+      "props": [
+        {"id": "bundle", "name": "Bundle on the floor", "text": "A good tablecloth, gathered up by its corners and tied. It is the first thing you see from any door, as if somebody was worried you might miss it.", "clueIds": [], "inside": [
+          {"id": "bundle-knot", "name": "Knot", "text": "Pink tape, the kind that goes round office files, tied in a bow with both loops the same length. It comes undone at one pull.", "clueIds": []},
+          {"id": "bundle-inside", "name": "Things in the cloth", "text": "You lay them out on the floor. Nothing here would fetch five rupees, and each has been wrapped so that it will not get scratched.", "clueIds": ["E8"], "after": "bundle-knot"}
+        ]},
+        {"id": "hall-table", "name": "Hall table", "text": "The constable has made it his desk. His beat book lies open under a wet helmet, next to a saucer of biscuit crumbs.", "clueIds": ["E9"]},
+        {"id": "tool-bag", "name": "Canvas tool bag", "text": "Taken from the man in the lane, and placed exactly one inch beyond his reach. Everything in it is oiled and rolled in flannel.", "clueIds": [], "inside": [
+          {"id": "bag-jemmy", "name": "Iron jemmy", "text": "As wide as two fingers at the tip, and bright as a spoon. No paint on it, green or otherwise. It has not touched a door in weeks.", "clueIds": []},
+          {"id": "bag-putty", "name": "Tin of putty", "text": "Fresh, with a thumb mark in it. An odd thing for a housebreaker to carry, unless he is the kind who tidies up after himself.", "clueIds": []},
+          {"id": "bag-box", "name": "Small silver box", "text": "You lift the lid and it plays eight bars of a waltz. The initials on the front are E.K. His late mother's name, the constable has noted, was Sundarabai.", "clueIds": []}
+        ]},
+        {"id": "stairs", "name": "Staircase", "text": "Teak, polished, and dry from top to bottom. The seventh stair squeaks like a trodden cat. Everybody who lives here steps over it without thinking.", "clueIds": []},
+        {"id": "clock", "name": "Grandfather clock", "text": "Right to the minute. A card in the door says: \"Wound Mondays, 9.00. L.P.\"", "clueIds": []}
+      ]
+    },
+    {
+      "id": "pantry", "name": "Pantry", "text": "Shelves, a sink, a narrow iron bed, and a door to the garden that has seen better nights. Constable Tambe sits facing it on a kitchen chair, with a cup of tea. He has not left the room since 6:35.", "exits": ["hall"],
+      "props": [
+        {"id": "garden-door", "name": "Door to the garden", "text": "A heavy door, painted green on both sides, with a splintered edge beside the lock. It is a door worth looking at from both sides.", "clueIds": ["E4"], "inside": [
+          {"id": "door-mat", "name": "Doormat", "text": "Bone dry, and clean enough to eat from. It rained for eight hours, and the garden is a pond.", "clueIds": []},
+          {"id": "door-step", "name": "Garden step", "text": "Smooth wet mud from here to the wall. A frog has crossed it. Nobody else has.", "clueIds": []}
+        ]},
+        {"id": "plate-cupboard", "name": "Silver cupboard", "text": "Green baize shelves with a neat hollow for every fork, and not one fork. The door has been left wide open.", "clueIds": [], "inside": [
+          {"id": "cupboard-shelves", "name": "Hollows in the baize", "text": "There is dust in most of them, and thick dust in some. This silver did not all leave last night. It has been leaving, a drawer at a time, for a year or more.", "clueIds": []}
+        ]},
+        {"id": "pantry-bed", "name": "Iron bed", "text": "Caetano's bed, made up with corners you could cut yourself on. His good shoes are underneath, stuffed with newspaper, and still wet through.", "clueIds": []},
+        {"id": "skirting", "name": "Skirting board by the bed", "text": "Old painted board along the foot of the wall. One length stands out a little from the rest, and there is a fresh scrape on the floor in front of it.", "clueIds": [], "inside": [
+          {"id": "skirting-loose", "name": "Loose length of board", "text": "It comes away in your hand. The nails have been useless for years. There is a dark space behind.", "clueIds": []},
+          {"id": "skirting-gap", "name": "Space behind the board", "text": "Something wrapped in printed paper, pushed in at arm's length. The paper is clean and dry, and the dust under it has not settled again.", "clueIds": ["E5"], "after": "skirting-loose"}
+        ]},
+        {"id": "biscuit-tin", "name": "Biscuit tin", "text": "On the shelf over the bed, with the King on the lid. It is too light for biscuits, and it rustles.", "clueIds": [], "inside": [
+          {"id": "tin-cards", "name": "Holy pictures", "text": "St Francis Xavier, Our Lady, and a cigarette card of a racehorse. He has written on the back of the horse: \"Never again.\"", "clueIds": []},
+          {"id": "tin-papers", "name": "Pinned papers", "text": "Two years of small printed receipts, in order of date. The top one is from last night.", "clueIds": ["E12"], "after": "tin-cards"}
+        ]}
+      ]
+    },
+    {
+      "id": "office", "name": "Office", "text": "Miss Pradhan's kingdom, behind a glass door. Every pencil points the same way. The burglar does not seem to have dared come in.", "exits": ["hall"],
+      "props": [
+        {"id": "office-door", "name": "Glass door", "text": "One big pane, with a Yale lock that catches by itself when the door shuts. You can see in from the hall, but you cannot get in without the key. No scratch on the lock.", "clueIds": []},
+        {"id": "calendar", "name": "Wall calendar", "text": "The tear-off kind, one leaf for each day, in big black print. Today's leaf is on top, and it hangs perfectly straight.", "clueIds": ["E6"]},
+        {"id": "desk", "name": "Desk", "text": "A blotter, a pot of gum, a reel of pink tape and a drawer. On the blotter there is a ruler, lying exactly along the edge.", "clueIds": [], "inside": [
+          {"id": "desk-drawer", "name": "Drawer", "text": "Pens, nibs, clips, each in its own tray with a label. The tray marked \"Paper knife\" has the knife in it, lying the wrong way round. In this office that is practically a scream.", "clueIds": []},
+          {"id": "drawer-knife", "name": "Knife in the tray", "text": "Somebody has cleaned the blade and tried to straighten it. Somebody was in a hurry.", "clueIds": ["E7"], "after": "desk-drawer"},
+          {"id": "desk-pad", "name": "Telephone pad", "text": "Columns of figures headed \"N.Y. opening\" and \"N.Y. closing\". Half of Bombay bets on the New York cotton figures. These have been going the wrong way since January.", "clueIds": []}
+        ]},
+        {"id": "cabinet", "name": "Filing cabinet", "text": "Oak, four drawers, A to Z. One label reads \"Household, complaints of\". It is the fullest.", "clueIds": [], "inside": [
+          {"id": "cabinet-chits", "name": "Complaints folder", "text": "A chit from March, in a butler's copperplate: \"Respectfully, skirting board by my bed is loose since 1934.\" Across it, in red ink: \"Seen. No funds. Filed. L.P.\"", "clueIds": []},
+          {"id": "cabinet-rents", "name": "Rent books", "text": "Beautiful books, not one blot. The totals for every month since January have been rubbed out and written in again.", "clueIds": []}
+        ]},
+        {"id": "office-window", "name": "Window", "text": "Barred, spotless, and the only window in the house that opens at the touch of one finger.", "clueIds": ["E15"]},
+        {"id": "typewriter", "name": "Typewriter", "text": "A black Remington under its own little raincoat. Three sheets of carbon paper are squared up beside it.", "clueIds": []}
+      ]
+    },
+    {
+      "id": "bedroom", "name": "Sir Edulji's bedroom", "text": "A big plain room with the shutters closed. He has been taken away. The bed has been left as it was, and the room is very quiet.", "exits": ["hall"],
+      "props": [
+        {"id": "bed", "name": "Bed", "text": "The sheets are hardly disturbed. One pillow lies on the floor, and somebody has since picked it up, smoothed it, and put it down again square to the bed.", "clueIds": []},
+        {"id": "cash-box", "name": "Iron box", "text": "It used to live under the bed. Constable Shinde has set it on a chair with a label tied to it, and he is proud of the label.", "clueIds": ["E2"], "inside": [
+          {"id": "box-chain", "name": "Neck chain and key", "text": "One small key on a long thin chain. The doctor lifted it over the dead man's head this morning. Whoever used it last night fastened the clasp again afterwards.", "clueIds": []}
+        ]},
+        {"id": "bedside", "name": "Bedside table", "text": "A water glass, a pair of spectacles, an empty watch stand and a thick book on the diseases of cotton. Something is sticking out of the book.", "clueIds": [], "inside": [
+          {"id": "bedside-spectacles", "name": "Spectacles", "text": "Folded on top of a list: \"Sell carriage clock. Sell piano? Dinbai will hear. Dinbai will NOT hear, she is deaf. Sell piano.\"", "clueIds": []},
+          {"id": "bedside-book", "name": "Thing used as a bookmark", "text": "A long envelope, at page 212, boll weevil. He was not a man to waste an envelope.", "clueIds": ["E3"]}
+        ]},
+        {"id": "wardrobe", "name": "Wardrobe", "text": "Six good suits from 1920, all mended. Nobody has pulled anything about in here. The burglar kept his bad temper for downstairs.", "clueIds": []},
+        {"id": "bedroom-window", "name": "Window", "text": "Shuttered, and bolted from inside. The sill is thick with dust and has one very old moth on it. Nobody came in this way.", "clueIds": []}
+      ]
+    },
+    {
+      "id": "drawing-room", "name": "Drawing room", "text": "Too many small tables, a wireless set by a big chair, and glass doors to the veranda. The bureau has been ransacked, in a manner of speaking.", "exits": ["hall"],
+      "props": [
+        {"id": "mantel", "name": "Mantelpiece", "text": "Photographs in silver-plated frames, a dead clock and a good deal of dust. There is a hole in the row, exactly in the middle.", "clueIds": ["E10"]},
+        {"id": "bureau", "name": "Bureau with open drawers", "text": "Four drawers, each pulled out by exactly the same amount. Inside, the table napkins are still in their piles. Nobody was looking for anything here.", "clueIds": []},
+        {"id": "veranda-door", "name": "Veranda doors", "text": "Glass doors with small panes, shut and latched. One pane, next to the catch, is cleaner than all the others.", "clueIds": [], "inside": [
+          {"id": "veranda-pane", "name": "Clean pane", "text": "You have to put your nose to it to see the cut. Whoever did this has done it often, and minds how it looks.", "clueIds": ["E11"]}
+        ]},
+        {"id": "wireless", "name": "Wireless and big chair", "text": "A handsome set, and beside it the chair where Dinbai spends her evenings. There is a pair of earphones on the arm, and an exercise book pushed down beside the cushion.", "clueIds": [], "inside": [
+          {"id": "wireless-phones", "name": "Earphones", "text": "The pads are worn quite thin. The dial is set to the evening concert. Somebody has been listening to this for years.", "clueIds": []},
+          {"id": "wireless-book", "name": "Exercise book", "text": "The cover says \"PRIVATE\", and under that, \"This means you, Edulji.\"", "clueIds": ["E13"]}
+        ]},
+        {"id": "decanter", "name": "Port decanter", "text": "There are two rows of pencil marks on the label, showing how much was left each night. One row is Sir Edulji's. The other goes down faster, and has been rubbed out and corrected.", "clueIds": []}
+      ]
+    }
+  ],
+  "suspects": [
+    {
+      "id": "leela",
+      "name": "Leela Pradhan",
+      "age": 32,
+      "role": "Sir Edulji's private secretary",
+      "intro": "Runs the house on carbon paper. Has already typed you a list.",
+      "cast": {"traits": ["brisk", "composed"], "speech": "office", "drive": "save-yourself", "secrets": ["grave-act"]},
+      "about": "You have been Sir Edulji's private secretary for six years, living in, in the small bedroom at the end of the upstairs passage. You type sixty words a minute, wind the clocks on Mondays, and label things. You were the best in your class at a commercial college in Dadar; your father was a schoolmaster in Thane, now dead, and your mother lives there with your younger brother. You are not married and say you have not had the time. Your pay is Rs 110 a month and it is sometimes late. Sir Edulji was difficult, vain and quite kind; he called you 'the Department'. You last saw him at ten, when he went up to bed and told you not to forget his dentist. At dinner you wore a grey sari and had no custard. You tear the leaf off the office calendar as the first thing you do each working day, because you cannot bear to see a wrong date. You use pink tape for files, and a steel paper knife for letters; they are yours and you never deny it. You bring in the post, and give Sir Edulji his letters at half past four. Dinbai is a trial, and one must shout at her. Caetano is proud and slow and writes you complaints. You had never seen Baban Shelar before this morning. After Caetano called out you sent him running for the constable, made tea for everybody, and typed the list.",
+      "stakes": "If the rent books are looked at closely you will lose your name, your work and your freedom, and your mother lives on what you send her.",
+      "knowledge": [
+        "The rent books are your secret, and so is the letter that came for Sir Edulji yesterday.",
+        "You were out of your bed last night. You will never speak of what happened upstairs.",
+        "It suits you if the inspector is satisfied with the burglar. If he is not, it suits you that he looks at Caetano.",
+        "You did not hear or see Baban Shelar in the night, and it troubles you that a real burglar was about."
+      ],
+      "canMessage": ["caetano", "dinbai"],
+      "home": "office",
+      "look": "leela",
+      "voice": {"id": "en_priya", "pitch": 1}
+    },
+    {
+      "id": "dinbai",
+      "name": "Dinbai Kharas",
+      "age": 68,
+      "role": "Sir Edulji's sister",
+      "intro": "Stone deaf since 1927, and has an opinion on everything she did not hear.",
+      "cast": {"traits": ["imperious"], "speech": "old-bombay", "drive": "keep-face", "secrets": ["old-pretence"]},
+      "about": "You are Sir Edulji's younger sister, unmarried by choice, 'his and mine'. You have kept house with Edulji for forty years and quarrelled with him for all of them, and you miss him already and are cross about it. You last saw him at ten last night, when he took his candle up; you did not say good night, because of the quarrel, and that hurts. Your bedroom is upstairs, next to his. You spend your evenings in the big chair by the wireless, where you say you enjoy the vibrations. After coffee you sat on by the wireless, and went up to bed at half past ten. You like port, bridge and other people's business. You play cards on Fridays at the Ladies' Gymkhana and nearly always win, since people say things in front of you. Your hearing is a subject on which you have a great deal to say. Caetano has been with you for twenty-six years. Miss Pradhan is clever and joyless, and straightens your cushions while you are still sitting on them. The burglar seems to you a polite young man. You know nothing of the household money; Edulji told you only that you must economise, and you thought him a miser. This morning you came out when everybody was running about.",
+      "stakes": "You would hate to be laughed at, and hate more to have it known that you quarrelled with your brother on his last night over a glass of port.",
+      "knowledge": [
+        "Your deafness is not what people think it is, and that is how you know so much.",
+        "You were awake for part of the night. You have been wondering since morning whether to speak, since speaking would give you away.",
+        "You did not see anybody's face in the night and do not know who killed Edulji."
+      ],
+      "canMessage": ["caetano", "leela"],
+      "home": "drawing-room",
+      "look": "dinbai",
+      "voice": {"id": "hi_shivani", "pitch": 0.9}
+    },
+    {
+      "id": "caetano",
+      "name": "Caetano Fernandes",
+      "age": 59,
+      "role": "Butler and valet",
+      "intro": "Twenty-six years in service. Found the body. Has the only bed beside the broken door.",
+      "cast": {"traits": ["dignified"], "speech": "goan-formal", "drive": "keep-word", "secrets": ["masters-secret"]},
+      "about": "You are from Saligao in Goa, a widower, with a married daughter there called Lourdes. You have been Sir Edulji's butler and valet for twenty-six years; there used to be nine servants under you, and now there is a cook who goes home at nine. You wait at table in white gloves. You sleep in the pantry, on the iron bed by the garden door. You iron the newspaper. Sir Edulji was vain about his moustache, hopeless with money, short with his equals and never once rude to a servant, and you were proud to look after him. You once lost a month's pay on a horse and have not bet since. You last saw Sir Edulji alive at ten, when you turned down his lamp, put his watch on its stand and said good night; he said, 'Good night, Caetano, mind the damp.' You took up the tea at half past six and found him, and you called out, which you regret, as one does not shout in a house. You went downstairs with Miss Pradhan and she showed you the garden door. Miss Dinbai is a great lady and should be left alone with her port. Miss Pradhan is most efficient. You believe that a butler sees everything and mentions nothing. You write out your complaints to the office in your best hand, and they are filed.",
+      "stakes": "You promised Sir Edulji silence about a private matter, and you know very well that when something goes wrong in a house they look first at the servant.",
+      "knowledge": [
+        "The matter of the table silver is private, and you gave Sir Edulji your word.",
+        "You were not in the pantry for the whole of last night. You are bitterly ashamed of something you failed to do when you came back.",
+        "You did not kill Sir Edulji and do not know who did. You never touched his rings or his watch, except to put the watch on its stand."
+      ],
+      "canMessage": ["dinbai", "leela"],
+      "home": "pantry",
+      "look": "caetano",
+      "voice": {"id": "en_arjun", "pitch": 0.92}
+    },
+    {
+      "id": "baban",
+      "name": "Baban Shelar",
+      "age": 44,
+      "role": "Housebreaker",
+      "intro": "Caught in the lane at 1:30 am with a bag of tools. Now attached to the hat stand.",
+      "cast": {"traits": ["professional-pride"], "speech": "bazaar", "drive": "stay-unblamed", "secrets": ["wary-of-charge"]},
+      "about": "You have been a housebreaker for thirty years, as your uncle was before you, and you do not pretend otherwise: four times in jail, never once for hurting anybody. They call you Billi, the cat. This house interested you because a knight ought to have silver. You live in a room in Kamathipura with a sister and her five children, and you suck peppermints for your chest. You do not drink on working days. You carry a jemmy for show; you have not forced a door since 1931 and think it a job for blacksmiths. You carry putty, because a gentleman leaves a house as he finds it. The constable, Shinde, has arrested you three times and you ask after his knees. You never met anybody of this house before this morning. You have been on this hat stand since the constable brought you here at seven, with a fine view of that bundle, and it pains you. You are sorry about the old gentleman; you did not know that anyone was dead until the constable told you. The lady with the typewriter brought you tea and lined up the cup with the tile.",
+      "stakes": "Housebreaking is two years. Murder is the rope. You want it understood that you are not that sort of man, and that this is not your work.",
+      "knowledge": [
+        "You know more about the inside of this house than a man who only stood in a lane ought to know.",
+        "You did not kill anybody, did not go upstairs, and saw nobody in the house."
+      ],
+      "canMessage": ["dinbai"],
+      "home": "hall",
+      "look": "baban",
+      "voice": {"id": "en_dev", "pitch": 1}
+    }
+  ],
+  "claims": [
+    {"id": "L-bed", "speakerId": "leela", "text": "Leela says she went up to bed at ten and heard nothing but the rain, and did not leave her room until Caetano called out at half past six.", "truth": false, "moves": ["share"], "brokenBy": ["D-light"]},
+    {"id": "L-letters", "speakerId": "leela", "text": "Leela admits she went down to the office at about a quarter to one to finish some letters. She says the garden door was shut and sound when she passed the pantry, so the man must have come later.", "truth": false, "moves": ["change_story"], "replaces": ["L-bed", "L-office"], "unlock": [["D-light"]], "brokenBy": ["D-order"]},
+    {"id": "L-office", "speakerId": "leela", "text": "Leela admits it was her lamp in the office at about a quarter to one. She will not say what she was doing there.", "truth": true, "moves": ["share"], "replaces": ["L-bed"], "unlock": [["D-light"]]},
+    {"id": "L-locked", "speakerId": "leela", "text": "Leela says she locked the office at seven yesterday evening and opened it at a quarter to seven this morning. Hers is the only key, and it never leaves her.", "truth": true, "moves": ["share"]},
+    {"id": "L-list", "speakerId": "leela", "text": "Leela says she made the list by going round the house this morning and writing down only what she could see was gone.", "truth": false, "moves": ["share"], "brokenBy": ["E2", "E10"]},
+    {"id": "L-missed", "speakerId": "leela", "text": "Leela says she had not noticed that the snuffbox was gone, and cannot understand how she came to miss it.", "truth": true, "moves": ["share"], "unlock": [["E10"], ["D-snuffbox"]]},
+    {"id": "L-assumed", "speakerId": "leela", "text": "Leela says she never saw inside the cash box this morning. She put down the rings and the rent money because she assumed that a burglar would have taken them.", "truth": false, "moves": ["change_story"], "replaces": ["L-list"], "unlock": [["E2"]], "brokenBy": ["C-box"]},
+    {"id": "L-cash", "speakerId": "leela", "text": "Leela says the Rs 9,000 of rent money was in Sir Edulji's cash box, waiting to go to the bank.", "truth": false, "moves": ["share"], "brokenBy": ["E2", "C-box"]},
+    {"id": "L-silver", "speakerId": "leela", "text": "Leela says the table silver has been going from the pantry cupboard for more than a year, a little at a time, and only Caetano has the care of it.", "truth": true, "moves": ["accuse"], "targetId": "caetano"},
+    {"id": "L-burglar", "speakerId": "leela", "text": "Leela points out that a known housebreaker was caught behind the house at half past one with a bag of tools.", "truth": true, "moves": ["accuse"], "targetId": "baban"},
+    {"id": "L-dinner", "speakerId": "leela", "text": "Leela says Sir Edulji and Dinbai quarrelled at dinner. He told her that her allowance would be halved and there would be no more port.", "truth": true, "moves": ["accuse"], "targetId": "dinbai"},
+    {"id": "L-books", "speakerId": "leela", "text": "Leela says the rent books are correct to the last anna.", "truth": false, "moves": ["share"], "brokenBy": ["E3"]},
+    {"id": "L-figures", "speakerId": "leela", "text": "Leela says the New York cotton figures on the telephone pad were for Sir Edulji, who liked to follow the market.", "truth": false, "moves": ["share"], "brokenBy": ["D-figures", "E3"]},
+    {"id": "L-short", "speakerId": "leela", "text": "Leela admits the rents are Rs 9,000 short. She took the money since January to bet on the New York cotton figures, and she had read the auditors' letter before Sir Edulji did.", "truth": true, "moves": ["share"], "replaces": ["L-books", "L-cash", "L-figures"], "unlock": [["E3"]]},
+    {"id": "L-chit", "speakerId": "leela", "text": "Leela says Caetano wrote to her in March about the loose skirting board by his bed. There were no funds, so she filed it.", "truth": true, "moves": ["share"]},
+    {"id": "L-basket", "speakerId": "leela", "text": "Leela says she tore off Tuesday's leaf herself before she locked up at seven last evening and threw it in the waste basket, which Caetano empties.", "truth": false, "moves": ["share"], "unlock": [["E5"], ["E6"]], "brokenBy": ["C-calendar"]},
+    {"id": "L-noleaf", "speakerId": "leela", "text": "Leela agrees that Tuesday's leaf could not have left the locked office without her key, and gives no explanation.", "truth": true, "moves": ["share"], "replaces": ["L-basket"], "unlock": [["C-calendar"]]},
+    {"id": "L-window", "speakerId": "leela", "text": "Leela says the paper knife was bent last week, when she used it to free a window that sticks.", "truth": false, "moves": ["share"], "unlock": [["E7"]], "brokenBy": ["E15"]},
+    {"id": "L-confess", "speakerId": "leela", "text": "Leela admits she smothered Sir Edulji while he slept. The auditors were coming to count money that had never been in the box, and he was the only one who could say so. She took the rings, locked the box again, broke the garden door from inside to make a burglary, and hid the rings by Caetano's bed in case nobody believed in the burglar.", "truth": true, "moves": ["change_story"], "replaces": ["L-bed", "L-office", "L-letters", "L-list", "L-assumed", "L-cash", "L-books", "L-figures", "L-short", "L-basket", "L-noleaf", "L-window"], "unlock": [["E2", "E3", "E4", "E7"], ["E2", "E3", "D-light", "E7"], ["E2", "E5", "C-calendar"], ["E3", "E5", "C-calendar"], ["E5", "E7", "C-calendar"], ["E5", "E7", "D-light"]]},
+
+    {"id": "D-deaf", "speakerId": "dinbai", "text": "Dinbai says she has been stone deaf since 1927, slept all night and heard nothing whatever.", "truth": false, "moves": ["share"], "brokenBy": ["E13"]},
+    {"id": "D-order", "speakerId": "dinbai", "text": "Dinbai admits she hears perfectly well and only gave up listening. At about twenty past twelve she heard someone come down the stairs, stepping over the seventh stair that squeaks, and only after that, at about half past, the garden door being broken.", "truth": true, "moves": ["change_story"], "replaces": ["D-deaf"], "unlock": [["E13"]]},
+    {"id": "D-light", "speakerId": "dinbai", "text": "Dinbai says that at about a quarter to one she got up to fetch herself some port, saw from the landing that the lamp was lit behind the glass door of the office, and went back to bed without it.", "truth": true, "moves": ["share"], "unlock": [["D-order"]]},
+    {"id": "D-snore", "speakerId": "dinbai", "text": "Dinbai says Edulji was snoring through the wall at midnight. When she woke at twenty past he had stopped, and she was glad of the quiet.", "truth": true, "moves": ["share"], "unlock": [["D-order"]]},
+    {"id": "D-quarrel", "speakerId": "dinbai", "text": "Dinbai says she and Edulji quarrelled at dinner because he halved her allowance and stopped her port. She called him a miser and did not say good night.", "truth": true, "moves": ["share"]},
+    {"id": "D-port", "speakerId": "dinbai", "text": "Dinbai says the second row of pencil marks on the port decanter is hers. She has been correcting them for years.", "truth": true, "moves": ["share"]},
+    {"id": "D-poor", "speakerId": "dinbai", "text": "Dinbai says she never knew her brother was selling the silver to keep the house going. She understands now why he stopped the port, and she is sorry she called him a miser.", "truth": true, "moves": ["share"], "unlock": [["E12"], ["C-out"]]},
+    {"id": "D-snuffbox", "speakerId": "dinbai", "text": "Dinbai says the silver musical snuffbox was in the middle of the mantelpiece when they had coffee last night, and this morning it is gone.", "truth": true, "moves": ["share"]},
+    {"id": "D-caetano", "speakerId": "dinbai", "text": "Dinbai says Caetano has been with them for twenty-six years and would not steal a teaspoon.", "truth": true, "moves": ["protect"], "targetId": "caetano"},
+    {"id": "D-figures", "speakerId": "dinbai", "text": "Dinbai says that Miss Pradhan telephones a man every night for the New York cotton figures and bets on them. People say anything in front of a deaf woman.", "truth": true, "moves": ["accuse"], "targetId": "leela", "unlock": [["D-order"], ["E3"]]},
+
+    {"id": "C-pantry", "speakerId": "caetano", "text": "Caetano says he was in his bed in the pantry from half past ten until six in the morning, and heard nothing.", "truth": false, "moves": ["share"], "brokenBy": ["E12", "B-empty"]},
+    {"id": "C-polish", "speakerId": "caetano", "text": "Caetano says the table silver has gone out to be polished.", "truth": false, "moves": ["share"], "brokenBy": ["E12"]},
+    {"id": "C-shoes", "speakerId": "caetano", "text": "Caetano says his good shoes are wet because he stepped out at the front at ten to see whether the gutter was running over.", "truth": false, "moves": ["share"], "brokenBy": ["E12"]},
+    {"id": "C-out", "speakerId": "caetano", "text": "Caetano admits he left by the front door at half past ten to pawn the last of the silver on Grant Road, on Sir Edulji's own orders, and came back at about twenty-five past one. Sir Edulji had no money left and had made him promise not to tell. He hands over the receipt.", "truth": true, "moves": ["change_story"], "replaces": ["C-pantry", "C-polish", "C-shoes"], "unlock": [["E12"], ["B-empty"]], "reveals": ["E12"]},
+    {"id": "C-found", "speakerId": "caetano", "text": "Caetano says that when he came back at twenty-five past one the garden door was already broken and the bundle was in the hall. He told nobody, because he would have had to say where he had been, and he believed Sir Edulji was safe asleep.", "truth": true, "moves": ["share"], "unlock": [["C-out"]]},
+    {"id": "C-lockup", "speakerId": "caetano", "text": "Caetano says that on his round at ten he bolted the garden door himself, and every door and window downstairs was sound.", "truth": true, "moves": ["share"]},
+    {"id": "C-calendar", "speakerId": "caetano", "text": "Caetano says that on his round at ten the office was locked, and through the glass door he could see the calendar still showing Tuesday the 14th.", "truth": true, "moves": ["share"]},
+    {"id": "C-board", "speakerId": "caetano", "text": "Caetano says he has never seen that parcel. The board by his bed has been loose since 1934, and he complained of it in writing to Miss Pradhan, who filed the complaint.", "truth": true, "moves": ["share"], "unlock": [["E5"]]},
+    {"id": "C-box", "speakerId": "caetano", "text": "Caetano says there had been no cash in Sir Edulji's box since Easter, only his rings. Miss Pradhan knew it, because Sir Edulji showed her the empty box when she asked him for the wages.", "truth": true, "moves": ["accuse"], "targetId": "leela", "unlock": [["E2"], ["L-cash"], ["C-out"]]},
+    {"id": "C-habit", "speakerId": "caetano", "text": "Caetano says Miss Pradhan is most particular. She locks everything after her and puts it back where it was, even when there is nothing in it.", "truth": true, "moves": ["share"]},
+
+    {"id": "B-lane", "speakerId": "baban", "text": "Baban says he was only sheltering from the rain in the lane, and never set foot in the house.", "truth": false, "moves": ["share"], "brokenBy": ["E10", "E11", "D-snuffbox"]},
+    {"id": "B-mother", "speakerId": "baban", "text": "Baban says the little silver box in his bag belonged to his late mother, who was fond of a waltz.", "truth": false, "moves": ["share"], "unlock": [["E9"]], "brokenBy": ["E10", "D-snuffbox"]},
+    {"id": "B-inside", "speakerId": "baban", "text": "Baban admits he cut a pane in the veranda door at one o'clock, took the musical snuffbox from the mantelpiece and was out again by a quarter past. The drawers and the bundle were already like that when he came in. He says the house had been burgled before him, and badly.", "truth": true, "moves": ["change_story"], "replaces": ["B-lane", "B-mother"], "unlock": [["E10"], ["E11"], ["D-snuffbox"]]},
+    {"id": "B-empty", "speakerId": "baban", "text": "Baban says he put his head into the pantry at about ten past one, hoping for silver. The bed was empty and had not been slept in, the cupboard was bare, and the garden door was already broken.", "truth": true, "moves": ["share"], "unlock": [["B-inside"]]},
+    {"id": "B-tank", "speakerId": "baban", "text": "Baban says that from midnight to half past twelve he was at Gowalia Tank being lectured by Constable Shinde, and for once he is glad of it.", "truth": true, "moves": ["share"]},
+    {"id": "B-door", "speakerId": "baban", "text": "Baban says, as a professional, that the garden door was forced from the inside with something thin like a knife. A jemmy leaves a mark two fingers wide.", "truth": true, "moves": ["share"], "unlock": [["E4"]]},
+    {"id": "B-dark", "speakerId": "baban", "text": "Baban says the whole house was dark and quiet from one o'clock to a quarter past, the office too. He saw nobody.", "truth": true, "moves": ["share"], "unlock": [["B-inside"]]},
+    {"id": "B-ground", "speakerId": "baban", "text": "Baban says he never went upstairs. He does not work on a floor where people are sleeping.", "truth": true, "moves": ["share"], "unlock": [["B-inside"]]},
+    {"id": "B-bundle", "speakerId": "baban", "text": "Baban says no thief packs a thimble, wraps it against scratches and ties it all up in a bow. Somebody made that bundle to be looked at.", "truth": true, "moves": ["share"]},
+    {"id": "B-locked", "speakerId": "baban", "text": "Baban says that in thirty years he has never locked a box again after emptying it, or put back the key. He calls that housekeeping, not burglary.", "truth": true, "moves": ["share"], "unlock": [["E2"]]},
+    {"id": "B-list", "speakerId": "baban", "text": "Baban says that whoever wrote the list did not look round the rooms. It has things from a cash box under a bed, and misses the one thing he took himself, from the middle of the mantelpiece.", "truth": true, "moves": ["share"], "unlock": [["B-inside"]]}
+  ],
+  "leads": [
+    {"id": "LD-door", "question": "How did a burglar get in?", "hint": "There is a broken door in the pantry. Look at both sides of it, and at the floor.", "closes": [["E4"]]},
+    {"id": "LD-list", "question": "Is the list of stolen property right?", "hint": "Walk the house with the list in your hand. See what it knows, and what it does not.", "closes": [["E1", "E2", "E10"]]},
+    {"id": "LD-lane", "question": "What was the man in the lane really doing?", "hint": "Read the constable's book, then see whether anything in the drawing room is missing or mended. Show that to the man in the hall.", "closes": [["B-inside"]]},
+    {"id": "LD-awake", "question": "Was anybody awake in the night?", "hint": "One witness says she is no use to you. See what she keeps beside her chair, and show it to her.", "closes": [["D-order"]]},
+    {"id": "LD-silver", "question": "Where did the table silver go?", "hint": "Dust in an empty cupboard says it did not all go at once. Someone who keeps silver may also keep receipts.", "closes": [["C-out"]]},
+    {"id": "LD-worry", "question": "Was something about to happen in this house?", "hint": "He read in bed, and he was not a man to buy a bookmark.", "closes": [["E3"]]},
+    {"id": "LD-hidden", "question": "Did the stolen things ever leave the house?", "hint": "Look low down in the pantry, where something has scraped the floor.", "opens": [["E4"], ["E2"]], "closes": [["E5"]]},
+    {"id": "LD-after", "question": "Did anyone else stir after the door was broken?", "hint": "Your witness did not go straight back to sleep. Ask her what she did next.", "opens": [["D-order"]], "closes": [["D-light"]]},
+    {"id": "LD-tool", "question": "What was the garden door forced with?", "hint": "Something thin and flat, and it would have green paint on it. There is an expert in the hall. Then think what else is made for opening things, and check any excuse against the room it was made in.", "opens": [["E4"]], "closes": [["E7"]]},
+    {"id": "LD-leaf", "question": "When was that calendar leaf torn off?", "hint": "Find the calendar it came from. Then ask the man who went round the house at ten what he saw through the glass.", "opens": [["E5"]], "closes": [["E6", "C-calendar"]]},
+    {"id": "LD-cash", "question": "Was there ever any money in the cash box?", "hint": "The slip in the lid says one thing and the list another. Ask the person who looked after him.", "opens": [["E2"]], "closes": [["C-box"]]}
+  ],
+  "timeline": [
+    {"time": "4:30 pm", "text": "Leela brings in the post. She steams open a letter marked Personal, reads that the auditors are coming on Thursday, gums it down again and gives it to Sir Edulji."},
+    {"time": "7:00 pm", "text": "Leela locks the office. The calendar still says Tuesday."},
+    {"time": "8:00 pm", "text": "Dinner. Sir Edulji halves his sister's allowance and stops her port, and does not tell her that he has no money left."},
+    {"time": "9:00 pm", "text": "It begins to rain, and does not stop until five."},
+    {"time": "10:00 pm", "text": "Sir Edulji goes to bed. Caetano bolts the garden door on his round and sees Tuesday's leaf through the glass door of the office."},
+    {"time": "10:30 pm", "text": "Caetano leaves by the front door with the last of the silver, to pawn it on his master's orders."},
+    {"time": "11:20 pm", "text": "Caetano reaches the pawnbroker on Grant Road, and waits there for the rain until 12:55."},
+    {"time": "12:00 am", "text": "At Gowalia Tank, Constable Shinde begins to lecture Baban on his way of life. It takes half an hour."},
+    {"time": "12:10 am", "text": "Leela smothers Sir Edulji in his sleep. She takes his watch, and the rings from his cash box, locks the box again and fastens the key back round his neck."},
+    {"time": "12:20 am", "text": "She goes downstairs, stepping over the seventh stair. Dinbai, who is not deaf, hears her."},
+    {"time": "12:30 am", "text": "She breaks the garden door from inside with her paper knife. Then she pulls out the drawers, all by the same amount, and ties up a bundle with office tape."},
+    {"time": "12:45 am", "text": "In the office she tears off Tuesday's leaf, because it is past midnight, and wraps the rings and the watch in it. Dinbai sees the light. Leela hides the parcel behind the loose board by Caetano's empty bed."},
+    {"time": "1:00 am", "text": "A real burglar arrives. Baban cuts a pane in the veranda door, finds the house already burgled, takes the snuffbox and mends the pane."},
+    {"time": "1:15 am", "text": "Baban leaves."},
+    {"time": "1:25 am", "text": "Caetano comes home, sees the broken door and the bundle, and tells nobody."},
+    {"time": "1:30 am", "text": "Constable Shinde meets Baban again, in the lane."},
+    {"time": "6:30 am", "text": "Caetano takes up the tea and finds Sir Edulji dead."},
+    {"time": "6:35 am", "text": "Constable Tambe sits down in the pantry. Nobody touches the skirting board after this."},
+    {"time": "6:45 am", "text": "Leela types the list. It includes the contents of a box that nobody has opened yet, and leaves out the snuffbox, because she did not know there had been a burglar."},
+    {"time": "8:05 am", "text": "Constable Shinde opens the cash box for the first time."}
+  ],
+  "solution": {
+    "culpritId": "leela",
+    "motiveId": "rent-money",
+    "proofIds": ["E1", "E2", "E3", "E4", "E5", "E6", "E7"],
+    "explain": [
+      {"id": "E1", "text": "The list knew too much and too little. At 6:45 it named what was gone from a locked box, and it missed the snuffbox gone from the middle of the mantelpiece. She did not write down what was missing. She wrote down what she had taken."},
+      {"id": "E2", "text": "The cash box was first opened at 8:05, more than an hour after the list was typed. The slip in the lid said it held no cash at all. The Rs 9,000 was never stolen last night, because it was never there."},
+      {"id": "E3", "text": "The auditors were coming on Thursday to count that Rs 9,000. Leela had read the letter first. She needed a burglary to lose the money in, and she needed the one man who knew that the box was empty not to wake up."},
+      {"id": "E4", "text": "The garden door was forced from the inside. No burglar came in by it. The real one came in by the veranda, half an hour later, and mended the window."},
+      {"id": "E5", "text": "The rings were hidden by the butler's bed, to be found if nobody believed in the burglar. But they were wrapped in Tuesday's calendar leaf, and that leaf came from the office."},
+      {"id": "E6", "text": "The leaf still hung in the locked office at ten, and by 6:35 the constable was sitting in the pantry. So it was torn off during the night, by someone who could open the office. There is one key, and it never leaves her."},
+      {"id": "E7", "text": "The paper knife from her drawer was as wide as the marks, bent at the tip, and still had green paint on it."}
+    ]
+  }
+}

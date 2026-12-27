@@ -11,8 +11,9 @@ import type { FunctionComponent, ReactElement, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
 import type { ViteDevServer } from 'vite';
+import { fixtureSession } from '../../testing/fixture.ts';
 import { session } from '../../testing/support.ts';
-import type { Audio } from '../src/components/Game.tsx';
+import type { Actions, Audio } from '../src/components/Game.tsx';
 import { initialState } from '../src/state.ts';
 import { useSpeech } from '../src/useSpeech.ts';
 import type { Speech, SpeechDriver } from '../src/speaking.ts';
@@ -34,7 +35,8 @@ const eventTarget = {
 before(async () => {
   Object.assign(globalThis, {
     IS_REACT_ACT_ENVIRONMENT: true,
-    window: { ...eventTarget, HTMLIFrameElement: class {} },
+    HTMLDialogElement: class {},
+    window: { ...eventTarget, HTMLIFrameElement: class {}, matchMedia: () => ({ matches: false }) },
     document: { activeElement: null, body: null, querySelector: () => null },
     matchMedia: () => ({ matches: reduced, addEventListener() {}, removeEventListener() {} }),
     fetch: () => new Promise(() => {}),
@@ -73,13 +75,13 @@ function inspect(component: (props: object) => ReactNode, props: object, during?
 }
 
 /** Mounts something that draws nothing, so its effects run as in a browser. */
-async function mount(component: FunctionComponent<object>) {
+async function mount(component: FunctionComponent<object>, first: object = {}) {
   const { createRoot } = await import('react-dom/client');
   const owner = { nodeType: 9, ...eventTarget };
   const container = { nodeType: 1, nodeName: 'DIV', tagName: 'DIV', ownerDocument: owner, textContent: '', addEventListener() {}, removeEventListener() {} };
   const root = createRoot(container as unknown as HTMLElement);
   const render = (props: object = {}) => act(async () => root.render(createElement(component, props)));
-  await render();
+  await render(first);
   return { render, unmount: () => act(async () => root.unmount()) };
 }
 
@@ -245,6 +247,7 @@ test('the app offers the microphone the server\'s listening once the server has 
   const view = session().s.view;
   globalThis.fetch = async (url) => {
     asked.push(String(url));
+    if (url === '/api/cases') return Response.json({ cases: [] });
     return Response.json(url === '/api/transcribe' ? { text: 'heard' } : { view, listenReady: true });
   };
   try {
@@ -253,6 +256,8 @@ test('the app offers the microphone the server\'s listening once the server has 
       game = App({}) as Element;
       return null;
     });
+    await act(async () => new Promise((r) => setTimeout(r, 20)));
+    (game.props as unknown as { actions: Actions }).actions.choose('haldi-night');
     await act(async () => new Promise((r) => setTimeout(r, 20)));
     const mic = (game.props as unknown as { extra: (id: string) => Element }).extra('kusum').props;
     assert.equal(mic.localReady, true);
@@ -352,4 +357,226 @@ test('dots while the voice is being made, and "Hear again" only once the line is
   const over = shown(length, false);
   assert.match(over, />Hear again</);
   assert.doesNotMatch(over, /unready|class="dots"/);
+});
+
+/** The fixture's chest, looked into, with its tray looked at too if asked. */
+function chest(...inside: string[]) {
+  const { s } = fixtureSession();
+  for (const id of ['chest', ...inside]) s.examine(id);
+  const inner = inside.length ? { propId: inside.at(-1)!, found: [], again: false } : null;
+  const closeup = { propId: 'chest', point: { x: 1, y: 1 }, found: [], again: false, inner };
+  return { view: s.view, place: s.view.places.find((p) => p.id === 'hall')!, closeup, state: { ...initialState, view: s.view, opened: true, closeup } };
+}
+
+test('a thing with things in it opens its drawing, anything else its card, and both step back one level', async () => {
+  const World = await load('/src/components/World.tsx', 'World');
+  const steps: string[] = [];
+  const told = new Proxy({}, { get: (_, name) => (x: unknown) => steps.push(`${String(name)} ${x ?? ''}`.trim()) });
+  const opened = (state: object) => find(inspect(World, { view: (state as { view: object }).view, state, actions: told }).tree, (e) => typeof e.type === 'function' && ['Search', 'CloseUp'].includes(e.type.name))!;
+  const { state } = chest('chest-tray');
+  const search = opened(state);
+  assert.equal((search.type as { name: string }).name, 'Search');
+  (search.props.onInspect as (id: string) => void)('chest-base');
+  (search.props.onClose as () => void)();
+  assert.deepEqual(steps, ['inspect chest-base', 'closeup']);
+  const plain = opened({ ...state, closeup: { ...state.closeup, propId: 'rug', inner: null } });
+  assert.equal((plain.type as { name: string }).name, 'CloseUp');
+});
+
+test('inside a thing: what is in sight can be pressed, Escape and "Step back" both go up', async () => {
+  const Search = await load('/src/components/Search.tsx', 'Search');
+  const picked: string[] = [];
+  let closed = 0;
+  const { artFor } = await vite.ssrLoadModule('/src/scene/cases/index.ts');
+  const { tree, html } = inspect(Search, { ...chest(), art: artFor('fixture'), onInspect: (id: string) => picked.push(id), onClose: () => closed++ });
+  assert.doesNotMatch(html, /Under the tray|chest-base/, 'what is not in sight is not hinted at');
+  const spot = find(tree, (e) => e.props.label === 'Examine: Tray')!;
+  (spot.props.onPick as () => void)();
+  assert.deepEqual(picked, ['chest-tray']);
+  const root = (tree as Element).props as { onKeyDown: (e: object) => void };
+  root.onKeyDown({ key: 'Escape', preventDefault: noop, stopPropagation: noop });
+  button(tree, 'Step back').onClick({ detail: 0 });
+  assert.equal(closed, 2);
+});
+
+test("a case's own drawing is told what is in sight and what has been examined, and its spots are used", async () => {
+  const Search = await load('/src/components/Search.tsx', 'Search');
+  const told: { visible: string[]; examined: string[] }[] = [];
+  const area = { x: 7, y: 200, w: 100, h: 100 };
+  const paint = (state: { visible: Set<string>; examined: Set<string> }) => {
+    told.push({ visible: [...state.visible], examined: [...state.examined] });
+    return null;
+  };
+  const art = { closeups: { chest: { areas: { 'chest-tray': area }, paint } } };
+  const { tree } = inspect(Search, { ...chest('chest-tray'), art, onInspect: noop, onClose: noop });
+  assert.deepEqual(told[0], { visible: ['chest-tray', 'chest-base'], examined: ['chest-tray'] });
+  assert.equal(find(tree, (e) => e.props.label === 'Look again: Tray')!.props.area, area);
+  assert.ok(find(tree, (e) => e.props.label === 'Examine: Under the tray')!.props.area, 'a spot even for what the drawing forgot');
+});
+
+test('stepping back from a thing gives the keyboard to that thing if its card had it', async () => {
+  const Search = await load('/src/components/Search.tsx', 'Search');
+  const { artFor } = await vite.ssrLoadModule('/src/scene/cases/index.ts');
+  for (const onCard of [true, false]) {
+    const inside = chest('chest-tray', 'chest-base');
+    const props = (inner: object | null) => ({ ...inside, closeup: { ...inside.closeup, inner }, art: artFor('fixture'), onInspect: noop, onClose: noop });
+    const focused: number[] = [];
+    let tree: ReactNode = null;
+    const search = await mount((p) => {
+      tree = Search(p);
+      return null;
+    }, props(inside.closeup.inner));
+    // The parts of the page it reaches for, as they would be there.
+    const ref = (e: Element | undefined, value: object) => { (e!.props.ref as { current: unknown }).current = value; };
+    ref(tree as unknown as Element, { contains: () => !onCard });
+    ref(find((tree as unknown as Element).props.children as ReactNode, (e) => e.props.className === 'search-view'),
+      { querySelectorAll: () => [0, 1].map((i) => ({ focus: () => focused.push(i) })) });
+    await search.render(props(null));
+    assert.deepEqual(focused, onCard ? [1] : []);
+    await search.unmount();
+  }
+});
+
+test('a lost keyboard goes to what lies on top: the close view before the room behind it', async () => {
+  const { focusHome } = await vite.ssrLoadModule('/src/components/focus.ts');
+  const real = document.querySelector;
+  const got: string[] = [];
+  Object.assign(document, { querySelector: (x: string) => (['.search-view', '.stage'].includes(x) ? { focus: () => got.push(x) } : null) });
+  try {
+    focusHome();
+    assert.deepEqual(got, ['.search-view']);
+  } finally {
+    Object.assign(document, { querySelector: real });
+  }
+});
+
+/** A live talk whose voice is played by hand, drawing nothing. */
+async function liveTalk() {
+  const { s } = fixtureSession();
+  const quiet = s.view;
+  await s.talk('dev', 'Well?');
+  const answered = s.view;
+  const clue = answered.notebook.clues.find((c) => c.exhibit)!;
+  answered.transcripts.dev!.at(-1)!.revealedIds = [clue.id];
+  const Talk = await load('/src/components/Talk.tsx', 'Talk');
+  const suspect = quiet.suspects.find((x) => x.id === 'dev')!;
+  const props = (view: object, change: object = {}) => ({ view, state: { ...initialState, view, opened: true, visiting: 'dev', ...change }, suspect, place: 'hall', actions });
+  const asking = { pending: { kind: 'talk', suspectId: 'dev', question: 'Well?', shownIds: [] } };
+  let tree: ReactNode = null;
+  const mounted = await mount((p: object) => {
+    tree = Talk(p);
+    return null;
+  }, props(quiet, asking));
+  const given = () => find(tree, (e) => e.props.className === 'given');
+  const say = (speech: Partial<Speech>) => act(async () => {
+    (find(tree, (e) => 'onSpeech' in e.props)!.props.onSpeech as (s: object) => void)({ chars: 0, mouth: 'rest', speaking: false, skip: noop, ...speech });
+  });
+  return { ...mounted, answered, clue, props, given, say, tree: () => tree, line: answered.transcripts.dev!.at(-1)!.line };
+}
+
+test('a thing is held out once its line has been spoken, until it is put away', async () => {
+  const run = await liveTalk();
+  await run.render(run.props(run.answered));
+  assert.equal(run.given(), undefined, 'not before a word is said');
+  await run.say({ chars: 3, speaking: true });
+  assert.equal(run.given(), undefined, 'not while talking');
+  await run.say({ chars: run.line.length });
+  const given = run.given()!;
+  assert.ok(given);
+  assert.equal(find(given, (e) => 'clue' in e.props)!.props.clue, run.clue);
+  await act(async () => button(given, 'Put it away').onClick({}));
+  assert.equal(run.given(), undefined);
+  await run.unmount();
+});
+
+test('a thing handed over earlier is not held out again on return, but the talk still says so', async () => {
+  const { answered, props, clue, unmount } = await liveTalk();
+  await unmount();
+  const Talk = await load('/src/components/Talk.tsx', 'Talk');
+  const { html } = inspect(Talk, props(answered));
+  assert.doesNotMatch(html, /class="given"/);
+  assert.ok(html.includes(`gave you: ${clue.name.replace("'", '&#x27;')}`));
+});
+
+test('evidence opens large when pressed, and is put back', async () => {
+  const { Thumb } = await vite.ssrLoadModule('/src/components/Evidence.tsx');
+  const clue = fixtureSession().s.view.notebook.clues.find((c) => c.exhibit)!;
+  let tree: ReactNode = null;
+  const thumb = await mount(() => {
+    tree = Thumb({ clue });
+    return null;
+  });
+  const large = () => find((tree as Element).props.children as ReactNode, (e) => typeof e.type === 'function' && e.type.name === 'Enlarged');
+  assert.equal(large(), undefined);
+  await act(async () => (find((tree as Element).props.children as ReactNode, (e) => e.type === 'button')!.props.onClick as () => void)());
+  assert.equal(large()!.props.clue, clue);
+  await act(async () => (large()!.props.onClose as () => void)());
+  assert.equal(large(), undefined);
+  await thumb.unmount();
+});
+
+test('the opening goes panel by panel, forward and back, and can be skipped', async () => {
+  const Intro = await load('/src/components/Intro.tsx', 'Intro');
+  const view = fixtureSession().s.view;
+  let opened = 0;
+  let left = 0;
+  let tree: ReactNode = null;
+  const intro = await mount(() => {
+    tree = Intro({ view, onOpen: () => opened++, onLeave: () => left++ });
+    return null;
+  });
+  const title = () => find(tree, (e) => e.type === 'h1')!.props.children;
+  const press = (label: string, detail = 1) => act(async () => button(tree, label).onClick({ detail }));
+  await press('All cases');
+  assert.equal(left, 1);
+  await press('Next');
+  assert.equal(title(), view.intro[1]!.title);
+  await press('Back');
+  assert.equal(title(), view.intro[0]!.title);
+  await press('Skip');
+  assert.equal(opened, 1);
+  for (let i = 1; i < view.intro.length; i++) await press('Next', 2);
+  assert.equal(title(), view.intro.at(-1)!.title);
+  await press('Open the case', 2);
+  assert.equal(opened, 1, 'the tail of a fast click does not open the case');
+  await press('Open the case');
+  assert.equal(opened, 2);
+  await intro.unmount();
+});
+
+test('a hint is behind its button, and an answered question has none', async () => {
+  const { LeadItem } = await vite.ssrLoadModule('/src/components/Leads.tsx');
+  const lead = { id: 'a', question: 'Who?', hint: 'Look up.', closed: false };
+  let tree: ReactNode = null;
+  const item = await mount(() => {
+    tree = LeadItem({ lead });
+    return null;
+  });
+  const hint = () => find(tree, (e) => e.props.children === 'Look up.');
+  assert.equal(hint(), undefined);
+  await act(async () => button(tree, 'Give me a hint').onClick({}));
+  assert.ok(hint());
+  await item.unmount();
+  const closed = inspect(LeadItem, { lead: { ...lead, closed: true } }).html;
+  assert.match(closed, /class="closed".*Answered: .*Who\?/);
+  assert.doesNotMatch(closed, /<button|Look up/);
+});
+
+test('lead news goes away by itself, and only if there is some', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { LeadNews, NEWS_MS } = await vite.ssrLoadModule('/src/components/Leads.tsx');
+  let read = 0;
+  const onRead = () => read++;
+  const mounted = await mount((p: object) => {
+    LeadNews({ news: [], onRead, ...p });
+    return null;
+  });
+  t.mock.timers.tick(NEWS_MS);
+  assert.equal(read, 0);
+  await mounted.render({ news: [{ id: 'a', question: 'Who?', closed: false }] });
+  t.mock.timers.tick(NEWS_MS - 1);
+  assert.equal(read, 0);
+  t.mock.timers.tick(1);
+  assert.equal(read, 1);
+  await mounted.unmount();
 });

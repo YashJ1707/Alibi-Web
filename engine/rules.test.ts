@@ -1,95 +1,96 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { haldi, offered, searchAll, turn } from '../testing/support.ts';
+import { offered, searchAll, turn } from '../testing/support.ts';
+import { fixtureCase } from '../testing/fixture.ts';
 import { newGame } from './game.ts';
 import { messageOptions, validateMessage, validateReply } from './rules.ts';
 import type { GameState, MoveOption } from './types.ts';
 
-const c = haldi();
+const c = fixtureCase();
 const fresh = () => newGame(c, 'g');
-const searched = () => searchAll(c, fresh(), 'study', 'laundry', 'terrace', 'back-door');
+const searched = () => searchAll(c, fresh(), 'office', 'wash', 'roof', 'gate');
 
 test('ungated claims are offered as protect, accuse and share, with withhold', () => {
-  assert.deepEqual(offered(c, fresh(), 'kusum'), {
-    share: ['K-argument'],
-    accuse: ['K-backdoor'],
-    protect: ['K-meera-asleep', 'K-rohit-good'],
+  assert.deepEqual(offered(c, fresh(), 'bela'), {
+    share: ['b-voices'],
+    accuse: ['b-door'],
+    protect: ['b-asleep', 'b-dev-good'],
     withhold: [],
   });
 });
 
 test('change_story needs the old story told or already broken', () => {
-  assert.equal(offered(c, fresh(), 'rohit').change_story, undefined);
-  const told = turn(c, searched(), 'rohit', [], ['R-storeroom']);
-  assert.deepEqual(offered(c, told, 'rohit', ['E8']), { change_story: ['R-terrace'] });
+  assert.equal(offered(c, fresh(), 'dev').change_story, undefined);
+  const told = turn(c, searched(), 'dev', [], ['d-store']);
+  assert.deepEqual(offered(c, told, 'dev', ['C-cans']), { change_story: ['d-roof'] });
   // Shown the breaker first: the old lie is gone and the new story is still reachable.
-  assert.deepEqual(offered(c, searched(), 'rohit', ['E8']), { change_story: ['R-terrace'] });
+  assert.deepEqual(offered(c, searched(), 'dev', ['C-cans']), { change_story: ['d-roof'] });
 });
 
 test('change_story waits for the old story only when nothing shown forces it', () => {
-  // E3 + A-greenhaldi opens K-shawl, but Kusum never said Meera was asleep.
-  const state = turn(c, searched(), 'anand', ['E3'], ['A-greenhaldi']);
-  assert.equal(offered(c, turn(c, state, 'kusum', ['E3']), 'kusum').change_story, undefined);
-  assert.deepEqual(offered(c, state, 'kusum', ['E3', 'A-greenhaldi']), { change_story: ['K-shawl'] });
-  const later = turn(c, state, 'kusum', ['E3', 'A-greenhaldi']);
-  assert.equal(offered(c, later, 'kusum').change_story, undefined, 'not forced on a turn that shows nothing');
+  // C-scarf + c-scarf-worn opens b-scarf, but Bela never said Asha was asleep.
+  const state = turn(c, searched(), 'chet', ['C-scarf'], ['c-scarf-worn']);
+  assert.equal(offered(c, turn(c, state, 'bela', ['C-scarf']), 'bela').change_story, undefined);
+  assert.deepEqual(offered(c, state, 'bela', ['C-scarf', 'c-scarf-worn']), { change_story: ['b-scarf'] });
+  const later = turn(c, state, 'bela', ['C-scarf', 'c-scarf-worn']);
+  assert.equal(offered(c, later, 'bela').change_story, undefined, 'not forced on a turn that shows nothing');
 });
 
-test('showing E4 gets Kusum\'s shawl story even before she has said Meera was asleep', () => {
-  const state = turn(c, turn(c, searched(), 'rohit', ['E8'], ['R-terrace']), 'rohit', ['R-terrace'], ['R-photo']);
-  assert.deepEqual(offered(c, state, 'kusum', ['E4']), { change_story: ['K-shawl'] });
-  const after = turn(c, state, 'kusum', ['E4'], ['K-shawl']);
-  assert.ok(after.retired.includes('K-meera-asleep'));
-  assert.ok(!Object.values(offered(c, after, 'kusum')).flat().includes('K-meera-asleep'));
+test('showing C-photo gets Bela\'s shawl story even before she has said Asha was asleep', () => {
+  const state = turn(c, turn(c, searched(), 'dev', ['C-cans'], ['d-roof']), 'dev', ['d-roof'], ['d-photo']);
+  assert.deepEqual(offered(c, state, 'bela', ['C-photo']), { change_story: ['b-scarf'] });
+  const after = turn(c, state, 'bela', ['C-photo'], ['b-scarf']);
+  assert.ok(after.retired.includes('b-asleep'));
+  assert.ok(!Object.values(offered(c, after, 'bela')).flat().includes('b-asleep'));
 });
 
 test('a lie whose breaker the suspect already knows is never told', () => {
-  const state = turn(c, searched(), 'meera', ['E5'], ['M-visit']);
+  const state = turn(c, searched(), 'asha', ['C-log'], ['a-visit']);
   const warned = { ...state, retired: [], notebook: { ...state.notebook, claimIds: [] } };
-  const ids = Object.values(offered(c, warned, 'meera')).flat();
-  assert.ok(ids.includes('M-rohit-fight'));
-  assert.ok(!ids.includes('M-bed'));
+  const ids = Object.values(offered(c, warned, 'asha')).flat();
+  assert.ok(ids.includes('a-dev-row'));
+  assert.ok(!ids.includes('a-bed'));
 });
 
 test('a story already changed to is repeated as share', () => {
-  const state = turn(c, searched(), 'rohit', ['E8'], ['R-terrace']);
-  const options = offered(c, state, 'rohit');
+  const state = turn(c, searched(), 'dev', ['C-cans'], ['d-roof']);
+  const options = offered(c, state, 'dev');
   assert.equal(options.change_story, undefined);
-  assert.ok(options.share!.includes('R-terrace'));
+  assert.ok(options.share!.includes('d-roof'));
 });
 
 test('broken and retired claims are never offered again', () => {
-  const told = turn(c, searched(), 'meera', [], ['M-bed']);
-  const broken = turn(c, told, 'meera', ['E5'], ['M-visit']);
-  assert.ok(broken.broken.includes('M-bed'));
-  assert.ok(broken.retired.includes('M-bed'));
-  assert.ok(!Object.values(offered(c, broken, 'meera')).flat().includes('M-bed'));
+  const told = turn(c, searched(), 'asha', [], ['a-bed']);
+  const broken = turn(c, told, 'asha', ['C-log'], ['a-visit']);
+  assert.ok(broken.broken.includes('a-bed'));
+  assert.ok(broken.retired.includes('a-bed'));
+  assert.ok(!Object.values(offered(c, broken, 'asha')).flat().includes('a-bed'));
   const retiredOnly = { ...broken, broken: [] };
-  assert.ok(!Object.values(offered(c, retiredOnly, 'meera')).flat().includes('M-bed'));
+  assert.ok(!Object.values(offered(c, retiredOnly, 'asha')).flat().includes('a-bed'));
   const brokenOnly = { ...broken, retired: [] };
-  assert.ok(!Object.values(offered(c, brokenOnly, 'meera')).flat().includes('M-bed'));
+  assert.ok(!Object.values(offered(c, brokenOnly, 'asha')).flat().includes('a-bed'));
 });
 
 test('pressure: showing what bears on a locked claim removes withhold and everything else', () => {
-  assert.deepEqual(offered(c, searched(), 'meera', ['E3']), { share: ['M-sunita-green'] });
-  assert.deepEqual(offered(c, searched(), 'anand', ['E3']), { share: ['A-sunita-yellow'], accuse: ['A-greenhaldi'] });
+  assert.deepEqual(offered(c, searched(), 'asha', ['C-scarf']), { share: ['a-other-scarf'] });
+  assert.deepEqual(offered(c, searched(), 'chet', ['C-scarf']), { share: ['c-wife-yellow'], accuse: ['c-scarf-worn'] });
 });
 
 test('pressure: showing the same thing again still works, until the claim is said', () => {
-  const ignored = turn(c, searched(), 'meera', ['E3']);
-  assert.deepEqual(offered(c, ignored, 'meera', ['E3']), { share: ['M-sunita-green'] });
-  assert.ok('withhold' in offered(c, ignored, 'meera'), 'no pressure without showing');
-  const said = turn(c, searched(), 'meera', ['E3'], ['M-sunita-green']);
-  assert.ok('withhold' in offered(c, said, 'meera', ['E3']));
+  const ignored = turn(c, searched(), 'asha', ['C-scarf']);
+  assert.deepEqual(offered(c, ignored, 'asha', ['C-scarf']), { share: ['a-other-scarf'] });
+  assert.ok('withhold' in offered(c, ignored, 'asha'), 'no pressure without showing');
+  const said = turn(c, searched(), 'asha', ['C-scarf'], ['a-other-scarf']);
+  assert.ok('withhold' in offered(c, said, 'asha', ['C-scarf']));
 });
 
 test('pressure: irrelevant evidence changes nothing', () => {
-  assert.ok('withhold' in offered(c, searched(), 'kusum', ['E3']));
+  assert.ok('withhold' in offered(c, searched(), 'bela', ['C-scarf']));
 });
 
 test('pressure: showing a suspect their own admission unlocks the next one', () => {
-  const state = turn(c, searched(), 'rohit', ['E8'], ['R-terrace']);
-  assert.deepEqual(offered(c, state, 'rohit', ['R-terrace']), { share: ['R-photo'] });
+  const state = turn(c, searched(), 'dev', ['C-cans'], ['d-roof']);
+  assert.deepEqual(offered(c, state, 'dev', ['d-roof']), { share: ['d-photo'] });
 });
 
 test('every invalid interrogation reply is rejected', () => {
@@ -116,79 +117,79 @@ const messages = (state: GameState, from: string) => messageOptions(c, state, fr
 const allowed = (state: GameState, from: string, to: string) =>
   Object.fromEntries(messages(state, from).find((o) => o.to === to)!.moves.map((m) => [m.move, m.claimIds]));
 const check = (state: GameState, from: string, raw: object) =>
-  validateMessage(c, messages(state, from), { line: 'psst', move: 'share', claimIds: [], to: 'meera', ...raw });
+  validateMessage(c, messages(state, from), { line: 'psst', move: 'share', claimIds: [], to: 'asha', ...raw });
 
 test('messages go only to canMessage', () => {
-  assert.deepEqual(messages(fresh(), 'rohit').map((o) => o.to), ['kusum']);
-  assert.equal(check(fresh(), 'rohit', { move: 'protect' }).ok, false);
-  assert.ok(check(fresh(), 'rohit', { move: 'protect', to: 'kusum' }).ok);
+  assert.deepEqual(messages(fresh(), 'dev').map((o) => o.to), ['bela']);
+  assert.equal(check(fresh(), 'dev', { move: 'protect' }).ok, false);
+  assert.ok(check(fresh(), 'dev', { move: 'protect', to: 'bela' }).ok);
 });
 
 test('message rules per move', () => {
   const state = searched();
   // share
-  assert.deepEqual(allowed(state, 'kusum', 'meera').share, ['K-argument', 'K-backdoor', 'K-meera-asleep', 'K-rohit-good']);
-  assert.ok(check(state, 'kusum', { claimIds: ['K-argument'] }).ok);
-  assert.equal(check(state, 'kusum', { claimIds: [] }).ok, false);
-  assert.equal(check(state, 'kusum', { claimIds: ['K-shawl'] }).ok, false);
+  assert.deepEqual(allowed(state, 'bela', 'asha').share, ['b-voices', 'b-door', 'b-asleep', 'b-dev-good']);
+  assert.ok(check(state, 'bela', { claimIds: ['b-voices'] }).ok);
+  assert.equal(check(state, 'bela', { claimIds: [] }).ok, false);
+  assert.equal(check(state, 'bela', { claimIds: ['b-scarf'] }).ok, false);
   // protect needs no claim
-  assert.ok(check(state, 'kusum', { move: 'protect' }).ok);
+  assert.ok(check(state, 'bela', { move: 'protect' }).ok);
   // accuse needs a claim accusing someone other than the recipient
-  assert.ok(check(state, 'kusum', { move: 'accuse', claimIds: ['K-backdoor'] }).ok);
-  assert.equal(check(state, 'kusum', { move: 'accuse', claimIds: ['K-argument'] }).ok, false);
-  assert.equal(check(state, 'kusum', { move: 'accuse', claimIds: ['K-backdoor'], to: 'anand' }).ok, false);
+  assert.ok(check(state, 'bela', { move: 'accuse', claimIds: ['b-door'] }).ok);
+  assert.equal(check(state, 'bela', { move: 'accuse', claimIds: ['b-voices'] }).ok, false);
+  assert.equal(check(state, 'bela', { move: 'accuse', claimIds: ['b-door'], to: 'chet' }).ok, false);
   // change_story needs exactly one new story of the sender's own
-  assert.equal(allowed(state, 'kusum', 'meera').change_story, undefined);
-  const told = turn(c, turn(c, state, 'rohit', [], ['R-storeroom']), 'rohit', ['E8']);
-  assert.ok(check(told, 'rohit', { move: 'change_story', claimIds: ['R-terrace'], to: 'kusum' }).ok);
-  assert.equal(check(told, 'rohit', { move: 'change_story', claimIds: [], to: 'kusum' }).ok, false);
-  assert.equal(check(told, 'rohit', { move: 'change_story', claimIds: ['E8'], to: 'kusum' }).ok, false);
+  assert.equal(allowed(state, 'bela', 'asha').change_story, undefined);
+  const told = turn(c, turn(c, state, 'dev', [], ['d-store']), 'dev', ['C-cans']);
+  assert.ok(check(told, 'dev', { move: 'change_story', claimIds: ['d-roof'], to: 'bela' }).ok);
+  assert.equal(check(told, 'dev', { move: 'change_story', claimIds: [], to: 'bela' }).ok, false);
+  assert.equal(check(told, 'dev', { move: 'change_story', claimIds: ['C-cans'], to: 'bela' }).ok, false);
   // withhold is no message
-  const none = validateMessage(c, messages(state, 'kusum'), { line: '', move: 'withhold', claimIds: [], to: '' });
+  const none = validateMessage(c, messages(state, 'bela'), { line: '', move: 'withhold', claimIds: [], to: '' });
   assert.deepEqual(none, { ok: true, value: null });
-  assert.equal(check(state, 'kusum', { move: 'withhold', claimIds: ['K-argument'] }).ok, false);
+  assert.equal(check(state, 'bela', { move: 'withhold', claimIds: ['b-voices'] }).ok, false);
 });
 
 test('a confession is in no message option, and its speaker sends nothing after it', () => {
-  let state = turn(c, searched(), 'rohit', ['E8'], ['R-terrace']);
-  state = turn(c, state, 'rohit', ['R-terrace'], ['R-photo']);
+  let state = turn(c, searched(), 'dev', ['C-cans'], ['d-roof']);
+  state = turn(c, state, 'dev', ['d-roof'], ['d-photo']);
   const carried = (s: GameState) => JSON.stringify(c.suspects.map((x) => messageOptions(c, s, x.id)));
-  const unlocked = turn(c, state, 'meera', ['E3', 'E4', 'E2']);
-  assert.ok(offered(c, unlocked, 'meera').change_story!.includes('M-confess'));
-  assert.ok(messages(unlocked, 'meera').length > 0);
-  assert.ok(!carried(unlocked).includes('M-confess'), 'unlocked');
-  const confessed = turn(c, unlocked, 'meera', [], ['M-confess']);
-  assert.ok(!carried(confessed).includes('M-confess'), 'said');
-  assert.deepEqual(messages(confessed, 'meera'), []);
+  const unlocked = turn(c, state, 'asha', ['C-scarf', 'C-photo', 'C-note']);
+  assert.ok(offered(c, unlocked, 'asha').change_story!.includes('a-confess'));
+  assert.ok(messages(unlocked, 'asha').length > 0);
+  assert.ok(!carried(unlocked).includes('a-confess'), 'unlocked');
+  const confessed = turn(c, unlocked, 'asha', [], ['a-confess']);
+  assert.ok(!carried(confessed).includes('a-confess'), 'said');
+  assert.deepEqual(messages(confessed, 'asha'), []);
   // Even if another suspect somehow knew it, it could not be passed on.
   const planted = structuredClone(confessed);
-  planted.suspects.kusum!.known['M-confess'] = { via: 'shown' };
-  assert.ok(!carried(planted).includes('M-confess'), 'known');
+  planted.suspects.bela!.known['a-confess'] = { via: 'shown' };
+  assert.ok(!carried(planted).includes('a-confess'), 'known');
 });
 
 test('evidence that forces a new story leaves no way back to the lies it replaces', () => {
-  const state = turn(c, turn(c, searched(), 'rohit', ['E8'], ['R-terrace']), 'rohit', ['R-terrace'], ['R-photo']);
-  assert.deepEqual(offered(c, state, 'meera', ['E2', 'E3', 'E4']), { change_story: ['M-confess'] });
-  assert.deepEqual(offered(c, state, 'meera', ['E3']), { share: ['M-sunita-green'] });
+  const state = turn(c, turn(c, searched(), 'dev', ['C-cans'], ['d-roof']), 'dev', ['d-roof'], ['d-photo']);
+  assert.deepEqual(offered(c, state, 'asha', ['C-note', 'C-scarf', 'C-photo']), { change_story: ['a-confess'] });
+  assert.deepEqual(offered(c, state, 'asha', ['C-scarf']), { share: ['a-other-scarf'] });
 });
 
 test('confessing retires every earlier lie', () => {
-  let state = turn(c, searched(), 'meera', ['E3'], ['M-sunita-green']);
-  state = turn(c, turn(c, state, 'rohit', ['E8'], ['R-terrace']), 'rohit', ['R-terrace'], ['R-photo']);
-  state = turn(c, state, 'meera', ['E3', 'E4', 'E2'], ['M-confess']);
-  for (const id of ['M-bed', 'M-visit', 'M-sunita-green']) assert.ok(state.retired.includes(id), id);
+  let state = turn(c, searched(), 'asha', ['C-scarf'], ['a-other-scarf']);
+  state = turn(c, turn(c, state, 'dev', ['C-cans'], ['d-roof']), 'dev', ['d-roof'], ['d-photo']);
+  state = turn(c, state, 'asha', ['C-scarf', 'C-photo', 'C-note'], ['a-confess']);
+  for (const id of ['a-bed', 'a-visit', 'a-other-scarf']) assert.ok(state.retired.includes(id), id);
 });
 
 test('a suspect can pass on shown evidence, but not what the recipient knows', () => {
-  let state = turn(c, searched(), 'kusum', ['E3']);
-  assert.ok(allowed(state, 'kusum', 'meera').share!.includes('E3'));
-  state = turn(c, state, 'meera', ['E3'], ['M-sunita-green']);
-  assert.ok(!allowed(state, 'kusum', 'meera').share!.includes('E3'));
+  let state = turn(c, searched(), 'bela', ['C-scarf']);
+  assert.ok(allowed(state, 'bela', 'asha').share!.includes('C-scarf'));
+  state = turn(c, state, 'asha', ['C-scarf'], ['a-other-scarf']);
+  assert.ok(!allowed(state, 'bela', 'asha').share!.includes('C-scarf'));
 });
 
 test('small talk never has to carry a claim: withhold is legal unless evidence is shown now', () => {
-  const state = turn(c, searched(), 'meera', ['E3'], ['M-sunita-green']);
-  for (const who of ['meera', 'kusum', 'anand', 'rohit']) {
+  const state = turn(c, searched(), 'asha', ['C-scarf'], ['a-other-scarf']);
+  for (const who of ['asha', 'bela', 'chet', 'dev']) {
     assert.ok('withhold' in offered(c, searched(), who), who);
     assert.ok('withhold' in offered(c, state, who), who);
   }

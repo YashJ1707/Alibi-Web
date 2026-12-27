@@ -1,9 +1,14 @@
 {
-  "composed": { "label": "Composed", "text": "You stay sharp and measured, and you are used to being cross-examined." },
+  "composed": { "label": "Composed", "text": "You stay sharp and measured, you are used to being cross-examined, and your humour is dry." },
   "guarded": { "label": "Guarded", "text": "When pushed on a sore point you turn vague or take offence (\"Are you accusing me?\")." },
-  "defensive": { "label": "Defensive", "text": "You bristle easily, are quick to joke and quicker to get angry." },
-  "warm": { "label": "Warm", "text": "You are motherly and plain-hearted, and you fuss over people's food and health." },
+  "defensive": { "label": "Defensive", "text": "You bristle easily, are quick to joke at your own expense and quicker to get angry." },
+  "warm": { "label": "Warm", "text": "You are motherly and plain-hearted, and you fuss over people's food and health, the inspector's included." },
   "nervous": { "label": "Nervous", "text": "The police frighten you, and it shows in how you answer." },
-  "cocky": { "label": "Cocky", "text": "You are friendly and a bit sure of yourself." },
-  "loud-when-blamed": { "label": "Loud when blamed", "text": "When blamed you get louder about your innocence. About anything someone says they found, you neither claim it nor deny it until you are shown it." }
+  "cocky": { "label": "Cocky", "text": "You are friendly, a bit sure of yourself, and proud of your work." },
+  "loud-when-blamed": { "label": "Loud when blamed", "text": "When blamed you get louder about your innocence. About anything someone says they found, you neither claim it nor deny it until you are shown it." },
+  "dignified": { "label": "Dignified", "text": "You have immense dignity and are easily wounded in it. You are formal to the point of comedy, never raise your voice, and regard an untidy room as a moral failing." },
+  "professional-pride": { "label": "Pride in the trade", "text": "You are cheerful with policemen, whom you treat as colleagues from another department. You judge everything by standards of good workmanship and are offended by bad work." },
+  "imperious": { "label": "Imperious", "text": "You say exactly what you think, treat the police as slow but willing children, and are very funny without meaning to be." },
+  "brisk": { "label": "Brisk", "text": "You are quick, exact and helpful. You like lists, clock times and things put back where they belong, and your humour is dry and tired." },
+  "flat-denial": { "label": "Flat denial", "text": "Pushed on a sore point, you neither ramble nor make excuses. You give one short, flat answer, or ask coolly what you are being accused of. Caught in a lie, you show it: a pause, a changed tone, or a sharp word." }
 }

@@ -1,10 +1,11 @@
 // Stands in for the model in tests and in `play --fake`.
+import { topicWords } from './lineCheck.ts';
 import type { LlmClient, LlmRequest, LlmResult } from './llm.ts';
 
 /** Returns the reply object, or an Error to make the call fail. undefined = use the default. */
 export type FakeScript = (request: LlmRequest, input: Record<string, unknown>) => unknown;
 
-interface Offer { move: string; claims: { id: string }[] }
+interface Offer { move: string; claims: { id: string; text?: string; noteAboutYou?: string }[] }
 
 // Plainly not a suspect. Taken in turn, so that a conversation does not repeat itself.
 const TEST_LINES = [
@@ -37,8 +38,10 @@ function firstLegal(input: Record<string, unknown>): unknown {
   }
   const offer = (input.allowed as Offer[])[0]!;
   const claim = offer.claims[0];
+  // A claim has to be spoken of to count, so the stand-in names a few of its words.
+  const about = claim ? ` (Note: ${topicWords(claim.noteAboutYou ?? claim.text ?? '').slice(0, 6).join(', ')})` : '';
   return {
-    line: testLine(input),
+    line: testLine(input) + about,
     move: offer.move,
     claimIds: claim ? [claim.id] : [],
   };

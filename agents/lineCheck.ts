@@ -1,6 +1,7 @@
 // Plain checks on the words a model wrote, on top of the engine's check of its move:
-// no notebook wording read aloud, no talking about oneself by name, no repeats.
-// The words are never read for game state.
+// no notebook wording read aloud, no talking about oneself by name, no repeats, and a
+// claim carried must be spoken of. The words are never read for game state: they can
+// only get a line sent back, never add or change anything.
 
 /** How many of the suspect's own recent lines a new line is compared with. */
 export const RECENT_LINES = 6;
@@ -13,10 +14,61 @@ export interface LineContext {
   claimTexts: string[];
   /** The speaker's earlier lines, oldest first. */
   recent: string[];
+  /** Notebook wording of the claims this reply says it makes. */
+  carried?: string[];
 }
 
 const words = (text: string) => text.toLowerCase().replace(/['’]/g, '').match(/[\p{L}\p{N}]+/gu) ?? [];
 const joined = (text: string) => ` ${words(text).join(' ')} `;
+
+const list = (text: string) => new Set(text.split(' '));
+
+/** Words too common to show what a line is about. */
+const COMMON = list('a an the and or but so to of in on at by for from with about into up down out off over under is am are '
+  + 'was were be been being he she it they them his her hers their him i me my we our us you your this that these those there '
+  + 'here what which who whom when where why how not no never nor nothing anything something everything all any some only just '
+  + 'also still even very too much more most as if than then because while after before since until says say said admits admit '
+  + 'points point asks ask tell tells told know knows knew think thinks see saw seen went go goes going gone came come comes '
+  + 'back did do does done had has have having get got take takes took taken put left leave one two can could would will shall '
+  + 'should may might must own same other another again now ever let dont didnt cant wont isnt wasnt im ive id ill its thats '
+  + 'hes shes youre yes oh well please sir saheb inspector arre haan am pm last night morning yesterday today house family thing '
+  + 'things time number new old way people somebody someone anyone everyone nobody');
+
+/** Words that may stand for one another in speech, one group to a line. */
+const ALIKE = [
+  'bed sleep sleeping slept asleep', 'pay paid payment money rupee rupees rs advance', 'father baba papa dad appa',
+  'mother aai amma mum mummy', 'quarrel argue argued argument fight fought row shout shouted shouting voices',
+  'photo photos photograph photographs picture pictures camera shot shots', 'sign signed signing signature forge forged forgery',
+  'wake woke awake', 'hurt harm', 'drink drank drinking beer', 'clothes laundry washing', 'wife bhabhi', 'lawyer advocate vakil',
+];
+const groups = new Map(ALIKE.flatMap((line) => line.split(' ').map((w) => [w, line.split(' ')[0]!] as const)));
+const NUMBERS = 'two three four five six seven eight nine ten eleven twelve'.split(' ');
+const EXTRA_NUMBERS: Record<string, string> = { half: '30', quarter: '15', twenty: '20' };
+
+function stem(word: string): string {
+  const n = NUMBERS.indexOf(word);
+  if (n >= 0) return String(n + 2);
+  const group = groups.get(word) ?? EXTRA_NUMBERS[word];
+  if (group) return group;
+  if (/^\d+$/.test(word)) return word;
+  const bare = word.replace(/(?<=..[^s])(?:ing|ed|es|s)$/, '').replace(/(?<=...)e$/, '');
+  return groups.get(bare) ?? bare.slice(0, 5);
+}
+
+/** The words of a text that say what it is about: names, times, places, things, deeds. */
+export const topicWords = (text: string): string[] =>
+  words(text).filter((w) => (!COMMON.has(w) || NUMBERS.includes(w)) && w !== '00');
+
+/**
+ * Whether the line touches on the claim at all. Deliberately lenient, since a false
+ * rejection costs the player a turn: one shared word, or a form or fellow of it, will do.
+ */
+function speaksOf(line: string, claimText: string, speaker: string): boolean {
+  const own = new Set(words(speaker));
+  const about = topicWords(claimText).filter((w) => !own.has(w)).map(stem);
+  const said = new Set(topicWords(line).map(stem));
+  return !about.length || about.some((w) => said.has(w));
+}
 
 const shortAnswer = (said: string[]) => said.length <= 7 && said.some((w) => /^(no|not|never|nahi|yes|haan)$/.test(w));
 
@@ -80,13 +132,17 @@ function readsNote(line: string, claimText: string): boolean {
 }
 
 /** Why this line cannot be said, worded for the model, or null when it can. */
-export function lineProblem(line: string, { speaker, claimTexts, recent }: LineContext): string | null {
+export function lineProblem(line: string, { speaker, claimTexts, recent, carried = [] }: LineContext): string | null {
   if (namesSelf(line, speaker)) return 'line talks about you by name; speak as yourself, using "I", "me" and "my"';
   if (claimTexts.some((text) => readsNote(line, text))) {
     return 'line reads a notebook note aloud; say it in your own spoken words, as "I"';
   }
   if (recent.slice(-RECENT_LINES).some((old) => similar(line, old))) {
     return 'line repeats something you already said; answer the inspector\'s current question in new words';
+  }
+  if (!carried.every((text) => speaksOf(line, text, speaker))) {
+    return 'line does not say what your claimIds say. Say the main point of each of those notes aloud, in your own words, '
+      + 'or leave its id out';
   }
   return null;
 }

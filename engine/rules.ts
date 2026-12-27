@@ -5,6 +5,8 @@ import type {
 
 export const MAX_LINE = 600;
 export const MAX_CLAIMS = 2;
+/** Clues and statements together with one question, so that evidence has to be chosen. */
+export const MAX_SHOWN = 3;
 const MOVE_ORDER: ClaimMove[] = ['change_story', 'share', 'accuse', 'protect'];
 const WITHHOLD: MoveOption = { move: 'withhold', claimIds: [] };
 
