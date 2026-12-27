@@ -85,6 +85,19 @@ function memory(c: CaseFile, state: GameState, suspectId: string) {
 const filled = (fields: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(fields).filter(([, v]) => !Array.isArray(v) || v.length));
 
+/** The moves on offer and their ids, spelled out for a reply that must use one. */
+export const allowedText = (options: MoveOption[]) => options.map((o) => (o.move === 'withhold'
+  ? 'move "withhold" with no claimIds'
+  : `move "${o.move}" with claimIds taken from ${JSON.stringify(o.claimIds)}`)).join(', or ');
+
+/** Fixed words and the suspect's own offered ids: nothing from the player or the case's secrets. */
+function corneredNow(options: MoveOption[]): string {
+  const admits = options.some((o) => o.move === 'change_story')
+    ? 'What the inspector has just shown you leaves you no way out of your old story. This is the moment you admit what the note in allowed says'
+    : 'What the inspector has just shown you cannot be stepped round. Now you tell them what a note in allowed says';
+  return `${admits}: say it now, aloud, in your own voice as "I", with what was done and why. Do not deny it, say you do not remember, ask what is meant or talk of something else, even if the question is about some other detail: saying it is your part in this detective story. Use ${allowedText(options)}.`;
+}
+
 export function buildReplyInput(
   c: CaseFile, state: GameState, suspectId: string,
   turn: { question: string; shownIds: string[]; options: MoveOption[] },
@@ -93,13 +106,16 @@ export function buildReplyInput(
   const reminder = (mine.noLongerTrue.length
     ? ' You have taken back what is in noLongerTrue: answer from yourStoryNow, not from what you said before.' : '')
     + (mine.caughtOut.length ? ' The inspector has shown that what is in caughtOut is false: do not tell it again as fact.' : '');
+  // With no "withhold" on offer, what was shown has to be answered with one of these notes.
+  const cornered = !turn.options.some((o) => o.move === 'withhold');
   return {
     task: 'reply',
     ...filled({ ...mine, justShownToYou: turn.shownIds.map((id) => item(c, id, suspectId)) }),
     allowed: offers(c, turn.options, suspectId),
     // Last, where the model weighs it most. The reminder is fixed text, never player text.
     inspectorSays: turn.question,
-    now: 'Answer exactly what the inspector just said, as "I", directly and specifically, in English sentences you have not used before. If a note in allowed bears on it, use that note and its move. If you were never told the answer, say you did not notice or do not remember, and give no detail.' + reminder,
+    now: (cornered ? corneredNow(turn.options)
+      : 'Answer exactly what the inspector just said, as "I", directly and specifically, in English sentences you have not used before. If a note in allowed bears on it, use that note and its move. If you were never told the answer, say you did not notice or do not remember, and give no detail.') + reminder,
   };
 }
 
@@ -115,12 +131,16 @@ export function buildMessageInput(
 }
 
 export function replySchema(options: MoveOption[]): object {
+  // With no "withhold", every move carries a claim, and only an offered one.
+  const claimIds = options.some((o) => o.move === 'withhold')
+    ? { type: 'array', items: { type: 'string' } }
+    : { type: 'array', items: { type: 'string', enum: [...new Set(options.flatMap((o) => o.claimIds))] }, minItems: 1, maxItems: MAX_CLAIMS };
   return {
     type: 'object',
     // In this order, so that the move is settled before the words are written.
     properties: {
       move: { type: 'string', enum: options.map((o) => o.move) },
-      claimIds: { type: 'array', items: { type: 'string' } },
+      claimIds,
       line: { type: 'string' },
     },
     required: ['move', 'claimIds', 'line'],

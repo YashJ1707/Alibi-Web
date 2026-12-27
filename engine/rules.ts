@@ -75,7 +75,9 @@ export function legalMoves(c: CaseFile, state: GameState, suspectId: string, sho
   const bearing = sayable.filter((x) => isPressed(state, x, shownNow));
   // Evidence that forces a new story leaves no room for the old one it replaces.
   const pressed = bearing.filter((x) => !bearing.some((y) => y.replaces?.includes(x.id)));
-  const offered = pressed.length ? pressed : sayable;
+  // The evidence for a confession leaves no other way out, such as accusing somebody else instead.
+  const confessing = pressed.filter((x) => isConfession(c, x));
+  const offered = confessing.length ? confessing : pressed.length ? pressed : sayable;
   // Unsaid claims first, so new information leads each list.
   const ordered = [...offered].sort((a, b) => Number(isSaid(state, a.id)) - Number(isSaid(state, b.id)));
   const options: MoveOption[] = [];

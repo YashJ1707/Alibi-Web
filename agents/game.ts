@@ -11,7 +11,7 @@ import { fallbackLine, lineProblem, tidyLine } from './lineCheck.ts';
 import type { LlmClient, LlmRequest } from './llm.ts';
 import { fileLogger } from './log.ts';
 import type { CallLog, Logger } from './log.ts';
-import { buildMessageInput, buildReplyInput, buildSystemPrompt, messageSchema, replySchema } from './prompts.ts';
+import { allowedText, buildMessageInput, buildReplyInput, buildSystemPrompt, messageSchema, replySchema } from './prompts.ts';
 
 export const MAX_QUESTION = 500;
 
@@ -84,7 +84,7 @@ export class GameSession {
       const input = buildReplyInput(this.caseFile, turn.state, suspectId, { question, shownIds: showIds, options: turn.options });
       const recent = turn.state.suspects[suspectId]!.history.map((h) => h.line);
       const asked = await this.ask<Reply>('reply', suspectId, input, replySchema(turn.options),
-        this.replyCheck(turn.state, suspectId, question, turn.options, recent));
+        this.replyCheck(turn.state, suspectId, question, turn.options, recent), allowedText(turn.options));
       // A turn that ends in the stock line was the game's failure: nothing shown counts and no
       // question is spent. Only the line is written down, in the interrogation now open.
       let next = asked.value
@@ -156,7 +156,7 @@ export class GameSession {
   /** One call, retried once. */
   private async ask<T>(
     kind: CallLog['kind'], suspectId: string, input: Record<string, unknown>, schema: object,
-    check: (raw: unknown) => Checked<T>,
+    check: (raw: unknown) => Checked<T>, allowed?: string,
   ): Promise<Asked<T>> {
     const system = buildSystemPrompt(this.caseFile, suspectId);
     let problem: string | undefined;
@@ -179,7 +179,8 @@ export class GameSession {
           ms: result.ms, costUsd: result.costUsd ?? null, error: checked.ok ? null : checked.reason,
         });
         if (checked.ok) return { value: checked.value, outage: failures > 0, down: false };
-        problem = checked.reason;
+        // Say exactly what was wrong, and again what may be answered.
+        problem = allowed ? `${checked.reason}. Answer again, using ${allowed}.` : checked.reason;
       } catch (err) {
         failures++;
         this.logger({ ...entry, error: (err as Error).message });

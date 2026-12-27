@@ -267,3 +267,11 @@ test('a claim the line does not speak of is retried once, then not recorded', as
   assert.deepEqual(s.view.notebook.claims, []);
   assert.ok(FALLBACK_LINES.includes(s.view.transcripts.asha![0]!.line));
 });
+
+test('a rejected reply is retried with what was wrong and what is allowed', async () => {
+  const { s, client } = session(() => ({ line: 'x', move: 'withhold', claimIds: [] }));
+  lookAround(s, 'wash');
+  await s.talk('asha', 'Yours?', ['C-scarf']);
+  const retry = JSON.parse(client.requests[1]!.input) as { yourLastReplyWasRejected: string };
+  assert.match(retry.yourLastReplyWasRejected, /move must be one of: share\. Answer again, using move "share" with claimIds taken from \["a-other-scarf"/);
+});

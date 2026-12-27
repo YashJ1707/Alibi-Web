@@ -213,3 +213,13 @@ test('a true statement that a later one supersedes is not marked as taken back',
   assert.ok((input.yourStoryNow as string[]).includes(custom.claims.find((x) => x.id === 'a-dev-row')!.text));
   assert.ok(!(input.noLongerTrue as string[]).includes(custom.claims.find((x) => x.id === 'a-dev-row')!.text));
 });
+
+test('evidence that calls for the confession leaves no other statement on offer beside it', () => {
+  const custom = fixtureCase();
+  // Something else the same evidence would open.
+  custom.claims.find((x) => x.id === 'a-dev-row')!.unlock = [['C-note']];
+  let state = searchAll(custom, newGame(custom, 'g'), 'office', 'wash', 'roof');
+  state = turn(custom, turn(custom, state, 'dev', ['C-cans'], ['d-roof']), 'dev', ['d-roof'], ['d-photo']);
+  state = turn(custom, state, 'asha', ['C-scarf', 'C-photo']);
+  assert.deepEqual(offered(custom, state, 'asha', ['C-note']), { change_story: ['a-confess'] });
+});

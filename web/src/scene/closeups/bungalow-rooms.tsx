@@ -63,7 +63,7 @@ const RentBook = ({ x, y, fill, turn = 0 }: { x: number; y: number; fill: string
 );
 
 const cabinet: CloseUpArt = {
-  areas: { 'cabinet-1': { x: 466, y: 134, w: 402, h: 238 }, 'cabinet-2': { x: 390, y: 556, w: 820, h: 196 } },
+  areas: { 'cabinet-1': { x: 466, y: 108, w: 402, h: 264 }, 'cabinet-2': { x: 390, y: 556, w: 820, h: 196 } },
   paint({ visible }, id) {
     const tabs = (y: number, x: number, w: number, n: number, skip: (i: number) => boolean) => range(n).map((i) => !skip(i) && <g key={i}><path d={`M${x + (i % 5) * (w / 5)} ${y + i * 10} h${w / 6} l8 20 H${x + w} v40 H${x} v-40 h${(i % 5) * (w / 5) - 8}Z`} fill={['#d8c08a', '#cdb27a', '#e2cd9c'][i % 3]} stroke="#9a8250" strokeWidth="2.5" /><path d={`M${x + (i % 5) * (w / 5) + 12} ${y + 12 + i * 10} h${w / 6 - 26}`} stroke={INK} strokeWidth="4" /></g>);
     return (
@@ -78,8 +78,10 @@ const cabinet: CloseUpArt = {
             {!low && tabs(top + 44, 366, 868, 16, (i) => i > 5 && i < 12)}
             {!low && visible.has('cabinet-1') && (
               <g>
-                <path d="M490 196 L506 156 H640 L652 180 H842 L852 380 H480Z" fill="#b98f4c" /><path d="M500 210 L540 142 L830 150 L842 372 H494Z" fill="#f4efe0" stroke="#c5bb9e" strokeWidth="3" /><path d="M520 176 h290 M516 196 h300" stroke="#c5bb9e" strokeWidth="4" />
-                <g transform="rotate(-4 660 250)"><path d="M530 176 h260 v170 h-260Z" fill={PAPER} stroke="#b9a98a" strokeWidth="3" /><Scrawl x={550} y={206} w={216} rows={4} gap={26} size={14} seed={9} weight={2.6} /><g transform="rotate(-13 660 260)"><Scrawl x={560} y={290} w={216} rows={2} gap={38} size={24} seed={15} weight={5} ink="#c0342c" /></g></g>
+                <path d="M490 196 L506 156 H640 L652 180 H842 L852 380 H480Z" fill="#b98f4c" />
+                {/* Two chits in one hand, the front one answered across in red. */}
+                <g transform="rotate(3 690 240)"><path d="M548 112 H836 V360 H548Z" fill="#f4efe0" stroke="#b9a98a" strokeWidth="3" /><Scrawl x={568} y={141} w={250} rows={3} gap={24} size={13} seed={27} weight={2.6} /></g>
+                <g transform="rotate(-4 640 250)"><path d="M508 182 h270 v170 h-270Z" fill={PAPER} stroke="#b9a98a" strokeWidth="3" /><Scrawl x={526} y={210} w={236} rows={4} gap={24} size={13} seed={9} weight={2.6} /><g transform="rotate(-8 640 235)"><Scrawl x={536} y={236} w={220} rows={2} gap={30} size={20} seed={15} weight={4.5} ink="#c0342c" /></g></g>
                 <path d="M474 300 Q660 274 858 304 L866 400 H468Z" fill="#dcb76e" /><path d="M474 300 Q660 274 858 304" stroke="#f3d9a0" strokeWidth="5" fill="none" /><path d="M560 304 h200 v48 h-200Z" fill={PAPER} stroke="#a8322a" strokeWidth="3" /><Scrawl x={574} y={336} w={172} rows={1} gap={20} size={16} seed={20} weight={3.5} />
               </g>
             )}
