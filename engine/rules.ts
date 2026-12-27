@@ -33,6 +33,14 @@ export function isSaid(state: GameState, claimId: string): boolean {
   return state.notebook.claimIds.includes(claimId);
 }
 
+/**
+ * Taken back: replaced by a later story and not true. A true statement that a fuller one
+ * supersedes is not offered again (state.retired), but nothing was withdrawn.
+ */
+export function isWithdrawn(c: CaseFile, state: GameState, claimId: string): boolean {
+  return state.retired.includes(claimId) && !c.claims.find((x) => x.id === claimId)!.truth;
+}
+
 /** Whether what was shown this turn bears on the gate of this not-yet-said claim. */
 function isPressed(state: GameState, claim: Claim, shownNow: string[]): boolean {
   if (isSaid(state, claim.id)) return false;

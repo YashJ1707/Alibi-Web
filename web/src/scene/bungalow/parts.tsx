@@ -184,9 +184,9 @@ export function Bundle({ x, y, s = 1, light = 1, tape = TAPE }: { x: number; y: 
       <path d="M-20 -104 Q-70 -92 -102 -56 Q-136 -18 -104 -2 Q-50 8 0 6 Q60 8 104 -2 Q134 -20 104 -56 Q72 -92 20 -104Z" fill={cloth} />
       <path d="M104 -2 Q134 -20 104 -56 Q72 -92 20 -104 Q58 -60 58 4 Q84 4 104 -2Z" fill={fold} opacity="0.55" />
       <path d="M-12 -100 Q-60 -62 -76 -8 M-4 -98 Q-18 -56 -22 2 M8 -98 Q28 -56 34 2 M16 -100 Q66 -66 84 -12" stroke={fold} strokeWidth="4" fill="none" strokeLinecap="round" />
-      {/* A damask border, and the shapes of what is inside. */}
-      <path d="M-114 -28 Q-60 -8 0 -8 Q62 -8 116 -28" stroke="#5f7f98" strokeWidth="5" fill="none" />
-      <path d="M-112 -18 Q-60 2 0 2 Q62 2 114 -18" stroke="#5f7f98" strokeWidth="2" fill="none" />
+      {/* White damask: a woven border and sprigs, and the shapes of what is inside. */}
+      <path d="M-114 -28 Q-60 -8 0 -8 Q62 -8 116 -28 M-112 -18 Q-60 2 0 2 Q62 2 114 -18" stroke={fold} strokeWidth="2.5" fill="none" />
+      <path d={[[-92, -36], [-52, -28], [-4, -26], [46, -28], [90, -38], [-36, -56], [6, -58], [72, -54]].map(([x, y]) => `M${x} ${y! - 6} l5 6 l-5 6 l-5 -6Z`).join(' ')} fill={mix('#c3ccc9', '#ffffff', light)} stroke={fold} strokeWidth="1" />
       <path d="M-78 -62 q16 -18 34 -6 M44 -66 q20 -10 32 8" stroke={fold} strokeWidth="4" fill="none" strokeLinecap="round" />
       {/* The four corners, standing up out of the knot. */}
       <path d="M-14 -104 Q-54 -130 -60 -172 Q-26 -164 -2 -112Z M14 -104 Q54 -130 60 -172 Q26 -164 2 -112Z" fill={cloth} stroke={fold} strokeWidth="2.5" />

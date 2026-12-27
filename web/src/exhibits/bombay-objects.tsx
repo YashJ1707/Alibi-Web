@@ -58,7 +58,7 @@ export const cashBox: ExhibitArt = {
     const [tag, slip, ...rest] = lines;
     return [
       ...(tag ? [{ text: [inner(tag)], from: [tag], x: 574, y: 314, w: 208, h: 240, size: 27, min: 20, lead: 1.1, turn: 4, font: 'hand', fill: BLUE, bold: true } satisfies Block] : []),
-      ...(slip ? [{ text: [inner(slip), ...rest], from: [slip, ...rest], x: 126, y: 74, w: 336, h: 146, size: 36, min: 24, lead: 1.14, font: 'hand', fill: INK, bold: true } satisfies Block] : []),
+      ...(slip ? [{ text: [inner(slip), ...rest], from: [slip, ...rest], x: 126, y: 70, w: 336, h: 138, size: 36, min: 24, lead: 1.14, font: 'hand', fill: INK, bold: true } satisfies Block] : []),
     ];
   },
 };
@@ -285,4 +285,36 @@ export const officeWindow: ExhibitArt = {
     </g>
   ),
   write: ({ lines = [] }) => (lines.length ? [{ text: lines, x: 168, y: 418, w: 296, h: 76, size: 30, min: 22, lead: 1.12, gap: 0.1, turn: 0, font: 'type', fill: INK, bold: true, align: 'middle' }] : []),
+};
+
+/** How the port stands in the decanter, and the last mark on its label: about an inch apart at this size. */
+const PORT = { mark: 402, level: 462 };
+
+export const portDecanter: ExhibitArt = {
+  paint: (id) => {
+    const bowl = 'M330 168 V196 C206 214 140 300 146 402 C152 484 214 534 300 540 H420 C506 534 568 484 574 402 C580 300 514 214 390 196 V168Z';
+    return (
+      <g>
+        <path d="M0 0 H800 V600 H0Z" fill="#5a6350" /><path d={range(14).map((i) => `M${30 + i * 60} 0 V600`).join(' ')} stroke="#677159" strokeWidth="9" opacity="0.6" />
+        <radialGradient id={`${id}lamp`} cx="0.2" cy="0.15" r="1"><stop offset="0" stopColor="#ffcf8a" stopOpacity="0.35" /><stop offset="1" stopColor="#0d0819" stopOpacity="0.6" /></radialGradient><path d="M0 0 H800 V600 H0Z" fill={`url(#${id}lamp)`} />
+        <path d="M0 500 H800 V600 H0Z" fill={WOOD} /><path d="M0 494 H800 V506 H0Z" fill={WOOD_LIT} />
+        {/* A silver tray, the decanter, and one glass. */}
+        <ellipse cx="418" cy="564" rx="372" ry="34" fill="#0d0819" opacity="0.4" /><ellipse cx="410" cy="552" rx="366" ry="36" fill={SILVER.deep} /><ellipse cx="410" cy="546" rx="366" ry="34" fill={SILVER.mid} /><ellipse cx="410" cy="543" rx="338" ry="27" fill={SILVER.lit} opacity="0.75" /><ellipse cx="366" cy="542" rx="150" ry="16" fill="#5c1526" opacity="0.45" />
+        <path d={bowl} fill="#dcebec" opacity="0.42" />
+        <clipPath id={`${id}bowl`}><path d="M330 168 V200 C216 220 154 304 158 402 C164 476 222 522 302 528 H418 C498 522 556 476 562 402 C566 304 504 220 390 200 V168Z" /></clipPath>
+        <g clipPath={`url(#${id}bowl)`}><path d={`M140 ${PORT.level} H580 V540 H140Z`} fill="#6b1a2e" /><path d={`M440 ${PORT.level} H580 V540 H400Z`} fill="#3f0d1c" opacity="0.6" /><ellipse cx="360" cy={PORT.level} rx="206" ry="11" fill="#a33a50" /><path d={`M166 ${PORT.level} q60 12 130 12`} fill="none" stroke="#e58a98" strokeWidth="3" /></g>
+        <path d={bowl} fill="none" stroke="#f3fafa" strokeWidth="6" /><path d="M186 330 Q206 256 272 226" fill="none" stroke="#fff" strokeWidth="13" strokeLinecap="round" opacity="0.8" /><path d="M538 330 Q548 420 506 474" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" opacity="0.4" />
+        <path d="M316 160 h88 v14 h-88Z M322 180 h76 v12 h-76Z" fill="#eef6f6" stroke="#a9bcc0" strokeWidth="2" /><path d="M338 160 L322 104 Q360 22 398 104 L382 160Z" fill="#dcebec" opacity="0.85" stroke="#f8fcfc" strokeWidth="5" /><path d="M360 62 L340 106 L360 156 L380 106Z" fill="none" stroke="#a9bcc0" strokeWidth="3" /><path d="M334 104 Q344 72 356 62" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" />
+        {/* The label: dated marks down one side, much-corrected ones down the other. */}
+        <path d="M218 240 H502 V492 H218Z" fill="#0d0819" opacity="0.25" transform="translate(4 6)" /><path d="M218 240 H502 V492 H218Z" fill="#efe8d2" /><path d="M226 248 H494 V484 H226Z" fill="none" stroke="#8a7d5e" strokeWidth="2" />
+        <g fill="none" stroke="#4c5058" strokeLinecap="round">
+          {[270, 294, 318, 344].map((y, i) => <g key={y}><path d={`M234 ${y} h42`} strokeWidth="4" /><path d={`M286 ${y + 1} q4 -9 8 0 t8 0 t8 0 t8 ${i % 2 ? -3 : 0} h${8 + i * 3}`} strokeWidth="2.2" opacity="0.75" /></g>)}
+          <path d={`M234 ${PORT.mark} H424`} strokeWidth="4.5" />
+        </g>
+        {[276, 312, 352, 392, 428].map((y, i) => <g key={y}><ellipse cx="462" cy={y} rx="25" ry="12" fill="#b9b3a4" opacity="0.6" transform={`rotate(-8 462 ${y})`} /><path d={`M446 ${y - 4} h28`} stroke="#8f8b84" strokeWidth="3" opacity="0.6" /><path d={`M444 ${y + 6 + (i % 2) * 2} h36`} stroke="#4c5058" strokeWidth="4" strokeLinecap="round" /></g>)}
+        <g transform="translate(668 372)"><path d="M-46 0 H46 Q50 88 10 104 V160 H-10 V104 Q-50 88 -46 0Z" fill="#dcebec" opacity="0.5" stroke="#f3fafa" strokeWidth="4" /><path d="M-41 66 Q-32 96 0 98 Q32 96 41 66Z" fill="#6b1a2e" /><ellipse cy="0" rx="46" ry="9" fill="none" stroke="#f8fcfc" strokeWidth="4" /><ellipse cy="164" rx="44" ry="10" fill="#dcebec" opacity="0.8" stroke="#f8fcfc" strokeWidth="3" /><path d="M-34 14 Q-36 54 -26 74" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" /></g>
+      </g>
+    );
+  },
+  write: ({ lines = [] }) => (lines.length ? [{ text: lines, x: 236, y: PORT.mark - 40, w: 200, h: 40, size: 29, min: 17, font: 'hand', fill: '#3d4048', bold: true }] : []),
 };

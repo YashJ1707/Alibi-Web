@@ -1,4 +1,6 @@
 import type { PlayerView } from '../../../engine/view.ts';
+import { Board } from './Board.tsx';
+import type { Board as BoardState } from '../board/board.ts';
 import { Cover } from './Cover.tsx';
 import { Thumb } from './Evidence.tsx';
 import { itemName } from './names.ts';
@@ -28,11 +30,21 @@ function Proofs({ title, view, proofs }: { title: string; view: PlayerView; proo
   );
 }
 
-export function Ending({ view, onNew }: { view: PlayerView; onNew: () => void }) {
+interface Props {
+  view: PlayerView;
+  /** The player's board, while it is open. */
+  board: BoardState | null;
+  onBoard: (open: boolean) => void;
+  onArrange: (board: BoardState) => void;
+  onNew: () => void;
+}
+
+export function Ending({ view, board, onBoard, onArrange, onNew }: Props) {
   const solved = view.status === 'solved';
   const proofs = view.ending?.explain ?? [];
   return (
-    <main className="start ending">
+    <>
+    <main className="start ending" style={board ? { visibility: 'hidden' } : undefined}>
       <div className="start-art"><Cover caseId={view.caseId} /></div>
       <div className="start-card">
         <p className="eyebrow">{view.title}</p>
@@ -47,8 +59,13 @@ export function Ending({ view, onNew }: { view: PlayerView; onNew: () => void })
           {view.ending?.timeline.map((t) => <li key={t.time + t.text}><time>{t.time}</time><span>{t.text}</span></li>)}
         </ol>
         {view.basedOn && <p className="based">{view.basedOn}</p>}
-        <button type="button" className="primary" onClick={onNew}>New game</button>
+        <div className="row">
+          <button type="button" data-board onClick={() => onBoard(true)}>Look at your board</button>
+          <button type="button" className="primary" onClick={onNew}>New game</button>
+        </div>
       </div>
     </main>
+    {board && <Board view={view} board={board} onChange={onArrange} onClose={() => onBoard(false)} />}
+    </>
   );
 }

@@ -47,12 +47,12 @@ export const postedLetter: ExhibitArt = {
       </g>
       <Under d="M42 22 H566 V584 H42Z" /><path d="M42 22 H566 V584 H42Z" fill="#f6f0df" /><path d="M42 210 H566 M42 398 H566" stroke="#d6caac" strokeWidth="2.5" /><path d="M42 212 H566" stroke="#fff" strokeWidth="1.5" />
       <path d="M74 118 H534 M74 124 H534" stroke="#40516e" strokeWidth="2.2" />
-      <path d="M356 548 q14 -36 26 -30 q8 8 -8 30 q22 -28 28 -16 q0 14 12 8 q12 -16 18 -8 q4 12 16 2 q16 -14 24 -2 q20 6 48 -12" fill="none" stroke={BLUE} strokeWidth="4" strokeLinecap="round" />
+      <path transform="translate(24 20)" d="M356 548 q14 -36 26 -30 q8 8 -8 30 q22 -28 28 -16 q0 14 12 8 q12 -16 18 -8 q4 12 16 2 q16 -14 24 -2 q20 6 48 -12" fill="none" stroke={BLUE} strokeWidth="4" strokeLinecap="round" />
     </g>
   ),
   write: ({ title, lines = [] }) => [
     ...(title ? [{ text: [title], x: 70, y: 42, w: 470, h: 70, size: 34, min: 24, lead: 1.04, font: 'serif', fill: '#2f3f5a', bold: true, align: 'middle' } satisfies Block] : []),
-    ...(lines.length ? [{ text: lines, x: 74, y: 140, w: 466, h: 370, size: 29, min: 23, lead: 1.15, gap: 0.45, font: 'type', fill: TYPED, bold: true } satisfies Block] : []),
+    ...(lines.length ? [{ text: lines, x: 74, y: 140, w: 466, h: 356, size: 29, min: 23, lead: 1.15, gap: 0.45, font: 'type', fill: TYPED, bold: true } satisfies Block] : []),
   ],
 };
 
@@ -176,5 +176,26 @@ export const exerciseBook: ExhibitArt = {
   write: ({ title, lines = [] }) => [
     ...(title ? [{ text: [title], x: 124, y: 34, w: 470, h: 50, size: 34, min: 22, font: 'hand', fill: '#7c231b', bold: true } satisfies Block] : []),
     ...(lines.length ? [{ text: lines, x: 126, y: 104, w: 452, h: 454, size: 40, min: 25, lead: 1.13, gap: 0.55, font: 'hand', fill: '#3c2f6a', bold: true } satisfies Block] : []),
+  ],
+};
+
+export const weekList: ExhibitArt = {
+  paint: (id) => (
+    <g>
+      <linearGradient id={`${id}top`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={WOOD_LIT} /><stop offset="1" stopColor={WOOD_DARK} /></linearGradient><path d="M0 0 H800 V600 H0Z" fill={`url(#${id}top)`} />
+      <path d={range(9).map((i) => `M0 ${40 + i * 66} q200 ${i % 2 ? 18 : -14} 400 0 t400 0`).join(' ')} fill="none" stroke={WOOD_DARK} strokeWidth="3" opacity="0.45" />
+      <g transform="rotate(-2 400 300)">
+        <Under d="M96 18 H700 V586 H96Z" /><path d="M96 18 H700 V586 H96Z" fill="#efe8d2" /><path d="M96 18 H700 V23 H96Z" fill="#fffaf0" /><path d="M96 302 H700" stroke="#cfc19c" strokeWidth="3" /><path d="M96 305 H700" stroke="#fffaf0" strokeWidth="2" /><path d="M700 586 l-44 0 l44 -40Z" fill="#c9bb95" />
+        {/* One more thing, struck out hard. */}
+        <path d="M136 504 q8 -24 14 0 t14 0 t12 -2 t14 2 m16 0 q8 -34 14 0 t14 0 t14 0 m18 0 q6 -20 14 0 t14 -2 t14 2 t12 0" fill="none" stroke="#6a6158" strokeWidth="3.4" strokeLinecap="round" /><path d="M126 500 L338 488 M130 510 L334 496 M136 492 L326 506" fill="none" stroke={INK} strokeWidth="5" strokeLinecap="round" />
+      </g>
+      {/* His spectacles, folded. */}
+      <g fill="none" stroke="#0d0819" strokeWidth="11" opacity="0.35" transform="translate(8 11)"><circle cx="530" cy="520" r="50" /><circle cx="664" cy="508" r="50" /></g>
+      <path d="M484 506 Q490 452 548 454 L702 450 M714 496 Q712 464 672 464 L504 474" stroke="#2a2126" strokeWidth="8" fill="none" strokeLinecap="round" /><g fill="#e2efec" fillOpacity="0.4" stroke="#2a2126" strokeWidth="9"><circle cx="530" cy="520" r="48" /><circle cx="664" cy="508" r="48" /></g><path d="M578 512 q18 -20 38 -4" stroke="#2a2126" strokeWidth="9" fill="none" /><path d="M504 504 q10 -20 28 -20 M638 492 q10 -20 28 -20" stroke="#fff" strokeWidth="7" fill="none" strokeLinecap="round" />
+    </g>
+  ),
+  write: ({ title, lines = [] }) => [
+    ...(title ? [{ text: [title], x: 124, y: 52, w: 540, h: 50, size: 40, min: 26, turn: -2, font: 'hand', fill: INK, bold: true } satisfies Block] : []),
+    ...(lines.length ? [{ text: lines, x: 128, y: 122, w: 536, h: 330, size: 38, min: 26, lead: 1.14, gap: 0.45, turn: -2, font: 'hand', fill: INK, bold: true } satisfies Block] : []),
   ],
 };

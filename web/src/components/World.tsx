@@ -2,10 +2,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { PlayerView } from '../../../engine/view.ts';
+import { Board } from './Board.tsx';
 import { artFor } from '../scene/cases/index.ts';
 import { Stage } from '../scene/Stage.tsx';
 import { whereabouts } from '../scene/whereabouts.ts';
 import { roomOf } from '../state.ts';
+import type { Board as BoardState } from '../board/board.ts';
 import type { UiState } from '../state.ts';
 import { Caption } from './Caption.tsx';
 import { CloseUp } from './CloseUp.tsx';
@@ -28,6 +30,8 @@ export interface WorldActions extends TalkActions {
   inspect: (propId: string) => void;
   closeup: () => void;
   leads: (open: boolean) => void;
+  board: (open: boolean) => void;
+  arrange: (board: BoardState) => void;
   dismissAfterwards: () => void;
   dismissFresh: () => void;
   accusing: (open: boolean) => void;
@@ -84,20 +88,20 @@ export function World({ view, state, actions, audio, extra }: Props) {
     talked.current = suspect?.id ?? null;
   }, [suspect, toast]);
 
+  const boardUp = state.boardOpen && state.board !== null;
   return (
-    <div className={suspect ? 'shell talking' : 'shell'}>
+    <>
+    <div className={suspect ? 'shell talking' : 'shell'} style={boardUp ? { visibility: 'hidden' } : undefined}>
       <Header view={view} busy={busy} muted={audio?.muted ?? false} onMute={() => audio?.onMute()}
         voice={state.voiceReady && audio?.onVoice ? { on: audio.voiceOn === true, toggle: audio.onVoice } : undefined}
-        onLeads={() => actions.leads(!state.leads)} onNotebook={() => actions.notebook(!state.notebook)} onAccuse={() => actions.accusing(true)} />
+        onLeads={() => actions.leads(!state.leads)} onNotebook={() => actions.notebook(!state.notebook)} onBoard={() => actions.board(true)} onAccuse={() => actions.accusing(true)} />
+      {!suspect && <Caption name={place.name} text={place.text} />}
       <div className="world">
         <Stage view={view} art={art} place={at} light={morning(view)} standings={standings} talkingTo={suspect?.id ?? null}
           zoomAt={state.closeup?.point ?? null} disabled={busy || state.closeup !== null || state.accusing}
           bubbles={!state.hushed} onProp={actions.look} onGo={actions.go} onPerson={actions.visit} onWalk={audio?.onWalk}
           onWalking={setWalking} />
 
-        {!suspect && !toast && !state.closeup && (
-          <Caption key={at} name={place.name} text={place.text} />
-        )}
         <p className="sr-only" role="status">{suspect ? '' : `You are in: ${place.name}.`}</p>
 
         <div className="toasts" aria-live="polite" ref={toasts}>
@@ -133,7 +137,7 @@ export function World({ view, state, actions, audio, extra }: Props) {
           ? <Search key={state.closeup.propId} view={view} place={place} art={art} closeup={state.closeup} onInspect={actions.inspect} onClose={stepBack} />
           : <CloseUp key={state.closeup.propId} view={view} {...state.closeup} onClose={stepBack} />
         )}
-        {!suspect && <LeadNews news={state.news} onRead={actions.newsRead} />}
+        {!suspect && !boardUp && <LeadNews news={state.news} onRead={actions.newsRead} />}
         {state.leads && (
           <Drawer label="What I still need to know" onClose={() => actions.leads(false)}>
             <Leads leads={view.leads} onClose={() => actions.leads(false)} />
@@ -141,7 +145,7 @@ export function World({ view, state, actions, audio, extra }: Props) {
         )}
         {state.notebook && (
           <Drawer label="Notebook" onClose={() => actions.notebook(false)}>
-            <Notebook view={view} selection={selection} onClose={() => actions.notebook(false)} />
+            <Notebook view={view} selection={selection} onClose={() => actions.notebook(false)} onBoard={() => actions.board(true)} />
           </Drawer>
         )}
       </div>
@@ -150,5 +154,15 @@ export function World({ view, state, actions, audio, extra }: Props) {
           where={Object.fromEntries(Object.values(standings).map((s) => [s.suspectId, s.place]))} />
       )}
     </div>
+    {boardUp && (
+      <Board view={view} board={state.board!} onChange={actions.arrange} onClose={() => actions.board(false)}
+        show={{
+          attached: state.attached, disabled: busy || view.questionsLeft === 0, toggle: actions.attach,
+          // Someone else has to be let go first.
+          canVisit: (id) => !busy && (view.activeSuspectId === null || view.activeSuspectId === id),
+          visit: (id) => actions.visit(id, standings[id]!.place),
+        }} />
+    )}
+    </>
   );
 }

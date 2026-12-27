@@ -205,7 +205,7 @@ export function Talk({ view, state, suspect, place, actions, onMouth, voice, can
           {state.fresh.map((n) => <p key={n.id}>{n.text}</p>)}
           {given.map((c) => <p key={c.id}>{who} hands you: {c.name}</p>)}
         </div>
-        {!asking && told && <LeadNews news={state.news} onRead={actions.newsRead} />}
+        {!asking && told && !state.boardOpen && <LeadNews news={state.news} onRead={actions.newsRead} />}
 
         {state.error && <p className="error" role="alert">{state.error}</p>}
 

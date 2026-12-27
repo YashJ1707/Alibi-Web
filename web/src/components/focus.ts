@@ -2,9 +2,18 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { KeyboardEvent, RefObject } from 'react';
 
-const HOMES = ['.interlude', '.talk-screen [data-home]', '.search-view', '.stage', '[data-home]'];
+const HOMES = ['.board-main', '.interlude', '.talk-screen [data-home]', '.search-view', '.stage', '[data-home]'];
 // A button that has just been disabled still counts as focused for a moment, and is as good as lost.
 const lost = () => !document.activeElement || document.activeElement === document.body || document.activeElement.matches(':disabled');
+
+/** The first of these there is takes the focus, if nothing has it. */
+export function focusIfLost(root: ParentNode | null, ...selectors: string[]): void {
+  if (!root || !lost()) return;
+  for (const selector of selectors) {
+    root.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
+    if (!lost()) return;
+  }
+}
 
 export function focusHome(): void {
   if (!lost()) return;
@@ -44,7 +53,7 @@ export function useModal(ref: RefObject<HTMLElement | null>, onClose: () => void
       return;
     }
     if (e.key !== 'Tab' || !ref.current) return;
-    const items = [...ref.current.querySelectorAll<HTMLElement>('button, input, textarea, a[href], [tabindex="0"]')]
+    const items = [...ref.current.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], [tabindex="0"]')]
       .filter((x) => !x.matches(':disabled'));
     if (!items.length) return;
     e.preventDefault();

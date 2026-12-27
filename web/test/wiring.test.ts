@@ -13,6 +13,7 @@ import { createServer } from 'vite';
 import type { ViteDevServer } from 'vite';
 import { fixtureSession } from '../../testing/fixture.ts';
 import { session } from '../../testing/support.ts';
+import type { Board as BoardState } from '../src/board/board.ts';
 import type { Actions, Audio } from '../src/components/Game.tsx';
 import { initialState } from '../src/state.ts';
 import { useSpeech } from '../src/useSpeech.ts';
@@ -36,6 +37,7 @@ before(async () => {
   Object.assign(globalThis, {
     IS_REACT_ACT_ENVIRONMENT: true,
     HTMLDialogElement: class {},
+    CSS: { escape: (s: string) => s },
     window: { ...eventTarget, HTMLIFrameElement: class {}, matchMedia: () => ({ matches: false }) },
     document: { activeElement: null, body: null, querySelector: () => null },
     matchMedia: () => ({ matches: reduced, addEventListener() {}, removeEventListener() {} }),
@@ -579,4 +581,112 @@ test('lead news goes away by itself, and only if there is some', async (t) => {
   t.mock.timers.tick(1);
   assert.equal(read, 1);
   await mounted.unmount();
+});
+
+/** The board, live, with a stand-in for the cork that only knows its size. */
+async function liveBoard(show?: object) {
+  const Board = await load('/src/components/Board.tsx', 'Board');
+  const { firstBoard } = await import('../src/board/board.ts');
+  const { itemsOf } = await import('../src/board/items.ts');
+  const view = fixtureSession().s.view;
+  const [one, two] = view.suspects.map((s) => `p:${s.id}`) as [string, string];
+  let board: BoardState = firstBoard(itemsOf(view).map((x) => x.id));
+  let closed = 0;
+  let tree: ReactNode = null;
+  const props = () => ({ view, board, show, onChange: (next: BoardState) => { board = next; }, onClose: () => { closed++; } });
+  const mounted = await mount((p: object) => {
+    tree = Board(p);
+    return null;
+  }, props());
+  const cork = () => find(tree, (e) => String(e.props.className).startsWith('cork'))!.props as Record<string, unknown>;
+  (cork().ref as { current: unknown }).current = {
+    clientWidth: 900, clientHeight: 600, getBoundingClientRect: () => ({ left: 0, top: 0 }), setPointerCapture: noop,
+    classList: { add: noop, remove: noop }, querySelector: () => null,
+  };
+  const fire = async (name: string, event: object) => {
+    await act(async () => (cork()[name] as (e: object) => void)({ button: 0, pointerId: 1, clientX: 0, clientY: 0, preventDefault: noop, ...event }));
+    await mounted.render(props());
+  };
+  const card = (id: string) => ({ dataset: { card: id }, style: {}, classList: { add: noop, remove: noop } });
+  const on = (id: string) => ({ closest: (what: string) => (what === '[data-card]' ? card(id) : null) });
+  const panel = () => find(tree, (e) => 'waiting' in e.props)!.props as Record<string, unknown>;
+  const tell = async (name: string, ...args: unknown[]) => {
+    await act(async () => (panel()[name] as (...a: unknown[]) => void)(...args));
+    await mounted.render(props());
+  };
+  const press = async (label: string) => {
+    await act(async () => button(tree, label).onClick({}));
+    await mounted.render(props());
+  };
+  const key = async (name: string) => {
+    await act(async () => (find(tree, (e) => e.props.role === 'dialog')!.props.onKeyDown as (e: object) => void)({ key: name, preventDefault: noop, stopPropagation: noop }));
+    await mounted.render(props());
+  };
+  return { ...mounted, one, two, view, fire, on, panel, tell, press, key, board: () => board, closed: () => closed };
+}
+
+test('a card is dragged with the pointer, at the size it is seen, and the end of a drag is not a press', async () => {
+  const run = await liveBoard();
+  await run.press('+');
+  const at = () => run.board().cards.find((c) => c.id === run.one)!;
+  const before = at();
+  await run.fire('onPointerDown', { target: run.on(run.one), clientX: 100, clientY: 100 });
+  await run.fire('onPointerMove', { target: run.on(run.one), clientX: 103, clientY: 100 });
+  assert.equal(at().x, before.x, 'a shaky press is not a drag');
+  await run.fire('onPointerMove', { target: run.on(run.one), clientX: 140, clientY: 80 });
+  await run.fire('onPointerUp', { target: run.on(run.one) });
+  assert.ok(at().x > before.x && at().y < before.y);
+  assert.equal(Math.round((at().x - before.x) / (before.y - at().y)), 2);
+  await run.fire('onClick', { target: run.on(run.one) });
+  assert.equal(run.panel().picked, null);
+  await run.fire('onClick', { target: run.on(run.one) });
+  assert.equal(run.panel().picked, run.one);
+  await run.press('Undo');
+  assert.deepEqual(at(), before);
+  await run.unmount();
+});
+
+test('cards move with the arrows, and are joined by pressing one after the other', async () => {
+  const run = await liveBoard();
+  const at = () => run.board().cards.find((c) => c.id === run.one)!;
+  const before = at();
+  await run.fire('onKeyDown', { target: run.on(run.one), key: 'ArrowRight' });
+  assert.equal(at().x, before.x + 20);
+  await run.fire('onKeyDown', { target: run.on(run.one), key: 'ArrowDown', shiftKey: true });
+  assert.equal(at().y, before.y + 100);
+  await run.fire('onKeyDown', { target: run.on(run.one), key: 'Enter' });
+  assert.equal(run.panel().picked, run.one);
+  await run.tell('onJoining', run.one);
+  await run.fire('onKeyDown', { target: run.on(run.two), key: 'Enter' });
+  assert.deepEqual(run.board().links, [{ a: run.one, b: run.two, label: '' }]);
+  const key = [run.one, run.two].sort().join('|');
+  assert.equal(run.panel().picked, key, 'ready to be labelled');
+  await run.tell('onLabel', key, 'cousins?');
+  assert.equal(run.board().links[0]!.label, 'cousins?');
+  await run.tell('onCut', key);
+  assert.deepEqual(run.board().links, []);
+  await run.unmount();
+});
+
+test('finds are pinned by the player, tidying joins nothing, and Escape steps back before it closes', async () => {
+  const run = await liveBoard();
+  const waiting = run.panel().waiting as { id: string }[];
+  assert.ok(waiting.length > 0);
+  await run.tell('onPin', waiting[0]!.id);
+  assert.ok(run.board().cards.some((c) => c.id === waiting[0]!.id));
+  assert.equal((run.panel().waiting as object[]).length, waiting.length - 1);
+  await run.press('New note');
+  assert.equal(run.panel().picked, 'n:1');
+  await run.tell('onNote', 'n:1', 'Hm');
+  assert.equal(run.board().notes['n:1'], 'Hm');
+  await run.press('Tidy up');
+  assert.deepEqual(run.board().links, []);
+  await run.key('Escape');
+  assert.equal(run.closed(), 0);
+  assert.equal(run.panel().picked, null);
+  await run.key('Escape');
+  assert.equal(run.closed(), 1);
+  await run.tell('onTakeDown', waiting[0]!.id);
+  assert.equal((run.panel().waiting as object[]).length, waiting.length);
+  await run.unmount();
 });

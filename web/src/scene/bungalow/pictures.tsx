@@ -36,7 +36,33 @@ function Constable() {
   );
 }
 
-/** The bungalow in the rain, on its hill above the bay. */
+/** New flats of about 1930: bands of plaster, balconies that curve round one end, a stepped stair tower. */
+function Flats({ x, y, w, floors = 5, lit, flip = false }: { x: number; y: number; w: number; floors?: number; lit: number[]; flip?: boolean }) {
+  const h = 64;
+  const foot = y + floors * h;
+  return (
+    <g transform={flip ? `translate(${2 * x + w} 0) scale(-1 1)` : undefined}>
+      <path d={`M${x} ${foot} V${y} H${x + w - 44} Q${x + w} ${y} ${x + w} ${y + 44} V${foot}Z`} fill="#5b7475" />
+      {/* The stair tower: three steps up, a tall window, a flagstaff. */}
+      <path d={`M${x + 20} ${foot} V${y - 22} h10 v-16 h10 v-16 h30 v16 h10 v16 h10 V${foot}Z`} fill="#6b8584" /><path d={`M${x + 55} ${y - 54} v-40`} stroke="#6b8584" strokeWidth="4" />
+      <path d={`M${x + 46} ${y - 24} h18 V${foot - 30} h-18Z`} fill="#36504f" /><path d={range(floors * 2).map((i) => `M${x + 46} ${y + i * 32} h18`).join(' ')} stroke="#6b8584" strokeWidth="4" />
+      <path d={`M${x + 90} ${y - 10} H${x + w - 44} Q${x + w + 8} ${y - 10} ${x + w + 8} ${y + 40} v8 Q${x + w} ${y + 6} ${x + w - 44} ${y + 6} H${x + 90}Z`} fill="#7d9793" />
+      {range(floors).map((f) => {
+        const top = y + f * h;
+        return (
+          <g key={f}>
+            {range(3).map((i) => <path key={i} d={`M${x + 100 + (i * (w - 116)) / 3} ${top + 18} h${(w - 116) / 3 - 9} v28 h${9 - (w - 116) / 3}Z`} fill={lit.includes(f * 3 + i) ? '#e3bd7c' : '#36504f'} />)}
+            {/* A balcony, round at the end, with two lines of rail. */}
+            <path d={`M${x + 92} ${top + 42} H${x + w - 14} Q${x + w + 20} ${top + 42} ${x + w + 20} ${top + 52} Q${x + w + 20} ${top + 62} ${x + w - 14} ${top + 62} H${x + 92}Z`} fill="#7d9793" />
+            <path d={`M${x + 92} ${top + 61} H${x + w - 14} Q${x + w + 14} ${top + 61} ${x + w + 19} ${top + 54}`} stroke="#465f60" strokeWidth="4" fill="none" /><path d={`M${x + 92} ${top + 35} H${x + w - 14} Q${x + w + 18} ${top + 35} ${x + w + 18} ${top + 46}`} stroke="#7d9793" strokeWidth="2.5" fill="none" />
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+/** The bungalow in the rain, with flats where the sea used to be. */
 export function Cover({ id }: { id: string }) {
   const wall = '#8fa096';
   const low = '#6d7f78';
@@ -47,17 +73,10 @@ export function Cover({ id }: { id: string }) {
       <linearGradient id={`${id}-wet`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#4b5f5a" /><stop offset="1" stopColor="#1f2d2e" /></linearGradient>
       <rect width="1600" height="900" fill={`url(#${id}-sky)`} />
       <g fill="#31464b" opacity="0.7"><ellipse cx="260" cy="70" rx="340" ry="60" /><ellipse cx="860" cy="30" rx="420" ry="60" /><ellipse cx="1420" cy="90" rx="330" ry="56" /></g>
-      {/* The bay, the far shore, and the wooded hill with a neighbour's roof on either side. */}
-      <path d="M0 470 H1600 V640 H0Z" fill="#7f9a98" /><path d="M0 474 Q180 440 380 462 T800 456 T1240 464 T1600 446 V486 H0Z" fill="#5d7779" /><path d="M20 506 h120 M210 524 h90 M60 548 h150 M1290 512 h110 M1440 530 h130" stroke="#a9c0bb" strokeWidth="4" strokeLinecap="round" opacity="0.6" />
-      <path d="M940 640 Q1080 380 1290 330 Q1470 290 1620 316 V640Z" fill="#4a6562" /><path d="M-20 640 V520 Q160 500 300 560 Q400 590 460 640Z" fill="#466260" />
-      <g fill="#3d5855">{range(13).map((i) => <ellipse key={i} cx={1130 + i * 40} cy={446 - Math.sin(i / 5.5) * 96 + (i % 3) * 14} rx="46" ry="36" />)}</g>
-      {([[1296, 452, 1], [66, 520, 0.86]] as const).map(([x, y, k]) => (
-        <g key={x} transform={`translate(${x} ${y}) scale(${k})`}>
-          <path d="M0 0 H210 V96 H0Z" fill="#8a9a90" /><path d="M-24 6 L34 -54 H176 L234 6Z" fill="#7a5046" /><path d={range(9).map((i) => `M${42 + i * 16} -54 L${-10 + i * 29} 6`).join(' ')} stroke="#5d3c36" strokeWidth="3" />
-          <path d="M22 30 h34 v44 h-34Z M88 30 h34 v66 h-34Z M154 30 h34 v44 h-34Z" fill="#3a5350" /><path d="M154 30 h34 v44 h-34Z" fill="#e3bd7c" opacity="0.8" />
-        </g>
-      ))}
-      <g fill="#375250">{range(11).map((i) => <ellipse key={i} cx={1200 + i * 42} cy={590 + (i % 3) * 16} rx="54" ry="42" />)}{range(10).map((i) => <ellipse key={`l${i}`} cx={-10 + i * 44} cy={632 + (i % 3) * 12} rx="52" ry="36" />)}</g>
+      {/* The flats that went up between here and the sea, shoulder to shoulder, with trees in front. */}
+      <Flats x={-40} y={262} w={250} lit={[6, 13]} /><Flats x={196} y={324} w={220} floors={4} lit={[5]} flip />
+      <Flats x={1370} y={250} w={260} lit={[2, 9, 16]} flip /><Flats x={1176} y={318} w={220} floors={4} lit={[7]} />
+      <g fill="#375250">{range(11).map((i) => <ellipse key={i} cx={1200 + i * 42} cy={606 + (i % 3) * 16} rx="54" ry="44" />)}{range(10).map((i) => <ellipse key={`l${i}`} cx={-10 + i * 44} cy={614 + (i % 3) * 14} rx="52" ry="42" />)}</g>
       <Palm x={250} y={680} h={420} lean={-40} fill="#1f3435" /><Palm x={1390} y={690} h={460} lean={46} fill="#1f3435" />
 
       {/* The house: tiles, shutters, a deep veranda. */}

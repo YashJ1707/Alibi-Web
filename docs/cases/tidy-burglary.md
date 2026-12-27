@@ -26,6 +26,7 @@ Betting on the New York cotton figures was a real Bombay habit: [Bombay Cotton E
 - The culprit is not the servant. The real solution, loot behind the servant's skirting board, is here a second false trail, laid for a detective who sees through the first.
 - The typed list, the calendar leaf, the cash box, the paper knife, the rents and the auditors.
 - The real burglar who arrives after the false burglary. So is the pawned silver: here the master ordered it sold.
+- The insurance on the silver, the port, the yearly quarrel over the allowance, and the sister who is not deaf.
 - The death is by smothering. Russell's throat was cut.
 - The police, their beats and their notes.
 

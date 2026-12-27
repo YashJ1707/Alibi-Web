@@ -2,7 +2,7 @@
 import { openLeads } from './leads.ts';
 import type { OpenLead } from './leads.ts';
 import { visibleProps } from './props.ts';
-import { MAX_SHOWN } from './rules.ts';
+import { isWithdrawn, MAX_SHOWN } from './rules.ts';
 import type { CaseFile, Clue, Exhibit, GameState, IntroPanel, Notice, Status } from './types.ts';
 
 export type Mood = 'calm' | 'nervous' | 'angry' | 'sad';
@@ -27,7 +27,8 @@ export interface PlayerView {
   basedOn: string | null;
   intro: IntroPanel[];
   startPlaceId: string;
-  brief: { where: string; when: string; text: string };
+  /** startTime is 24-hour "HH:MM". */
+  brief: { where: string; when: string; text: string; startTime: string };
   status: Status;
   questionsLeft: number;
   questionsTotal: number;
@@ -48,6 +49,8 @@ export interface PlayerView {
   activeSuspectId: string | null;
   ending: { timeline: { time: string; text: string }[]; explain: Explained[] } | null;
 }
+
+const DEFAULT_START = '06:40';
 
 /** Only for the ending: it names things the player may never have found. */
 function explained(c: CaseFile, state: GameState, { id, text }: { id: string; text: string }): Explained {
@@ -99,7 +102,7 @@ export function toPlayerView(c: CaseFile, state: GameState): PlayerView {
     basedOn: c.basedOn ?? null,
     intro: c.intro.map(panelView),
     startPlaceId: c.startPlaceId,
-    brief: { where: c.brief.where, when: c.brief.when, text: c.brief.text },
+    brief: { where: c.brief.where, when: c.brief.when, text: c.brief.text, startTime: c.brief.startTime ?? DEFAULT_START },
     status: state.status,
     questionsLeft: state.questionsLeft,
     questionsTotal: c.limits.questions,
@@ -125,7 +128,7 @@ export function toPlayerView(c: CaseFile, state: GameState): PlayerView {
         const claim = c.claims.find((x) => x.id === id)!;
         return {
           id: claim.id, speakerId: claim.speakerId, text: claim.text,
-          brokenShown: state.broken.includes(id), retired: state.retired.includes(id),
+          brokenShown: state.broken.includes(id), retired: isWithdrawn(c, state, id),
         };
       }),
     },

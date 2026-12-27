@@ -12,6 +12,7 @@ interface CaseArt {
   closeups: Record<propId, CloseUpArt>;                 // a top-level prop with things inside
   cover: (id: string) => ReactNode;                     // start screen and case list, 1600x900
   intro: Record<artId, (id: string) => ReactNode>;      // panels named by intro[].art, 1600x900
+  floors?: { name: string; places: placeId[] }[];       // floor plan rows, top floor first
 }
 interface CloseUpArt {
   areas: Record<innerPropId, Area>;                     // hotspots, in the same 1600x900 units
@@ -19,6 +20,8 @@ interface CloseUpArt {
 }
 ```
 Missing art falls back to something plain and playable. It never breaks the page.
+
+`floors` groups the rooms on the floor plan, in the order given. Places it leaves out are listed under "Elsewhere"; without `floors`, all are listed in one row. It is layout only: which rooms join is the case's `exits`.
 
 `visible` holds the inner props the player may see now; `examined` those already looked at. A drawing uses them to change: clothes lifted off, a drawer pulled open. An inner prop not in `visible` must not be drawn as a clear thing, though a fair hint may show, such as a bit of green in the pile. Nothing in code, ids or comments says what a hint means.
 

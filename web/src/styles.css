@@ -143,10 +143,9 @@ button.danger { background: var(--red); border-color: #c4574a; color: #fff4ea; }
 .murmur text { fill: #2a2118; font: 700 24px var(--serif); }
 @media (hover: none) { .person .name-tag { opacity: 0.92; } }
 
-.caption { position: absolute; left: 0.7rem; top: 0.6rem; max-width: min(34rem, calc(100% - 1.4rem)); pointer-events: none; text-shadow: 0 1px 6px #000, 0 0 2px #000; }
-.caption h2 { margin: 0; font-size: 1.3rem; color: var(--lamp); }
-.caption p { margin: 0; font-size: 0.88rem; line-height: 1.35; padding: 0.35rem 0.6rem; border-radius: 4px; background: rgba(13, 17, 34, 0.78); animation: caption 7s forwards; }
-@keyframes caption { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+.caption { flex: none; display: flex; align-items: baseline; gap: 0.9rem; padding: 0.25rem 1rem; background: var(--night-deep); }
+.caption h2 { flex: none; margin: 0; font-size: 1.1rem; color: var(--lamp); }
+.caption p { margin: 0; font-size: 0.85rem; line-height: 1.3; }
 [data-home]:focus { outline: none; }
 .drag-hint { display: none; position: absolute; left: 50%; bottom: 0.6rem; transform: translateX(-50%); margin: 0; padding: 0.2rem 0.8rem; border-radius: 999px; background: rgba(13, 17, 34, 0.85); border: 1px solid var(--haldi); font-size: 0.8rem; white-space: nowrap; pointer-events: none; }
 .drawer-back { position: absolute; inset: 0; z-index: 6; background: rgba(8, 10, 20, 0.35); }
@@ -187,7 +186,7 @@ button.danger { background: var(--red); border-color: #c4574a; color: #fff4ea; }
 .evidence h3 { margin-bottom: 0.25rem; }
 .evidence p { margin-bottom: 0.3rem; }
 .evidence .into { margin: 0; font: italic 0.85rem var(--serif); color: var(--ink-soft); animation: pocket 0.9s 0.7s ease backwards; }
-@keyframes pocket { from { opacity: 0; transform: translate(-1.2rem, -0.6rem) scale(1.15); } }
+@keyframes pocket { from { opacity: 0; transform: translateY(-0.6rem); } }
 
 /* A thing with things in it: the drawing beside its card, over the dimmed room. */
 .search { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) min(23rem, 34%); grid-template-rows: minmax(0, 1fr); gap: 1rem; align-items: center; padding: 1rem; background: rgba(8, 10, 20, 0.82); animation: fade 0.3s ease; }
@@ -237,9 +236,10 @@ dialog.enlarged::backdrop { top: var(--banner, 0px); background: rgba(8, 10, 20,
 .leads .lead-hint { margin: 0.2rem 0 0; padding-left: 0.7rem; border-left: 3px solid var(--haldi); font: 0.92rem/1.5 var(--sans); }
 .leads li.closed { flex-direction: row; align-items: baseline; color: var(--ink-soft); }
 .tick { flex: none; width: 1rem; height: 1rem; fill: none; stroke: #4d7a3a; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.lead-news { position: absolute; left: 50%; top: 0.6rem; transform: translateX(-50%); z-index: 5; display: flex; flex-direction: column; align-items: center; width: max-content; gap: 0.4rem; max-width: min(22rem, calc(100% - 1.4rem)); pointer-events: none; }
-.lead-news p { display: flex; gap: 0.5rem; align-items: center; margin: 0; padding: 0.4rem 0.8rem; border-radius: 4px; background: var(--paper); color: var(--ink); font: 0.95rem/1.35 var(--serif); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); animation: rise 0.4s ease; }
-.lead-news b { display: block; font: 600 0.72rem var(--sans); color: var(--ink-soft); }
+.lead-news { position: fixed; left: 0.6rem; top: calc(var(--banner, 0px) + 0.3rem); z-index: 5; max-width: min(24rem, 33vw); pointer-events: none; }
+.lead-news p { display: flex; gap: 0.5rem; align-items: center; margin: 0; padding: 0.25rem 0.8rem; border-radius: 4px; background: var(--paper); color: var(--ink); font: 0.9rem/1.25 var(--serif); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); animation: rise 0.4s ease; }
+.lead-news p > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.lead-news b { font: 600 0.72rem var(--sans); color: var(--ink-soft); margin-right: 0.2rem; }
 
 /* Notebook drawer */
 .drawer { position: absolute; top: 0; right: 0; bottom: 0; width: min(25rem, 100%); padding: 0.6rem; animation: slide 0.25s ease; }
@@ -358,18 +358,18 @@ input[type="radio"] { accent-color: var(--haldi); width: 1.1rem; height: 1.1rem;
   .start { grid-template-columns: minmax(0, 1fr); padding: 1rem; gap: 1rem; }
   .start-art { position: static; }
   .shell .bar { flex-wrap: wrap; gap: 0.3rem 0.5rem; padding: 0.35rem 0.5rem; }
-  .shell .bar h1 { flex: 1 1 calc(100% - 7rem); font-size: 1rem; margin: 0; }
+  .shell .bar h1 { flex: 1 1 calc(100% - 11.5rem); font-size: 1rem; margin: 0; }
   .shell .bar > :not(h1, .mute) { order: 2; }
   .shell .bar { gap: 0.3rem 0.4rem; }
   .shell .bar button { font-size: 0.76rem; padding: 0.2em 0.45em; min-height: 2.2rem; }
   .count { font-size: 0.72rem; margin-left: 0; }
-  .clock { font-size: 1rem; }
+  .shell .bar .clock { order: 1; font-size: 0.95rem; }
   .shell .counts { flex-direction: column; gap: 0; margin-right: auto; line-height: 1.1; }
   .shell .counts dt { font-size: 0.7rem; }
   .shell .counts dd { font-size: 0.85rem; }
   .shell .bar .mute { order: 1; min-height: 1.8rem; }
   /* With a voice switch too, the title gives way so both stay beside it. */
-  .shell .bar:has([aria-label="Voice"]) h1 { flex-basis: calc(100% - 11rem); font-size: 0.85rem; }
+  .shell .bar:has([aria-label="Voice"]) h1 { flex-basis: calc(100% - 15.5rem); font-size: 0.85rem; }
   .shell .bar:has([aria-label="Voice"]) .mute { font-size: 0.74rem; padding: 0.2em 0.4em; }
 
   .plan-toggle { display: flex; justify-content: space-between; align-items: center; width: 100%; border: 0; border-radius: 0; background: transparent; }
@@ -405,6 +405,11 @@ input[type="radio"] { accent-color: var(--haldi); width: 1.1rem; height: 1.1rem;
   .card h2 { font-size: 1.2rem; }
   .card .evidence { padding: 0.5rem 0.7rem; margin-bottom: 0.6rem; }
   .drag-hint { display: block; }
+  .caption { padding: 0.25rem 0.6rem; }
+  .caption h2 { display: none; }
+  .lead-news { top: calc(var(--banner, 0px) + 0.15rem); max-width: calc(100vw - 6.6rem); }
+  .lead-news p { padding: 0.1rem 0.6rem; font-size: 0.8rem; line-height: 1.15; }
+  .shell:has([aria-label="Voice"]) .lead-news { max-width: calc(100vw - 11rem); }
   .drawer { padding: 0; }
 
   .talk-screen { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 35%) minmax(0, 1fr); gap: 0; padding: 0 0.5rem; }

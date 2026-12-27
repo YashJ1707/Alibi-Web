@@ -353,7 +353,7 @@ test('questions that open or close are news until read; anything else is not', (
   assert.deepEqual(more.news.map((n) => [n.id, n.closed]), [['a', true], ['c', true]], 'the later news of the same question');
   const crowd = reducer(more, { type: 'done', answer: leads(lead('a', true), lead('b', true), lead('c', true)) });
   assert.deepEqual(crowd.news.map((n) => n.id), ['c', 'b'], 'the latest two only');
-  assert.deepEqual(reducer(more, { type: 'newsRead' }).news, []);
+  assert.deepEqual(reducer(crowd, { type: 'newsRead' }).news.map((n) => n.id), ['b'], 'read one at a time');
 });
 
 test('the notebook and the leads take turns', () => {

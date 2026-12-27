@@ -85,6 +85,8 @@ test('an invalid reply is retried once, saying what was wrong', async () => {
   assert.deepEqual(logs.map((l) => [l.move, l.error === null]), [['confess', false], ['withhold', true]]);
 });
 
+const lost = (name: string) => `A fault in the game lost ${name}'s answer. This was not a refusal: no question was used, so ask again.`;
+
 test('two invalid replies withhold with a fallback line, even under pressure', async () => {
   const { s, client } = session(() => ({ line: 'x', move: 'withhold', claimIds: [] }));
   lookAround(s, 'wash');
@@ -101,7 +103,7 @@ test('an outage is announced and not charged', async () => {
   await s.talk('bela', 'Well?');
   assert.equal(client.requests.length, 2);
   assert.equal(s.view.questionsLeft, 40);
-  assert.deepEqual(s.view.notices.map((n) => n.text), ['Bela would not answer.']);
+  assert.deepEqual(s.view.notices.map((n) => n.text), [lost('Bela')]);
   assert.ok(FALLBACK_LINES.includes(s.view.transcripts.bela![0]!.line));
   assert.deepEqual(logs.map((l) => l.error), ['boom', 'boom']);
   await s.end();
@@ -124,7 +126,7 @@ test('a failed message call sends nothing, and an outage in a round is announced
   });
   await s.talk('bela', 'Well?');
   await s.end();
-  assert.deepEqual(s.view.notices.map((n) => n.text), ['Chet could not be reached between interviews.']);
+  assert.deepEqual(s.view.notices.map((n) => n.text), ['A fault in the game: Chet could not be reached between interviews and sent no word.']);
 });
 
 test('only one action at a time', async () => {

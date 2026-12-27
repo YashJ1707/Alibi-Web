@@ -112,6 +112,8 @@ function storyNotice(c: CaseFile, state: GameState, claim: Claim, shownIds: stri
   for (const id of conjunctions.flat()) {
     const source: Source | undefined = s.known[id];
     if (source?.via === 'message') {
+      // Their own interview set off that round: naming them would read as talking to themselves.
+      if (source.afterSpeakingTo === claim.speakerId) return `${who}'s story changed after the household talked.`;
       return `${who}'s story changed after you spoke to ${shortName(suspect(c, source.afterSpeakingTo))}.`;
     }
   }
@@ -135,9 +137,11 @@ export function applyReply(
     next.notebook.claimIds.push(id);
     s.known[id] ??= { via: 'said' };
     for (const clueId of claim.reveals ?? []) {
-      if (!next.notebook.clueIds.includes(clueId)) next.notebook.clueIds.push(clueId);
       s.known[clueId] ??= { via: 'said' };
-      if (!revealedIds.includes(clueId)) revealedIds.push(clueId);
+      // Only what is new to the player is handed over.
+      if (next.notebook.clueIds.includes(clueId)) continue;
+      next.notebook.clueIds.push(clueId);
+      revealedIds.push(clueId);
     }
     if (claim.replaces?.length) {
       next.retired.push(...claim.replaces.filter((old) => !next.retired.includes(old)));

@@ -12,6 +12,9 @@ import { createServer } from 'vite';
 import type { ViteDevServer } from 'vite';
 import { fixtureSession } from '../../testing/fixture.ts';
 import { lookAround, session } from '../../testing/support.ts';
+import { addNote, join as joinCards, label, linkKey, place, readBoard, writeNote } from '../src/board/board.ts';
+import type { Board as BoardState } from '../src/board/board.ts';
+import { itemsOf } from '../src/board/items.ts';
 import { initialState } from '../src/state.ts';
 import type { UiState } from '../src/state.ts';
 
@@ -378,8 +381,9 @@ test('leads are one press away in a room and in a talk, counting those still ope
 test('lead news shows in the room and in a talk', async () => {
   const news = [{ id: 'a', question: 'Who was up?', closed: false }, { id: 'b', question: 'Who left?', closed: true }];
   const html = await game({ view: fixtureSession().s.view, opened: true, news });
-  assert.match(html, /To find out<\/b> Who was up\?.*Answered<\/b> Who left\?/);
-  assert.match(await game({ view: fixtureSession().s.view, opened: true, visiting: 'dev', news }), /Answered<\/b> Who left\?/);
+  assert.match(html, /To find out<\/b> Who was up\?/);
+  assert.doesNotMatch(html, /Who left\?/, 'one at a time');
+  assert.match(await game({ view: fixtureSession().s.view, opened: true, visiting: 'dev', news: news.slice(1) }), /Answered<\/b> Who left\?/);
 });
 
 test('a room offers the ways out that the case gives it, and no others', async () => {
@@ -438,4 +442,84 @@ test('once the most that can be shown is marked, the rest are off and the notebo
   };
   assert.deepEqual(await notebook(view.maxShown - 1), { off: 0, says: false });
   assert.deepEqual(await notebook(view.maxShown), { off: ids.length - view.maxShown, says: true });
+});
+
+/** A board with a find, two statements, a note and a string, over a game that holds just those. */
+async function boardState(): Promise<Partial<UiState>> {
+  const view = structuredClone(await played());
+  const speakerId = view.suspects[0]!.id;
+  view.notebook.claims = [
+    { id: 'one', speakerId, text: 'Slept by eleven.', brokenShown: true, retired: true },
+    { id: 'two', speakerId, text: 'Heard a car.', brokenShown: false, retired: false },
+  ];
+  const ids = ['v:victim', `p:${speakerId}`, 'k:one', 'k:two', 'c:E3'];
+  let board: BoardState = { cards: [], notes: {}, links: [] };
+  ids.forEach((id, i) => { board = place(board, id, { x: 100 + i * 300, y: 100 }); });
+  board = label(joinCards(addNote(board, { x: 900, y: 900 })!.board, 'c:E3', `p:${speakerId}`), linkKey('c:E3', `p:${speakerId}`), 'same shawl?');
+  return { view, opened: true, board: writeNote(board, 'n:1', 'Ask <again>'), boardOpen: true };
+}
+
+test('the board shows the cards, how statements stand, the notes and the strings, in words too', async () => {
+  const state = await boardState();
+  const html = await game(state);
+  assert.match(html, /role="dialog"[^>]*aria-label="Evidence board"/);
+  assert.equal(html.match(/data-card=/g)!.length, 6);
+  assert.equal(html.match(/Does not fit/g)!.length, 1);
+  assert.equal(html.match(/Story since changed/g)!.length, 1);
+  assert.ok(html.includes('Ask &lt;again&gt;'));
+  assert.match(html, /aria-label="Suspect: [^"]*joined to Green shawl \(same shawl\?\)"/);
+  assert.match(html, /aria-label="Statement: [^"]*does not fit, story since changed, no strings"/);
+  assert.match(html, /aria-label="Label for the string from Green shawl to /);
+  assert.equal(html.match(/data-string=/g)!.length, 1);
+  // What is not pinned waits beside it.
+  const waiting = state.view!.suspects.length - 1 + state.view!.notebook.clues.length - 1;
+  assert.equal(html.match(/aria-label="Pin up: /g)!.length, waiting);
+  assert.match(html, /class="shell[^"]*" style="visibility:hidden"/, 'nothing behind it can be reached');
+  assert.doesNotMatch(await game({ ...state, boardOpen: false }), /Evidence board/);
+});
+
+test('a card the view no longer holds is not drawn, nor is its string', async () => {
+  const state = await boardState();
+  state.view!.notebook.clues = state.view!.notebook.clues.filter((c) => c.id !== 'E3');
+  const html = await render('/src/components/Board.tsx', 'Board', { view: state.view, board: readBoard(state.board, itemsOf(state.view!).map((x) => x.id)), onChange: noop, onClose: noop });
+  assert.doesNotMatch(html, /c:E3|data-string/);
+});
+
+test('the clock starts when the case does', async () => {
+  const { view } = fixtureSession().s;
+  const at = (startTime: string, questionsLeft: number) => game({ view: { ...view, brief: { ...view.brief, startTime }, questionsLeft }, opened: true });
+  assert.match(await at('09:05', view.questionsTotal), /9:05 am/);
+  assert.match(await at('09:05', 0), /1:05 pm/);
+  assert.match(await at('23:30', 0), /3:30 am/);
+});
+
+test('the board is opened from the header, the notebook and the ending', async () => {
+  const state = await boardState();
+  assert.match(await game({ ...state, boardOpen: false }), />Board<\/button>/);
+  assert.match(await game({ ...state, boardOpen: false, notebook: true }), /Open the evidence board/);
+  const view = { ...state.view!, status: 'solved' as const, ending: { timeline: [], explain: [] } };
+  const over = await game({ ...state, view, boardOpen: false });
+  assert.match(over, /Look at your board/);
+  assert.doesNotMatch(over, /data-card/);
+  const looked = await game({ ...state, view });
+  assert.equal(looked.match(/data-card=/g)!.length, 6);
+});
+
+test('a card can be shown to a suspect, up to the limit, and not once the game is over', async () => {
+  const { view, board } = await boardState();
+  const items = new Map(itemsOf(view!).map((x) => [x.id, x]));
+  const [first, second, third] = view!.suspects;
+  const panel = (attached: Record<string, string[]>, show = true) => render('/src/components/BoardPanel.tsx', 'BoardPanel', {
+    view, board: { ...board!, notes: {}, cards: board!.cards.filter((c) => items.has(c.id)) }, items, waiting: [], picked: 'c:E3', joining: null,
+    ...(show ? { show: { attached, disabled: false, toggle: noop, canVisit: (id: string) => id === first!.id, visit: noop } } : {}),
+  });
+  const none = await panel({});
+  assert.match(none, /Show this to/);
+  assert.doesNotMatch(none, /aria-pressed="false" disabled=""|Go to/);
+  const chosen = await panel({ [first!.id]: ['E3'], [second!.id]: ['x', 'y', 'z'], [third!.id]: ['E3'] });
+  assert.match(chosen, /Goes with your next question to [A-Za-z]+ \(1 of 3\)/);
+  assert.equal(chosen.match(/>Go to /g)!.length, 1);
+  assert.match(chosen, /already has 3 things to look at/);
+  assert.equal(chosen.match(/aria-pressed="false" disabled=""/g)!.length, 1);
+  assert.doesNotMatch(await panel({}, false), /Show this to/);
 });

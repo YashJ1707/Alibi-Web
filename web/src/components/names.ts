@@ -22,8 +22,10 @@ export function morning(view: PlayerView): number {
   return Math.min(1, Math.max(0, (view.questionsTotal - view.questionsLeft) / view.questionsTotal));
 }
 
-/** 6:40 am, moving toward 10:40 am as questions are used. */
+/** From when the case starts to four hours later, as questions are used. */
 export function clockText(view: PlayerView): string {
-  const minutes = 6 * 60 + 40 + Math.round(morning(view) * 240);
-  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')} am`;
+  const [hour = 0, minute = 0] = view.brief.startTime.split(':').map(Number);
+  const minutes = (hour * 60 + minute + Math.round(morning(view) * 240)) % (24 * 60);
+  const h = Math.floor(minutes / 60);
+  return `${h % 12 || 12}:${String(minutes % 60).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
 }

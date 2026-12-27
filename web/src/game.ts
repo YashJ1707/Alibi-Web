@@ -1,9 +1,11 @@
 // Talks to the server and reports to the reducer. No React here.
 import { ApiError } from './api.ts';
 import type { Answer, Api } from './api.ts';
+import type { Board } from './board/board.ts';
 import type { Action, Pending } from './state.ts';
 
 const KEY = 'alibi.game';
+const BOARD_KEY = 'alibi.board';
 
 export type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
@@ -76,6 +78,18 @@ export const keepPlace = (store: Store, at: string) => keep(store, () => ({ at }
 
 export const keepFound = (store: Store, propId: string, ids: string[]) =>
   keep(store, (old) => ({ found: { ...old.found, [propId]: ids } }));
+
+/** The board belongs to one game: another game's is not this one's. */
+export function savedBoard(store: Store, gameId: string): unknown {
+  try {
+    const data = JSON.parse(store.getItem(BOARD_KEY) ?? 'null') as { game?: unknown; board?: unknown } | null;
+    return data?.game === gameId ? data.board : null;
+  } catch {
+    return null;
+  }
+}
+
+export const keepBoard = (store: Store, gameId: string, board: Board) => store.setItem(BOARD_KEY, JSON.stringify({ game: gameId, board }));
 
 /** Picks up a game, including one reloaded while an interrogation was being ended. */
 async function resume(deps: Deps, old: Saved, first: Answer): Promise<void> {

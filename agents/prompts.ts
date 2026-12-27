@@ -1,7 +1,7 @@
 // Everything a model sees is assembled here, field by field, from an allow-list:
 // the suspect's own persona, motive, knowledge, history, messages and known ids, the
 // public brief and public names, and the claims the engine offers this turn.
-import { MAX_CLAIMS, MAX_LINE, suspectState } from '../engine/rules.ts';
+import { isWithdrawn, MAX_CLAIMS, MAX_LINE, suspectState } from '../engine/rules.ts';
 import type { CaseFile, GameState, MoveOption, RecipientOptions, Suspect } from '../engine/types.ts';
 
 function find(c: CaseFile, id: string): Suspect {
@@ -62,7 +62,7 @@ function memory(c: CaseFile, state: GameState, suspectId: string) {
   const name = (id: string) => find(c, id).name;
   // Only what this suspect has themselves told the inspector: what still stands, and what they took back.
   const told = c.claims.filter((x) => x.speakerId === suspectId && state.notebook.claimIds.includes(x.id));
-  const takenBack = new Set(told.filter((x) => state.retired.includes(x.id)).map((x) => x.id));
+  const takenBack = new Set(told.filter((x) => isWithdrawn(c, state, x.id)).map((x) => x.id));
   // Shown false, and no other story told yet.
   const caught = new Set(told.filter((x) => state.broken.includes(x.id) && !takenBack.has(x.id)).map((x) => x.id));
   const dropped = (id: string) => takenBack.has(id) || caught.has(id);

@@ -23,6 +23,10 @@ export function str(v: unknown, path: string): string {
   if (typeof v !== 'string' || v.trim() === '') fail(path, 'a non-empty string');
   return v;
 }
+function clock(v: unknown, path: string): string {
+  if (typeof v !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) fail(path, 'a time as "HH:MM", 24-hour');
+  return v;
+}
 function num(v: unknown, path: string): number {
   if (typeof v !== 'number' || !Number.isInteger(v) || v < 0) fail(path, 'a non-negative integer');
   return v;
@@ -154,7 +158,7 @@ export function parseCase(data: unknown): CaseDraft {
     'id', 'title', 'tagline', 'basedOn', 'brief', 'intro', 'common', 'limits', 'motives', 'clues', 'startPlaceId',
     'startClueIds', 'places', 'suspects', 'claims', 'leads', 'timeline', 'solution',
   ]);
-  const brief = obj(o.brief, 'brief', ['where', 'when', 'text']);
+  const brief = obj(o.brief, 'brief', ['where', 'when', 'text', 'startTime']);
   const limits = obj(o.limits, 'limits', ['questions', 'accusations', 'wrongAccusationCost']);
   const solution = obj(o.solution, 'solution', ['culpritId', 'motiveId', 'proofIds', 'explain']);
   return {
@@ -162,7 +166,10 @@ export function parseCase(data: unknown): CaseDraft {
     title: str(o.title, 'title'),
     tagline: str(o.tagline, 'tagline'),
     ...(o.basedOn === undefined ? {} : { basedOn: str(o.basedOn, 'basedOn') }),
-    brief: { where: str(brief.where, 'brief.where'), when: str(brief.when, 'brief.when'), text: str(brief.text, 'brief.text') },
+    brief: {
+      where: str(brief.where, 'brief.where'), when: str(brief.when, 'brief.when'), text: str(brief.text, 'brief.text'),
+      ...(brief.startTime === undefined ? {} : { startTime: clock(brief.startTime, 'brief.startTime') }),
+    },
     intro: list(o.intro, 'intro', panel),
     common: strings(o.common, 'common'),
     limits: {

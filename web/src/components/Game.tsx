@@ -64,7 +64,7 @@ function screen({ state, actions, extra, audio }: Props) {
       </main>
     );
   }
-  if (view.status !== 'playing') return <Ending view={view} onNew={actions.newGame} />;
+  if (view.status !== 'playing') return <Ending view={view} board={state.boardOpen ? state.board : null} onBoard={actions.board} onArrange={actions.arrange} onNew={actions.newGame} />;
   if (!state.opened) return <Intro view={view} onOpen={actions.open} onLeave={actions.newGame} />;
 
   const busy = state.pending !== null;

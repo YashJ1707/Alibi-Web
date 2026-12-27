@@ -173,3 +173,29 @@ test('a gate needing more than three things is met over several questions', () =
   assert.ok(!options(state, ['C-log']).includes('a-confess'), 'the fourth alone is not enough');
   assert.deepEqual(options(first, ['C-log']), ['a-confess'], 'the three shown earlier still count');
 });
+
+test('a clue the player already has is not handed over again', () => {
+  const roof = turn(c, searchAll(c, fresh(), 'roof'), 'dev', ['C-cans'], ['d-roof']);
+  const told = turn(c, roof, 'dev', ['d-roof'], ['d-photo']);
+  assert.deepEqual(told.suspects.dev!.history.at(-1)!.revealedIds, ['C-photo']);
+  const had = structuredClone(roof);
+  had.notebook.clueIds.push('C-photo');
+  const again = turn(c, had, 'dev', ['d-roof'], ['d-photo']);
+  assert.deepEqual(again.suspects.dev!.history.at(-1)!.revealedIds, []);
+  assert.deepEqual(again.notebook.clueIds.filter((id) => id === 'C-photo'), ['C-photo']);
+  assert.ok(again.suspects.dev!.known['C-photo'], 'they still know they gave it');
+});
+
+test('a change brought on by the round after their own interview does not name them', () => {
+  // Bela's new story rests on something told in the round that followed their own questioning.
+  const custom = fixtureCase();
+  custom.claims.find((x) => x.id === 'b-scarf')!.unlock = [['msg:chet']];
+  const change = (interviewed: string) => {
+    let state = turn(custom, newGame(custom, 'g'), 'bela', [], ['b-asleep']);
+    state.suspects.bela!.known['msg:chet'] = { via: 'message', afterSpeakingTo: interviewed };
+    state = turn(custom, state, 'bela', [], ['b-scarf']);
+    return texts(state).at(-1);
+  };
+  assert.equal(change('bela'), "Bela's story changed after the household talked.");
+  assert.equal(change('chet'), "Bela's story changed after you spoke to Chet.");
+});

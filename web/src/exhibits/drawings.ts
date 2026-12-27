@@ -1,7 +1,7 @@
 import type { ExhibitKind } from '../../../engine/types.ts';
 import type { ExhibitArt } from './art.ts';
-import { calendarParcel, cashBox, cutPane, forcedDoor, officeWindow, paperKnife, tiedBundle, wallCalendar } from './bombay-objects.tsx';
-import { beatBook, exerciseBook, mantelPhoto, pawnReceipt, postedLetter, typedList } from './bombay-papers.tsx';
+import { calendarParcel, cashBox, cutPane, forcedDoor, officeWindow, paperKnife, portDecanter, tiedBundle, wallCalendar } from './bombay-objects.tsx';
+import { beatBook, exerciseBook, mantelPhoto, pawnReceipt, postedLetter, typedList, weekList } from './bombay-papers.tsx';
 import { chakliPacket, chequeBook, emptyEnvelope, foldedLetter, visitingCard } from './finds.tsx';
 import { cansAndCap, muddyChappals, oilLamp, plainObject, silkShawl } from './objects.tsx';
 import { doctorNote, plainDocument, plainReceipt, pocketDiary, printedWill, saleDeed } from './papers.tsx';
@@ -40,6 +40,8 @@ export const ART: Record<string, ExhibitArt> = {
   'pawn-receipt': pawnReceipt,
   'exercise-book': exerciseBook,
   'office-window': officeWindow,
+  'week-list': weekList,
+  'port-decanter': portDecanter,
 };
 
 /** For an exhibit with no drawing of its own. */

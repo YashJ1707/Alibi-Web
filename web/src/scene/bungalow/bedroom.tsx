@@ -109,16 +109,20 @@ export const bedroom: Place = {
           <Shadow x={1208} y={702} rx={106} />
           <path d="M1124 590 h12 l-4 112 h-7Z M1292 590 h-12 l4 112 h7Z" fill={dark} /><path d="M1132 566 H1284 V626 H1132Z" fill={teakLow} /><path d="M1146 580 H1270 V614 H1146Z" fill={teak} stroke={dark} strokeWidth="3" /><circle cx="1208" cy="597" r="6" fill={BRASS_LIT} /><path d="M1130 664 H1286 v9 H1130Z" fill={teak} />
           <path d="M1126 534 H1290 L1312 562 H1104Z" fill={mix('#66564c', '#b17c4a', light)} /><path d="M1104 562 H1312 v12 H1104Z" fill={teak} />
-          <path d="M1118 552 v-34 h22 v34Z" fill="#dfeff0" opacity="0.55" stroke="#eef7f6" strokeWidth="2.5" /><path d="M1119 534 h20 v17 h-20Z" fill="#b9d6d8" opacity="0.7" />
+          <g transform="translate(6 -8)"><path d="M1118 552 v-34 h22 v34Z" fill="#dfeff0" opacity="0.55" stroke="#eef7f6" strokeWidth="2.5" /><path d="M1119 534 h20 v17 h-20Z" fill="#b9d6d8" opacity="0.7" /></g>
+          {/* A stand for a watch: a little hook over a velvet pad. */}
+          <g transform="translate(-78 -16)">
+          <path d="M1232 560 h30 l-3 -7 h-24Z" fill={dark} /><path d="M1236 553 V514 q0 -10 11 -10 q11 0 11 9" stroke={BRASS} strokeWidth="4.5" fill="none" /><path d="M1238 526 q9 -5 18 0 v22 h-18Z" fill="#74263b" /><path d="M1258 512 v7 q-1 4 -5 3" stroke={BRASS_LIT} strokeWidth="3.5" fill="none" />
+          </g>
+          <g transform="translate(38 0)">
           {/* The thick book, with something long in it for a bookmark. */}
           <path d="M1156 534 l56 -4 l22 4 l-3 12 l-72 2Z" fill="#f5efda" stroke="#8b8a7e" strokeWidth="1.5" transform="translate(16 -8)" />
           <path d="M1152 552 V526 H1226 V552Z" fill="#33594f" /><path d="M1156 547 V531 H1229 V547Z" fill={PAPER} /><path d="M1158 535 h70 M1158 540 h70 M1158 544 h70" stroke="#b3ab98" strokeWidth="1.4" /><path d="M1150 522 H1228 v7 H1150Z M1150 548 H1228 v7 H1150Z" fill="#3f6e61" /><path d="M1150 522 q-7 16 0 33 h6 V522Z" fill="#294a41" />
           <path d="M1198 529 L1258 520 L1262 533 L1200 541Z" fill="#fbf6e2" stroke="#8b8a7e" strokeWidth="1.6" /><path d="M1244 523 l10 -1.5 l2 8 l-10 1.5Z" fill="#a8453c" />
-          <g fill="#dfeef0" fillOpacity="0.55" stroke={INK} strokeWidth="3"><ellipse cx="1172" cy="514" rx="13" ry="8" /><ellipse cx="1204" cy="514" rx="13" ry="8" /><path d="M1185 512 q3 -4 6 0 M1159 512 l-6 7 M1217 512 l5 7" fill="none" /></g>
-          {/* A stand for a watch: a little hook over a velvet pad. */}
-          <g transform="translate(24 -4)">
-          <path d="M1232 560 h30 l-3 -7 h-24Z" fill={dark} /><path d="M1236 553 V514 q0 -10 11 -10 q11 0 11 9" stroke={BRASS} strokeWidth="4.5" fill="none" /><path d="M1238 526 q9 -5 18 0 v22 h-18Z" fill="#74263b" /><path d="M1258 512 v7 q-1 4 -5 3" stroke={BRASS_LIT} strokeWidth="3.5" fill="none" />
           </g>
+          {/* His spectacles, folded on a handwritten list. */}
+          <path d="M1122 547 L1180 545 L1185 560 L1115 562Z" fill={PAPER} stroke="#8b8a7e" strokeWidth="1.5" /><path d="M1128 550 h16 M1160 548 h16 M1126 554 h50 M1123 558 h38" stroke="#5b5d68" strokeWidth="1.5" />
+          <g fill="#dfeef0" fillOpacity="0.5" stroke={INK} strokeWidth="2.8"><ellipse cx="1139" cy="554" rx="11" ry="5.5" /><ellipse cx="1165" cy="553" rx="11" ry="5.5" /><path d="M1150 553 q2 -3 4 0 M1130 550 L1166 546 M1174 549 L1138 547" fill="none" /></g>
 
           {/* A small lamp on the floor by the bed, and a few white flowers. */}
           <path d="M1086 806 h54 l-7 16 h-40Z" fill={teak} />

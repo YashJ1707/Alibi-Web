@@ -169,7 +169,7 @@ const gardenDoor: CloseUpArt = {
         {/* Where something flat went in beside the lock. */}
         <Slot at="translate(566 330) rotate(82) scale(1.5)" /><Slot at="translate(434 450) rotate(74) scale(1.5)" /><Slot at="translate(432 550) rotate(96) scale(1.5)" /><Slot at="translate(574 690) rotate(88) scale(1.5)" />
         {/* Splinters and flakes, indoors. */}
-        <g>{range(16).map((i) => { const x = 680 + ((i * 37) % 100) * 5.8; const y = 872 + chance(i + 20) * 56; return <path key={i} d={`M${x} ${y} l${20 + chance(i + 4) * 44} ${chance(i + 9) * 24 - 12} l-10 9Z`} fill={i % 3 ? BARE : GREEN.lit} />; })}</g>
+        <g>{range(16).map((i) => { const x = i % 4 ? 672 + chance(i + 31) * 44 : 1262 + chance(i + 31) * 90; const y = 756 + ((i * 7) % 16) * 6.6; return <path key={i} d={`M${x} ${y} l${20 + chance(i + 4) * 44} ${chance(i + 9) * 24 - 12} l-10 9Z`} fill={i % 3 ? BARE : GREEN.lit} />; })}</g>
         {visible.has('door-mat') && (
           <g>
             <path d="M790 752 H1210 L1256 852 H748Z" fill={SHADE} opacity="0.35" transform="translate(4 8)" /><path d="M790 748 H1210 L1252 846 H752Z" fill="#c49a58" /><path d="M806 760 H1194 L1226 834 H778Z" fill="none" stroke="#7a5426" strokeWidth="8" />

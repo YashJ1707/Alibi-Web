@@ -82,7 +82,8 @@ export interface CaseFile {
   intro: IntroPanel[];
   /** Harmless facts every suspect knows. */
   common: string[];
-  brief: { where: string; when: string; text: string };
+  /** startTime is when the inspector's clock starts, as 24-hour "HH:MM". */
+  brief: { where: string; when: string; text: string; startTime?: string };
   limits: { questions: number; accusations: number; wrongAccusationCost: number };
   motives: Motive[];
   clues: Clue[];

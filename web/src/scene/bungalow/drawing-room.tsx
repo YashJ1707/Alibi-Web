@@ -36,7 +36,7 @@ export const drawingRoom: Place = {
     mantel: { x: 420, y: 296, w: 320, h: 256 },
     decanter: { x: 486, y: 566, w: 172, h: 280 },
     'veranda-door': { x: 752, y: 168, w: 206, h: 450 },
-    wireless: { x: 1272, y: 356, w: 284, h: 450 },
+    wireless: { x: 1272, y: 412, w: 284, h: 394 },
   },
   exits: { hall: { x: 52, y: 262, w: 136, h: 352 } },
   paint(light, id) {
@@ -123,16 +123,21 @@ export const drawingRoom: Place = {
           <SmallTable x={572} y={838} s={1.24} light={light} />
           <ellipse cx="572" cy="678" rx="60" ry="10" fill="#c9cdd2" /><ellipse cx="572" cy="676" rx="52" ry="7" fill="#eef1f2" />
           <path d="M542 672 Q516 668 520 640 Q524 616 550 610 V592 h20 V610 Q596 616 600 640 Q604 668 578 672Z" fill="#dcebec" opacity="0.6" stroke="#f3fafa" strokeWidth="2.5" />
-          <path d="M521 646 Q560 652 599 646 Q600 666 578 670 H542 Q520 666 521 646Z" fill="#7a1f33" /><path d="M550 592 h20 l4 -5 h-28Z" fill="#eef6f6" /><path d="M560 587 l-13 -10 q13 -14 26 0Z" fill="#dcebec" stroke="#f8fcfc" strokeWidth="2.5" /><path d="M530 636 Q532 622 546 618" stroke="#fff" strokeWidth="4" fill="none" strokeLinecap="round" />
-          <path d="M541 624 h42 v32 h-42Z" fill={PAPER} stroke="#8b8a7e" strokeWidth="1.4" /><path d="M547 629 v23 M577 629 v23" stroke="#77756c" strokeWidth="1.4" /><path d="M547 631 h6 M547 635 h6 M547 639 h6 M547 643 h6 M571 632 h6 M571 638 h6 M571 645 h6 M571 650 h6" stroke="#4c5058" strokeWidth="2" />
+          <path d="M522 651 Q560 656 598 651 Q596 667 578 670 H542 Q524 667 522 651Z" fill="#7a1f33" /><path d="M550 592 h20 l4 -5 h-28Z" fill="#eef6f6" /><path d="M560 587 l-13 -10 q13 -14 26 0Z" fill="#dcebec" stroke="#f8fcfc" strokeWidth="2.5" /><path d="M530 636 Q532 622 546 618" stroke="#fff" strokeWidth="4" fill="none" strokeLinecap="round" />
+          <path d="M541 624 h42 v32 h-42Z" fill={PAPER} stroke="#8b8a7e" strokeWidth="1.4" /><path d="M547 629 v23 M577 629 v23" stroke="#77756c" strokeWidth="1.4" /><g fill="#b9b5a8">{[631, 637, 644, 649].map((y) => <ellipse key={y} cx="574" cy={y} rx="6" ry="2.6" />)}</g><path d="M547 631 h6 M547 635 h6 M547 639 h10 M571 632 h6 M571 638 h6 M571 645 h6 M571 650 h6" stroke="#4c5058" strokeWidth="2" />
           <path d="M610 642 h22 q0 17 -8 19 v11 h7 v3 h-20 v-3 h7 v-11 q-8 -2 -8 -19Z" fill="#dcebec" opacity="0.8" stroke="#f3fafa" strokeWidth="1.8" /><path d="M612 651 h18 q-2 9 -9 9 q-7 0 -9 -9Z" fill="#7a1f33" />
 
           {/* The wireless on its stand, dial alight. */}
           <Shadow x={1330} y={690} rx={64} />
           <path d="M1284 562 h100 v118 h-12 v-60 h-76 v60 h-12Z" fill={teakLow} /><path d="M1276 552 h116 v14 h-116Z" fill={teak} />
-          <Glow id={`${id}-dial`} x={1334} y={500} r={120} light={light} o={0.55} />
-          <path d="M1286 552 V424 Q1288 370 1334 366 Q1380 370 1382 424 V552Z" fill={teak} stroke={dark} strokeWidth="4" /><path d="M1300 478 V428 Q1302 386 1334 382 Q1366 386 1368 428 V478Z" fill={mix('#8a7a5a', '#cfb27a', light)} /><path d="M1312 478 V404 M1323 478 V390 M1334 478 V384 M1345 478 V390 M1356 478 V404 M1300 440 H1368" stroke={teakLow} strokeWidth="5" />
-          <path d="M1308 508 q26 -22 52 0 v8 h-52Z" fill="#ffdf95" stroke={BRASS} strokeWidth="3" /><path d="M1334 514 l10 -11" stroke="#a8322a" strokeWidth="2.5" /><circle cx="1306" cy="534" r="7.5" fill={BRASS_LIT} /><circle cx="1334" cy="534" r="7.5" fill={BRASS_LIT} /><circle cx="1362" cy="534" r="7.5" fill={BRASS_LIT} />
+          <Glow id={`${id}-dial`} x={1334} y={516} r={110} light={light} o={0.55} />
+          <g transform="translate(1245 392) scale(0.25)">
+            <path d="M130 640 V330 Q140 130 354 124 Q570 130 580 330 V640Z" fill={teak} stroke={dark} strokeWidth="14" />
+            <path d="M170 420 V336 Q180 176 354 170 Q530 176 540 336 V420Z" fill={mix('#8a7a5a', '#cfb27a', light)} />
+            <path d="M354 170 V420 M262 192 Q290 320 262 420 M446 192 Q418 320 446 420 M170 330 Q354 290 540 330 M170 420 V336 Q180 176 354 170 Q530 176 540 336 V420Z" stroke={teakLow} strokeWidth="15" fill="none" />
+            <path d="M264 446 H446 V548 H264Z" fill="#ffdf95" stroke={BRASS} strokeWidth="11" /><path d="M284 530 a72 72 0 0 1 142 0" stroke="#7a4a1c" strokeWidth="7" fill="none" /><path d="M355 532 L388 470" stroke="#a8322a" strokeWidth="9" />
+            {[210, 354, 500].map((x) => <circle key={x} cx={x} cy="594" r="25" fill={INK} stroke={BRASS} strokeWidth="5" />)}
+          </g>
 
           {/* The big chair: flowered, with a dent in it. */}
           <Shadow x={1470} y={796} rx={106} />

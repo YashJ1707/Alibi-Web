@@ -1,5 +1,6 @@
 // What the screen is showing. Game facts come only from the server's view.
 import type { PlayerView } from '../../engine/view.ts';
+import type { Board } from './board/board.ts';
 import type { Answer, CaseList, CaseSummary } from './api.ts';
 
 export type Notice = PlayerView['notices'][number];
@@ -48,7 +49,11 @@ export interface UiState {
   notebook: boolean;
   /** The drawer of things still to learn. It and the notebook take turns. */
   leads: boolean;
+  /** Read out one at a time, the first first. */
   news: News[];
+  /** The evidence board, once it has been looked at. It is the player's own and stays in this browser. */
+  board: Board | null;
+  boardOpen: boolean;
   /** The pairs seen talking have been left behind: no more bubbles over them. */
   hushed: boolean;
   accusing: boolean;
@@ -60,7 +65,7 @@ const MAX_NEWS = 2;
 export const initialState: UiState = {
   view: null, cases: null, wrongAccusationCost: 0, testMode: false, voiceReady: false, listenReady: false, opened: false, visiting: null, pending: null, error: null,
   drafts: {}, attached: {}, fresh: [], afterwards: null, accusing: false,
-  at: null, closeup: null, found: {}, notebook: false, leads: false, news: [], hushed: false,
+  at: null, closeup: null, found: {}, notebook: false, leads: false, news: [], board: null, boardOpen: false, hushed: false,
 };
 
 export type Action =
@@ -76,6 +81,8 @@ export type Action =
   | { type: 'notebook'; open: boolean }
   | { type: 'leads'; open: boolean }
   | { type: 'newsRead' }
+  | { type: 'board'; board: Board }
+  | { type: 'boardOpen'; open: boolean }
   | { type: 'dismissFresh' }
   | { type: 'leave' }
   | { type: 'draft'; suspectId: string; text: string }
@@ -164,7 +171,7 @@ export function reducer(state: UiState, action: Action): UiState {
     case 'open':
       return { ...state, opened: true };
     case 'visit':
-      return { ...state, visiting: action.suspectId, at: action.place, error: null, fresh: [], afterwards: null, closeup: null };
+      return { ...state, visiting: action.suspectId, at: action.place, error: null, fresh: [], afterwards: null, closeup: null, boardOpen: false };
     case 'go':
       return { ...state, at: action.placeId, error: null, fresh: [], afterwards: null, closeup: null };
     case 'look':
@@ -181,7 +188,11 @@ export function reducer(state: UiState, action: Action): UiState {
     case 'leads':
       return { ...state, leads: action.open, notebook: false };
     case 'newsRead':
-      return { ...state, news: [] };
+      return { ...state, news: state.news.slice(1) };
+    case 'board':
+      return { ...state, board: action.board };
+    case 'boardOpen':
+      return { ...state, boardOpen: action.open, notebook: false, leads: false };
     case 'dismissFresh':
       return { ...state, fresh: [], error: null };
     case 'leave':

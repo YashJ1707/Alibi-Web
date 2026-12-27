@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import { buildReplyInput } from '../agents/prompts.ts';
+import { toPlayerView } from './view.ts';
 import { test } from 'node:test';
 import { offered, searchAll, turn } from '../testing/support.ts';
 import { fixtureCase } from '../testing/fixture.ts';
 import { newGame } from './game.ts';
-import { messageOptions, validateMessage, validateReply } from './rules.ts';
+import { legalMoves, messageOptions, validateMessage, validateReply } from './rules.ts';
 import type { GameState, MoveOption } from './types.ts';
 
 const c = fixtureCase();
@@ -193,4 +195,21 @@ test('small talk never has to carry a claim: withhold is legal unless evidence i
     assert.ok('withhold' in offered(c, searched(), who), who);
     assert.ok('withhold' in offered(c, state, who), who);
   }
+});
+
+test('a true statement that a later one supersedes is not marked as taken back', () => {
+  const custom = fixtureCase();
+  custom.claims.find((x) => x.id === 'a-confess')!.replaces!.push('a-dev-row');
+  let state = turn(custom, searchAll(custom, newGame(custom, 'g'), 'office', 'wash', 'roof'), 'asha', [], ['a-bed']);
+  state = turn(custom, state, 'asha', [], ['a-dev-row']);
+  state = turn(custom, turn(custom, state, 'dev', ['C-cans'], ['d-roof']), 'dev', ['d-roof'], ['d-photo']);
+  state = turn(custom, state, 'asha', ['C-scarf', 'C-photo', 'C-note'], ['a-confess']);
+
+  const marked = Object.fromEntries(toPlayerView(custom, state).notebook.claims.map((x) => [x.id, x.retired]));
+  assert.equal(marked['a-bed'], true);
+  assert.equal(marked['a-dev-row'], false);
+  assert.ok(!Object.values(offered(custom, state, 'asha')).flat().includes('a-dev-row'), 'superseded, so not offered again');
+  const input = buildReplyInput(custom, state, 'asha', { question: 'q', shownIds: [], options: legalMoves(custom, state, 'asha') });
+  assert.ok((input.yourStoryNow as string[]).includes(custom.claims.find((x) => x.id === 'a-dev-row')!.text));
+  assert.ok(!(input.noLongerTrue as string[]).includes(custom.claims.find((x) => x.id === 'a-dev-row')!.text));
 });

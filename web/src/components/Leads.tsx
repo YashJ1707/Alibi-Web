@@ -41,20 +41,18 @@ export function Leads({ leads, onClose }: { leads: Lead[]; onClose: () => void }
 
 export const NEWS_MS = 7000;
 
-/** A small slip saying that a question came up or was answered. It goes away by itself. */
+/** A small slip over the title, saying that a question came up or was answered. One at a time, each for a while. */
 export function LeadNews({ news, onRead }: { news: News[]; onRead: () => void }) {
+  const first = news[0];
+  const key = first && `${first.id}${first.closed}`;
   useEffect(() => {
-    if (!news.length) return;
+    if (!key) return;
     const timer = setTimeout(onRead, NEWS_MS);
     return () => clearTimeout(timer);
-  }, [news, onRead]);
+  }, [key, onRead]);
   return (
     <div className="lead-news" role="status">
-      {news.map((n) => (
-        <p key={`${n.id}${n.closed}`} className={n.closed ? 'closed' : undefined}>
-          {n.closed && <Tick />}<span><b>{n.closed ? 'Answered' : 'To find out'}</b> {n.question}</span>
-        </p>
-      ))}
+      {first && <p key={key}>{first.closed && <Tick />}<span><b>{first.closed ? 'Answered' : 'To find out'}</b> {first.question}</span></p>}
     </div>
   );
 }

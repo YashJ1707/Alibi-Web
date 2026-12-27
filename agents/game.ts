@@ -92,7 +92,8 @@ export class GameSession {
         : engine.applyReply(this.caseFile, { ...this.state, active: turn.state.active }, suspectId, question, [],
           { line: fallbackLine(recent), move: 'withhold', claimIds: [] }, { charge: false });
       if (!asked.value && asked.outage) {
-        next = engine.addNotice(next, 'silent', `${this.name(suspectId)} would not answer.`);
+        next = engine.addNotice(next, 'silent', `A fault in the game lost ${this.name(suspectId)}'s answer. This was not a refusal: `
+          + 'no question was used, so ask again.');
       }
       this.state = next;
       return this.view;
@@ -127,7 +128,7 @@ export class GameSession {
     const messages = results.flatMap((r) => (r.asked?.value ? [{ ...r.asked.value, from: r.id }] : []));
     let next = engine.applyMessageRound(this.caseFile, before, interviewed, messages);
     for (const r of results) {
-      if (r.asked?.down) next = engine.addNotice(next, 'silent', `${this.name(r.id)} could not be reached between interviews.`);
+      if (r.asked?.down) next = engine.addNotice(next, 'silent', `A fault in the game: ${this.name(r.id)} could not be reached between interviews and sent no word.`);
     }
     this.state = next;
   }

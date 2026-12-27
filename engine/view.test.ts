@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import { lookAround } from '../testing/support.ts';
 import { fixtureSession as session } from '../testing/fixture.ts';
 import type { CaseFile } from './types.ts';
+import { newGame } from './game.ts';
+import { toPlayerView } from './view.ts';
 import type { PlayerView } from './view.ts';
 
 const SECRET = 'SECRET-MESSAGE-WORDS';
@@ -124,4 +126,11 @@ test('the ending says which proofs the player found', () => {
     assert.equal(e.found, had.has(e.id), e.id);
   }
   assert.ok(explain.some((e) => e.found) && explain.some((e) => !e.found));
+});
+
+test('the clock starts at the case\'s time, or at 06:40 when the case gives none', () => {
+  const { caseFile: c } = session();
+  const start = (brief: CaseFile['brief']) => toPlayerView({ ...c, brief }, newGame(c, 'g')).brief.startTime;
+  assert.equal(start(c.brief), '06:40');
+  assert.equal(start({ ...c.brief, startTime: '09:00' }), '09:00');
 });

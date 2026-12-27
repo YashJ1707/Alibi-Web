@@ -26,15 +26,17 @@ interface Props {
   view: PlayerView;
   selection?: Selection;
   onClose?: () => void;
+  onBoard?: () => void;
 }
 
-export function Notebook({ view, selection, onClose }: Props) {
+export function Notebook({ view, selection, onClose, onBoard }: Props) {
   const { clues, claims } = view.notebook;
   const full = selection !== undefined && selection.chosen.length >= selection.max;
   return (
     <aside className="notebook" id="notebook" aria-label="Notebook">
       {onClose && <button type="button" className="close" data-autofocus onClick={onClose}>Close</button>}
       <h2>Notebook</h2>
+      {onBoard && <button type="button" className="show" onClick={onBoard}>Open the evidence board</button>}
       {selection && <p className="hint">Mark what you want {selection.name} to see with your next question, up to {selection.max} things.</p>}
       <p className="full" role="status" hidden={!full}>That is {selection?.max}, the most for one question. Take one back, or show the rest with your next question: {selection?.name} will not forget what you have shown.</p>
       <h3>Evidence</h3>

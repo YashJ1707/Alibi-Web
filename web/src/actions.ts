@@ -1,6 +1,8 @@
 // What the player can do, wired to the server and the reducer. No React, so it can be tested.
 import type { Actions } from './components/Game.tsx';
-import { act, chooseCase, keepFound, keepPlace, load, newGame, openCase } from './game.ts';
+import { firstBoard, readBoard } from './board/board.ts';
+import { itemsOf } from './board/items.ts';
+import { act, chooseCase, keepBoard, keepFound, keepPlace, load, newGame, openCase, savedBoard } from './game.ts';
 import type { Deps } from './game.ts';
 import type { PlayerView } from '../../engine/view.ts';
 import type { Pending, UiState } from './state.ts';
@@ -49,6 +51,20 @@ export function createActions(deps: Deps, get: () => UiState): Actions {
     notebook: (open) => dispatch({ type: 'notebook', open }),
     leads: (open) => dispatch({ type: 'leads', open }),
     newsRead: () => dispatch({ type: 'newsRead' }),
+    board: (open) => {
+      const { view, board } = get();
+      if (open && view && !board) {
+        const known = itemsOf(view).map((x) => x.id);
+        dispatch({ type: 'board', board: readBoard(savedBoard(store, view.gameId), known) ?? firstBoard(known) });
+      }
+      dispatch({ type: 'boardOpen', open });
+    },
+    arrange: (board) => {
+      const { view } = get();
+      if (!view) return;
+      keepBoard(store, view.gameId, board);
+      dispatch({ type: 'board', board });
+    },
     closeup: () => dispatch({ type: 'closeup' }),
     dismissAfterwards: () => dispatch({ type: 'dismissAfterwards' }),
     dismissFresh: () => dispatch({ type: 'dismissFresh' }),
