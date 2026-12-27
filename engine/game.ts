@@ -174,24 +174,17 @@ const SEEN = [
   (a: string, b: string) => `A constable saw ${a} take ${b} aside.`,
 ];
 
-/**
- * How much a message can change what its recipient will say: 2 when something new can be said
- * at once, 1 when it is part of the way to (or against) a statement, 0 when it changes nothing.
- */
-function weight(c: CaseFile, before: GameState, after: GameState, to: string, delivered: string[]): number {
-  const fresh = delivered.filter((id) => !suspectState(before, to).known[id]);
-  if (!fresh.length) return 0;
-  const sayable = (state: GameState) => new Set(legalMoves(c, state, to).flatMap((o) => o.claimIds));
-  const had = sayable(before);
-  if ([...sayable(after)].some((id) => !had.has(id))) return 2;
-  const open = c.claims.filter((x) => x.speakerId === to && !after.notebook.claimIds.includes(x.id) && !after.retired.includes(x.id));
-  const bears = open.some((x) => fresh.some((id) => x.brokenBy?.includes(id) || x.unlock?.some((conj) => conj.includes(id))));
-  return bears ? 1 : 0;
+/** Whether what arrived lets the recipient say something they could not say before. */
+function opensSomething(c: CaseFile, before: GameState, after: GameState, to: string): boolean {
+  const sayable = (state: GameState) => legalMoves(c, state, to).flatMap((o) => o.claimIds);
+  const had = new Set(sayable(before));
+  return sayable(after).some((id) => !had.has(id));
 }
 
 /**
  * Applies the round's messages in case order. They were all chosen from the same earlier state.
- * The player sees at most one pair talking, and only when it can make a difference.
+ * The player sees at most one pair talking, only when it makes something new available, and
+ * never the same two people twice.
  */
 export function applyMessageRound(
   c: CaseFile, state: GameState, interviewed: string, messages: (Message & { from: string })[],
@@ -199,7 +192,9 @@ export function applyMessageRound(
   const next = structuredClone(state);
   next.round += 1;
   const sent = new Set<string>();
-  let noticed: { weight: number; index: number; from: Suspect; to: string } | undefined;
+  let noticed: { index: number; from: Suspect; to: string } | undefined;
+  const pair = (a: string, b: string) => [a, b].sort().join();
+  const sighted = new Set(state.notices.flatMap((n) => (n.seen ? [pair(n.seen.from, n.seen.to)] : [])));
   c.suspects.forEach((sender, index) => {
     const m = messages.find((x) => x.from === sender.id);
     if (!m || m.move === 'withhold' || sent.has(sender.id)) return;
@@ -213,8 +208,9 @@ export function applyMessageRound(
     for (const id of delivered) {
       recipient.known[id] ??= { via: 'message', afterSpeakingTo: interviewed };
     }
-    const matters = weight(c, before, next, m.to, delivered);
-    if (matters > (noticed?.weight ?? 0)) noticed = { weight: matters, index, from: sender, to: m.to };
+    if (!noticed && !sighted.has(pair(sender.id, m.to)) && opensSomething(c, before, next, m.to)) {
+      noticed = { index, from: sender, to: m.to };
+    }
   });
   if (noticed) {
     const { from, to, index } = noticed;

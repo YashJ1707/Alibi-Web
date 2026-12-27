@@ -70,34 +70,54 @@ const say = (from: string, to: string, claimIds: string[]): Message & { from: st
   ({ from, to, line: 'private words', move: 'share', claimIds });
 
 test('a message round gives the recipient the ids and shows only that two people talked', () => {
-  const state = applyMessageRound(c, fresh(), 'bela', [say('bela', 'asha', ['b-scarf'])]);
-  assert.deepEqual(Object.keys(state.suspects.asha!.known), ['b-scarf', 'msg:bela']);
+  const state = applyMessageRound(c, fresh(), 'bela', [say('asha', 'dev', ['a-dev-row'])]);
+  assert.deepEqual(Object.keys(state.suspects.dev!.known), ['a-dev-row', 'msg:asha']);
   assert.deepEqual(state.suspects.chet!.known, {});
   assert.deepEqual(state.notebook, fresh().notebook, 'messages never reach the notebook');
   assert.equal(state.notices.length, 1);
-  assert.deepEqual(state.notices[0]!.seen, { round: state.round, from: 'bela', to: 'asha' });
+  assert.deepEqual(state.notices[0]!.seen, { round: state.round, from: 'asha', to: 'dev' });
   const text = state.notices[0]!.text;
-  assert.match(text, /Bela/);
   assert.match(text, /Asha/);
-  assert.doesNotMatch(text, /private words|scarf|share/);
+  assert.match(text, /Dev/);
+  assert.doesNotMatch(text, /private words|quarrel|share/);
 });
 
-test('a round shows one pair at most, and none when no message can make a difference', () => {
-  const idle = applyMessageRound(c, fresh(), 'bela', [say('bela', 'asha', ['b-voices']), say('chet', 'bela', ['c-home'])]);
+test('a pair is shown only when the message makes something new available', () => {
+  // Neither a fact of no use, nor one that only bears on a story, opens anything.
+  const idle = applyMessageRound(c, fresh(), 'bela', [say('bela', 'asha', ['b-scarf']), say('chet', 'bela', ['c-home'])]);
   assert.deepEqual(idle.notices, []);
-  assert.deepEqual(Object.keys(idle.suspects.asha!.known), ['b-voices', 'msg:bela'], 'the message still arrived');
+  assert.deepEqual(Object.keys(idle.suspects.asha!.known), ['b-scarf', 'msg:bela'], 'the message still arrived');
 
-  // The first only bears on a story of Asha's; the second lets Dev say something new at once.
-  const both = applyMessageRound(c, fresh(), 'bela', [say('bela', 'asha', ['b-scarf']), say('asha', 'dev', [])]);
-  assert.deepEqual(both.notices.map((n) => [n.seen!.from, n.seen!.to]), [['asha', 'dev']]);
-  assert.deepEqual(applyMessageRound(c, both, 'bela', [say('asha', 'dev', [])]).notices.length, 1, 'telling it again changes nothing');
+  const opened = applyMessageRound(c, fresh(), 'bela', [say('bela', 'asha', ['b-scarf']), say('asha', 'dev', [])]);
+  assert.deepEqual(opened.notices.map((n) => [n.seen!.from, n.seen!.to]), [['asha', 'dev']]);
+});
+
+test('the same two people are never shown twice, whoever speaks, and only one pair a round', () => {
+  const custom = fixtureCase();
+  const claim = (id: string) => custom.claims.find((x) => x.id === id)!;
+  claim('b-dev-good').unlock = [['msg:dev']];
+  claim('d-camera').unlock = [['a-dev-row']];
+  claim('d-row').unlock = [['msg:bela']];
+  const round = (state: GameState, ...messages: (Message & { from: string })[]) =>
+    applyMessageRound(custom, state, 'chet', messages);
+  const pairs = (state: GameState) => state.notices.map((n) => `${n.seen!.from}>${n.seen!.to}`);
+
+  const first = round(newGame(custom, 'g'), say('asha', 'dev', []));
+  assert.deepEqual(pairs(first), ['asha>dev']);
+  assert.deepEqual(pairs(round(first, say('asha', 'dev', ['a-dev-row']))), ['asha>dev'], 'something new, but the same two');
+  assert.deepEqual(pairs(round(first, say('dev', 'bela', []))), ['asha>dev', 'dev>bela']);
+  const both = round(newGame(custom, 'g'), say('asha', 'dev', []), say('dev', 'bela', []));
+  assert.equal(both.notices.length, 1);
+  // The other way about is the same two people.
+  const back = round(round(newGame(custom, 'g'), say('dev', 'bela', [])), say('bela', 'dev', []));
+  assert.deepEqual(pairs(back), ['dev>bela']);
 });
 
 test('at most one message per suspect per round', () => {
   const state = applyMessageRound(c, fresh(), 'bela', [
-    say('bela', 'asha', ['b-scarf']), say('bela', 'chet', ['b-voices']),
+    say('bela', 'asha', ['b-voices']), say('bela', 'chet', ['b-voices']),
   ]);
-  assert.equal(state.notices.length, 1);
+  assert.deepEqual(Object.keys(state.suspects.asha!.known), ['b-voices', 'msg:bela']);
   assert.deepEqual(state.suspects.chet!.known, {});
 });
 
