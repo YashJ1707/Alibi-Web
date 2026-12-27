@@ -70,8 +70,8 @@ const say = (from: string, to: string, claimIds: string[]): Message & { from: st
   ({ from, to, line: 'private words', move: 'share', claimIds });
 
 test('a message round gives the recipient the ids and shows only that two people talked', () => {
-  const state = applyMessageRound(c, fresh(), 'bela', [say('bela', 'asha', ['b-voices'])]);
-  assert.deepEqual(Object.keys(state.suspects.asha!.known), ['b-voices', 'msg:bela']);
+  const state = applyMessageRound(c, fresh(), 'bela', [say('bela', 'asha', ['b-scarf'])]);
+  assert.deepEqual(Object.keys(state.suspects.asha!.known), ['b-scarf', 'msg:bela']);
   assert.deepEqual(state.suspects.chet!.known, {});
   assert.deepEqual(state.notebook, fresh().notebook, 'messages never reach the notebook');
   assert.equal(state.notices.length, 1);
@@ -79,12 +79,23 @@ test('a message round gives the recipient the ids and shows only that two people
   const text = state.notices[0]!.text;
   assert.match(text, /Bela/);
   assert.match(text, /Asha/);
-  assert.doesNotMatch(text, /private words|voices|share/);
+  assert.doesNotMatch(text, /private words|scarf|share/);
+});
+
+test('a round shows one pair at most, and none when no message can make a difference', () => {
+  const idle = applyMessageRound(c, fresh(), 'bela', [say('bela', 'asha', ['b-voices']), say('chet', 'bela', ['c-home'])]);
+  assert.deepEqual(idle.notices, []);
+  assert.deepEqual(Object.keys(idle.suspects.asha!.known), ['b-voices', 'msg:bela'], 'the message still arrived');
+
+  // The first only bears on a story of Asha's; the second lets Dev say something new at once.
+  const both = applyMessageRound(c, fresh(), 'bela', [say('bela', 'asha', ['b-scarf']), say('asha', 'dev', [])]);
+  assert.deepEqual(both.notices.map((n) => [n.seen!.from, n.seen!.to]), [['asha', 'dev']]);
+  assert.deepEqual(applyMessageRound(c, both, 'bela', [say('asha', 'dev', [])]).notices.length, 1, 'telling it again changes nothing');
 });
 
 test('at most one message per suspect per round', () => {
   const state = applyMessageRound(c, fresh(), 'bela', [
-    say('bela', 'asha', ['b-voices']), say('bela', 'chet', ['b-voices']),
+    say('bela', 'asha', ['b-scarf']), say('bela', 'chet', ['b-voices']),
   ]);
   assert.equal(state.notices.length, 1);
   assert.deepEqual(state.suspects.chet!.known, {});

@@ -96,7 +96,8 @@ export function checkState(c: CaseFile, data: unknown): GameState {
     questionsLeft: int(o.questionsLeft, c.limits.questions),
     accusationsLeft: int(o.accusationsLeft, c.limits.accusations),
     notebook: { clueIds: ids(notebook.clueIds, clueIds), claimIds: ids(notebook.claimIds, claimIds) },
-    examined: ids(o.examined, propIds),
+    // A prop renamed since the game was saved is simply looked at again.
+    examined: list(o.examined, text).filter((id) => propIds.has(id)),
     broken: ids(o.broken, claimIds),
     retired: ids(o.retired, claimIds),
     wronglyAccused: ids(o.wronglyAccused, suspectIds),

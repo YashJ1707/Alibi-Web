@@ -170,14 +170,26 @@ export function tidy(board: Board, speakerOf: (id: string) => string | undefined
   return { ...board, cards: cards.map((c) => ({ id: c.id, ...onWall(c.id, { x: c.x * squeeze + shift.x, y: c.y + shift.y }) })) };
 }
 
-/** An earlier board, with whatever has been written since on the notes and strings it shares with this one. */
+/** An earlier board, with whatever has been written since: words on what they share, and any whole note with writing on it. */
 export function goBack(before: Board, now: Board): Board {
+  const written = Object.entries(now.notes).filter(([id, text]) => !Object.hasOwn(before.notes, id) && text.trim());
   const words = new Map(now.links.map((l) => [linkKey(l.a, l.b), l.label]));
   return {
-    ...before,
-    notes: Object.fromEntries(Object.entries(before.notes).map(([id, text]) => [id, now.notes[id] ?? text])),
+    cards: [...before.cards, ...now.cards.filter((c) => written.some(([id]) => id === c.id))],
+    notes: Object.fromEntries([...Object.entries(before.notes).map(([id, text]) => [id, now.notes[id] ?? text] as const), ...written]),
     links: before.links.map((l) => ({ ...l, label: words.get(linkKey(l.a, l.b)) ?? l.label })),
   };
+}
+
+export const sameBoard = (a: Board, b: Board) => JSON.stringify(a) === JSON.stringify(b);
+
+/** The latest earlier board that differs from this one once what has been written is kept, and those before it. */
+export function undone(past: Board[], now: Board): { board: Board; past: Board[] } | null {
+  for (let i = past.length - 1; i >= 0; i--) {
+    const board = goBack(past[i]!, now);
+    if (!sameBoard(board, now)) return { board, past: past.slice(0, i) };
+  }
+  return null;
 }
 
 /** A new board: the dead man and the suspects, and nothing decided for the player. */

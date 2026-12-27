@@ -485,6 +485,17 @@ test('a card the view no longer holds is not drawn, nor is its string', async ()
   assert.doesNotMatch(html, /c:E3|data-string/);
 });
 
+test('a question answered as it came up is told as such', async () => {
+  const news = [{ id: 'a', question: 'Who left?', closed: true, sudden: true as const }];
+  assert.match(await game({ view: fixtureSession().s.view, opened: true, news }), /Asked and answered<\/b> Who left\?/);
+});
+
+test('the talk holds the microphone it is given', async () => {
+  const extra = (id: string) => createElement('i', { id: `mic-${id}` });
+  const html = await render('/src/components/Game.tsx', 'Game', { state: { ...initialState, view: fixtureSession().s.view, opened: true, visiting: 'dev' }, actions, extra });
+  assert.match(html, /class="composer-row"><i id="mic-dev"><\/i>/);
+});
+
 test('the clock starts when the case does', async () => {
   const { view } = fixtureSession().s;
   const at = (startTime: string, questionsLeft: number) => game({ view: { ...view, brief: { ...view.brief, startTime }, questionsLeft }, opened: true });

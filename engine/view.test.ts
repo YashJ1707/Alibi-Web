@@ -32,7 +32,8 @@ function assertNoLeak(c: CaseFile, view: PlayerView) {
 test('PlayerView leaks nothing at any stage of a game', async () => {
   const { s, caseFile: c } = session((_req, input) => {
     if (input.task !== 'message') return undefined;
-    const r = (input.recipients as { to: string }[])[0]!;
+    const all = input.recipients as { to: string }[];
+    const r = all.find((x) => x.to === 'dev') ?? all[0]!;
     return { line: SECRET, move: 'protect', claimIds: [], to: r.to };
   });
   assertNoLeak(c, s.view);
@@ -70,12 +71,13 @@ test('a prop shows only its name until it has been looked at', () => {
 test('private messages do not change anyone\'s mood', async () => {
   const { s } = session((_req, input) => {
     if (input.task !== 'message') return { line: 'Nothing.', move: 'withhold', claimIds: [] };
-    const r = (input.recipients as { to: string }[])[0]!;
+    const all = input.recipients as { to: string }[];
+    const r = all.find((x) => x.to === 'dev') ?? all[0]!;
     return { line: 'psst', move: 'protect', claimIds: [], to: r.to };
   });
   await s.talk('dev', 'Well?');
   await s.end();
-  assert.ok(s.view.notices.filter((n) => n.kind === 'seen').length >= 4);
+  assert.equal(s.view.notices.filter((n) => n.kind === 'seen').length, 1);
   assert.deepEqual(s.view.suspects.map((x) => x.mood), ['calm', 'calm', 'calm', 'calm']);
 });
 
@@ -97,7 +99,8 @@ test('mood follows only what the player saw', async () => {
 test('a sighting tells who went to whom and in which round, and nothing else', async () => {
   const { s } = session((_req, input) => {
     if (input.task !== 'message') return { line: 'Nothing.', move: 'withhold', claimIds: [] };
-    const r = (input as { recipients: { to: string }[] }).recipients[0]!;
+    const all = input.recipients as { to: string }[];
+    const r = all.find((x) => x.to === 'dev') ?? all[0]!;
     return { line: 'psst', move: 'protect', claimIds: [], to: r.to };
   });
   await s.talk('bela', 'Well?');

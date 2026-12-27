@@ -23,7 +23,7 @@ One JSON file per case: `cases/<id>.json`. Shared building blocks: `cast/*.json`
 - A visible inner prop reaches the browser with `within: <parent id>`, so the page can draw a nested view. Top-level props have none.
 - Nothing shows that something is still waiting on an `after`: no count, gap or flag. Prop `text` must not mention it either.
 - The engine refuses to examine a prop the player cannot see yet, with the same message as an unknown one.
-- Prop ids appear in browser code, so keep them neutral: `basket-bottom`, not `murder-shawl`.
+- Prop ids appear in browser code, so keep them neutral: `basket-3`, not `murder-shawl`.
 
 ## Clues
 `clue: {id, name, text, exhibit?}`
@@ -50,7 +50,7 @@ Unchanged. A truthful claim that hides nothing has no `unlock`.
 Open once `opens` is met by the notebook (absent: from the start), closed once `closes` is. Derived from the notebook, never stored. The browser gets only leads that have opened: `{id, question, hint, closed}`. A question or hint never names the culprit or an undiscovered item.
 
 ## Solution
-`{culpritId, motiveId, proofIds, explain: [{id, text}]}`. `explain` covers each proof in plain words, sent only when the game is over. The browser gets each entry as `{id, kind, name, found, text}`: `kind` is `clue` or `claim`, and `found` says whether it was in the notebook, so that unfound ones are shown as missed.
+`{culpritId, motiveId, proofIds, explain: [{id, text}]}`. `explain` covers each proof in plain words, sent only when the game is over. The player may never have heard any of it, so `explain` states what was so on the night ("There is only one key"), never what anybody said or did under questioning ("She had to take it back"). The browser gets each entry as `{id, kind, name, found, text}`: `kind` is `clue` or `claim`, and `found` says whether it was in the notebook, so that unfound ones are shown as missed.
 
 ## What validate-case adds
 - Error: no proof is a clue (physical evidence).

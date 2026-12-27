@@ -7,8 +7,8 @@ const SPINES = ['#7a2f2b', '#2f4a5e', '#8a6a2c', '#3f5a3c', '#5c3550', '#9a4a2a'
 
 const bookshelf: CloseUpArt = {
   areas: {
-    'shelf-folder': { x: 884, y: 110, w: 210, h: 310 },
-    'shelf-ring': { x: 540, y: 640, w: 400, h: 200 },
+    'bookshelf-1': { x: 884, y: 110, w: 210, h: 310 },
+    'bookshelf-2': { x: 540, y: 640, w: 400, h: 200 },
   },
   paint({ visible }, id) {
     let at = -60;
@@ -23,7 +23,7 @@ const bookshelf: CloseUpArt = {
           return <BigBook key={i} x={x} y={424} w={w} h={270 + chance(i * 5) * 70} fill={SPINES[(i * 5) % 6]!} bands={1 + (i % 2)} />;
         })}
         <path d="M904 424 V180 H1066 V424Z" fill="#1c100e" />
-        {visible.has('shelf-folder') && (
+        {visible.has('bookshelf-1') && (
           <g>
             <path d="M906 432 L892 138 L1050 116 L1076 146 L1084 432Z" fill={SHADE} opacity="0.5" />
             <path d="M912 424 V150 L1056 128 V424Z" fill={PAPER} />
@@ -62,7 +62,7 @@ const bookshelf: CloseUpArt = {
         <BigBook x={1382} y={760} w={82} h={230} fill="#3f5a3c" />
         <BigBook x={1468} y={760} w={70} h={250} fill="#5c3550" />
         <BigBook x={1542} y={760} w={70} h={240} fill="#9a4a2a" />
-        {visible.has('shelf-ring') && (
+        {visible.has('bookshelf-2') && (
           <g>
             <ellipse cx="740" cy="738" rx="176" ry="62" fill="#b6a698" />
             <ellipse cx="740" cy="738" rx="164" ry="55" fill="#7a4528" />
@@ -79,16 +79,16 @@ const bookshelf: CloseUpArt = {
 
 const desk: CloseUpArt = {
   areas: {
-    'desk-diary': { x: 470, y: 226, w: 330, h: 244 },
-    'desk-glasses': { x: 802, y: 130, w: 390, h: 170 },
-    'desk-drawer': { x: 284, y: 596, w: 692, h: 264 },
-    'drawer-paper': { x: 334, y: 624, w: 150, h: 136 },
-    'drawer-letter': { x: 492, y: 600, w: 104, h: 98 },
-    'drawer-cheques': { x: 604, y: 636, w: 166, h: 124 },
-    'drawer-envelope': { x: 780, y: 630, w: 148, h: 130 },
+    'desk-1': { x: 470, y: 226, w: 330, h: 244 },
+    'desk-2': { x: 802, y: 130, w: 390, h: 170 },
+    'desk-3': { x: 284, y: 596, w: 692, h: 264 },
+    'desk-4': { x: 334, y: 624, w: 150, h: 136 },
+    'desk-5': { x: 492, y: 600, w: 104, h: 98 },
+    'desk-6': { x: 604, y: 636, w: 166, h: 124 },
+    'desk-7': { x: 780, y: 630, w: 148, h: 130 },
   },
   paint({ visible, examined }, id) {
-    const open = examined.has('desk-drawer');
+    const open = examined.has('desk-3');
     return (
       <g>
         {/* The desk top, from above. */}
@@ -117,7 +117,7 @@ const desk: CloseUpArt = {
         <path d="M1484 334 h84 v98 q-42 16 -84 0Z" fill="#26325a" /><path d="M1502 306 h48 v32 h-48Z" fill="#1a1a26" /><path d="M1498 350 v66" stroke="#7d8cc4" strokeWidth="6" />
         <Petals at={[[330, 60], [1306, 420], [1330, 446], [300, 498]]} />
 
-        {visible.has('desk-diary') && (
+        {visible.has('desk-1') && (
           <g transform="rotate(-4 635 348)">
             <path d="M478 250 H796 V462 H478Z" fill={SHADE} opacity="0.4" transform="translate(8 10)" />
             <path d="M474 246 H796 V460 H474Z" fill="#6e2430" />
@@ -129,7 +129,7 @@ const desk: CloseUpArt = {
             <path d="M742 440 l12 46 l10 -12 l12 6 l-8 -44Z" fill="#c8913c" />
           </g>
         )}
-        {visible.has('desk-glasses') && (
+        {visible.has('desk-2') && (
           <g>
             {/* The old pair, then the new pair in its case with a note on it. */}
             <g transform="translate(8 6)" stroke={SHADE} strokeWidth="9" fill="none" opacity="0.35"><circle cx="852" cy="238" r="38" /><circle cx="952" cy="226" r="38" /></g>
@@ -163,8 +163,8 @@ const desk: CloseUpArt = {
             <path d="M340 598 L284 766 H326 L362 604Z M920 598 L976 766 H934 L898 604Z" fill="#6d4128" />
             <path d="M340 598 H920 L924 620 H336Z" fill={SHADE} opacity="0.55" />
           </g>
-        ) : visible.has('desk-drawer') && <path d="M322 610 H938 V654 H322Z" fill="#150b0a" />}
-        {visible.has('drawer-paper') && (
+        ) : visible.has('desk-3') && <path d="M322 610 H938 V654 H322Z" fill="#150b0a" />}
+        {visible.has('desk-4') && (
           <g transform="translate(334 634) skewX(-6) scale(0.82)">
             <path d="M14 6 H186 V146 H14Z" fill={SHADE} opacity="0.4" />
             <path d="M10 0 L96 5 L182 0 V136 L96 141 L10 136Z" fill="#e6dcb6" />
@@ -176,7 +176,7 @@ const desk: CloseUpArt = {
             <circle cx="150" cy="118" r="13" fill="#a83a4a" opacity="0.75" /><Scrawl x={30} y={130} w={56} rows={1} gap={14} size={12} seed={9} ink="#2a3a7a" />
           </g>
         )}
-        {visible.has('drawer-cheques') && (
+        {visible.has('desk-6') && (
           <g transform="translate(169 131) scale(0.82) rotate(3 632 690)">
             <path d="M540 636 h190 v112 h-190Z" fill={SHADE} opacity="0.4" />
             <path d="M534 646 h192 v98 h-192Z" fill="#2f4a5e" />
@@ -185,10 +185,10 @@ const desk: CloseUpArt = {
             <Scrawl x={541} y={650} w={38} rows={4} gap={19} size={8} seed={14} />
             <path d="M598 642 h52 M598 664 h112 M598 680 h74 M684 674 h30 v18 h-30Z" stroke="#54787c" strokeWidth="4" fill="none" />
             <Scrawl x={652} y={715} w={62} rows={1} gap={14} size={12} seed={21} ink="#2a3a7a" weight={2.5} />
-            {examined.has('drawer-cheques') && <path d="M596 716 L700 630 M618 722 L722 636" stroke="#a83a32" strokeWidth="3.5" />}
+            {examined.has('desk-6') && <path d="M596 716 L700 630 M618 722 L722 636" stroke="#a83a32" strokeWidth="3.5" />}
           </g>
         )}
-        {visible.has('drawer-letter') && (
+        {visible.has('desk-5') && (
           <g transform="rotate(7 544 652)">
             <path d="M504 624 h82 v58 h-82Z" fill={SHADE} opacity="0.45" />
             <path d="M500 618 L542 612 L584 618 V672 L542 666 L500 672Z" fill="#dfe3ea" /><path d="M542 612 L584 618 V672 L542 666Z" fill="#c2c8d4" />
@@ -196,7 +196,7 @@ const desk: CloseUpArt = {
             <Scrawl x={507} y={660} w={30} rows={1} gap={12} size={9} seed={25} ink="#6a2a3a" />
           </g>
         )}
-        {visible.has('drawer-envelope') && (
+        {visible.has('desk-7') && (
           <g>
             {/* A paler patch where it used to lie, square to the side. */}
             <path d="M800 632 h106 v66 h-106Z" fill="#c49a6c" opacity="0.75" />
@@ -208,7 +208,7 @@ const desk: CloseUpArt = {
             </g>
           </g>
         )}
-        {visible.has('desk-drawer') && (
+        {visible.has('desk-3') && (
           <g transform={open ? 'translate(-3.8 124) scale(1.0061 1)' : 'translate(0 0)'}>
             <path d="M316 636 H944 V642 H316Z" fill="#c48a56" />
             <path d="M316 640 H944 V734 H316Z" fill="#7d4c2e" stroke={WOOD_DARK} strokeWidth="6" />
@@ -220,7 +220,7 @@ const desk: CloseUpArt = {
             {[460, 800].map((x) => <g key={x}><circle cx={x} cy="688" r="17" fill={BRASS} /><circle cx={x - 5} cy="682" r="6" fill={BRASS_LIT} /></g>)}
           </g>
         )}
-        {!open && visible.has('desk-drawer') && <path d="M322 738 H938 V756 H322Z" fill={SHADE} opacity="0.45" />}
+        {!open && visible.has('desk-3') && <path d="M322 738 H938 V756 H322Z" fill={SHADE} opacity="0.45" />}
         <Glow id={id} />
       </g>
     );
@@ -232,12 +232,12 @@ const OUTLINE = 'M-20 46 Q-54 22 -44 -16 Q-30 -52 4 -50 Q46 -46 48 -4 Q46 34 20 
 
 const deskFloor: CloseUpArt = {
   areas: {
-    'floor-chalk': { x: 150, y: 430, w: 780, h: 306 },
-    'floor-spots': { x: 330, y: 214, w: 510, h: 162 },
-    'floor-back': { x: 990, y: 214, w: 380, h: 200 },
+    'desk-floor-1': { x: 150, y: 430, w: 780, h: 306 },
+    'desk-floor-2': { x: 330, y: 214, w: 510, h: 162 },
+    'desk-floor-3': { x: 990, y: 214, w: 380, h: 200 },
   },
   paint({ visible, examined }, id) {
-    const near = examined.has('floor-back');
+    const near = examined.has('desk-floor-3');
     return (
       <g>
         {/* Panelling, and the foot of the bookshelf. */}
@@ -266,7 +266,7 @@ const deskFloor: CloseUpArt = {
         <path d="M930 60 H1680 V520 H880 Q900 280 930 60Z" fill={`url(#${id}-dark)`} />
         <path d="M1010 70 h30 v158 h-30Z" fill="#20120f" />
         <g transform="translate(1396 306)" opacity="0.6"><path d="M-28 14 L-20 -14 L6 -22 L26 -4 L18 18 L-8 24Z" fill="#b5a88c" /><path d="M-20 -14 L0 2 L26 -4 M0 2 L-8 24" stroke="#6d6250" strokeWidth="3" fill="none" /></g>
-        {visible.has('floor-back') && (
+        {visible.has('desk-floor-3') && (
           <g>
             {near && <ellipse cx="1180" cy="322" rx="220" ry="96" fill="#ffd58a" opacity="0.16" />}
             <ellipse cx="1180" cy="378" rx="180" ry="16" fill="#08050c" opacity="0.7" />
@@ -280,14 +280,14 @@ const deskFloor: CloseUpArt = {
         <path d="M1480 120 H1680 V300 H1480Z M1480 326 H1680 V520 H1480Z" fill="none" stroke={WOOD_DARK} strokeWidth="7" />
         <path d="M1440 560 H1680 V580 H1440Z M884 476 h50 l6 12 h-62Z" fill={SHADE} opacity="0.5" />
 
-        {visible.has('floor-chalk') && (
+        {visible.has('desk-floor-1') && (
           <g fill="none" strokeLinecap="round" strokeLinejoin="round" transform="translate(800 476) scale(1.16 0.64) rotate(66)">
             <path d={OUTLINE} stroke="#f4f1e8" strokeWidth="11" opacity="0.9" />
             <path d={OUTLINE} stroke="#8a3029" strokeWidth="4" strokeDasharray="3 13 9 21" opacity="0.6" />
             <path d={OUTLINE} stroke="#f4f1e8" strokeWidth="20" opacity="0.14" />
           </g>
         )}
-        {visible.has('floor-spots') && (
+        {visible.has('desk-floor-2') && (
           <g>
             {[[372, 254, 20], [440, 268, 13], [492, 282, 25], [566, 288, 12], [622, 306, 21], [690, 312, 14], [742, 328, 26], [800, 344, 14]].map(([x, y, r]) => (
               <g key={x}>
@@ -309,7 +309,7 @@ const deskFloor: CloseUpArt = {
 };
 
 const printer: CloseUpArt = {
-  areas: { 'printer-note': { x: 660, y: 170, w: 280, h: 180 } },
+  areas: { 'printer-1': { x: 660, y: 170, w: 280, h: 180 } },
   paint({ visible }, id) {
     return (
       <g>
@@ -334,7 +334,7 @@ const printer: CloseUpArt = {
         <path d="M640 578 h190 M630 594 h330 M626 608 h350 M622 622 h310 M618 636 h352 M612 652 h240" stroke="#8d8a94" strokeWidth="5" />
         <path d="M516 700 H1084 V722 H516Z" fill="#74727c" />
         <path d="M470 672 H1130 V690 H1084 V700 H516 V690 H470Z" fill="#66646e" opacity="0.6" />
-        {visible.has('printer-note') && (
+        {visible.has('printer-1') && (
           <g transform="translate(0 4) rotate(-3 800 256)">
             <path d="M686 184 H908 L932 336 H664Z" fill={SHADE} opacity="0.3" transform="translate(6 8)" />
             <path d="M686 184 H908 L932 336 H664Z" fill="#f4e9b8" />
@@ -353,10 +353,10 @@ const printer: CloseUpArt = {
 };
 
 const photograph: CloseUpArt = {
-  areas: { 'portrait-colours': { x: 562, y: 446, w: 476, h: 264 } },
+  areas: { 'photograph-1': { x: 562, y: 446, w: 476, h: 264 } },
   paint({ visible }, id) {
     // The tints show once there is somebody close enough to look.
-    const tint = visible.has('portrait-colours');
+    const tint = visible.has('photograph-1');
     const c = tint
       ? { back: '#c9bf9e', skin: '#c08a66', cheek: '#c8604e', sari: '#8a3a5c', shawl: SILK.base, dark: SILK.dark, lit: SILK.lit, gold: SILK.gold, lip: '#a03c3a' }
       : { back: '#c2b59a', skin: '#b79b7c', cheek: '#a5876a', sari: '#74604f', shawl: '#7d705c', dark: '#54493c', lit: '#978a72', gold: '#c4b48e', lip: '#7d5a4a' };

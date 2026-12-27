@@ -148,6 +148,9 @@ test('an answered question clears the box; an unreachable suspect does not', () 
   const quiet = reducer(start, { type: 'done', answer: silent });
   assert.equal(quiet.drafts.kusum, 'Well?');
   assert.deepEqual(quiet.fresh.map((n) => n.kind), ['silent']);
+  const failed = reducer({ ...start, attached: { kusum: ['E3'] } }, { type: 'done', answer: view() });
+  assert.equal(failed.drafts.kusum, 'Well?', 'no question used, though no notice says so');
+  assert.deepEqual(failed.attached.kusum, ['E3']);
 });
 
 test('ending an interrogation brings back the scene with only the new notices', () => {
@@ -351,9 +354,36 @@ test('questions that open or close are news until read; anything else is not', (
   assert.equal(same.news, next.news, 'nothing new: the slip is not started over');
   const more = reducer(same, { type: 'done', answer: leads(lead('a', true), lead('b'), lead('c', true)) });
   assert.deepEqual(more.news.map((n) => [n.id, n.closed]), [['a', true], ['c', true]], 'the later news of the same question');
+  assert.deepEqual(more.news.map((n) => n.sudden), [undefined, true], 'c was still waiting its turn');
+  const both = reducer(start, { type: 'done', answer: leads(lead('a'), lead('b'), lead('d', true)) });
+  assert.deepEqual(both.news, [{ id: 'd', question: 'd?', closed: true, sudden: true }], 'opened and answered at once: told once, as that');
   const crowd = reducer(more, { type: 'done', answer: leads(lead('a', true), lead('b', true), lead('c', true)) });
   assert.deepEqual(crowd.news.map((n) => n.id), ['c', 'b'], 'the latest two only');
   assert.deepEqual(reducer(crowd, { type: 'newsRead' }).news.map((n) => n.id), ['b'], 'read one at a time');
+});
+
+test('the leads and the notebook open and close by their buttons', () => {
+  let state: UiState = { ...initialState, view: view().view };
+  const actions = createActions({ api: {} as Api, store: memory(), dispatch: (a) => { state = reducer(state, a); } }, () => state);
+  actions.leads(true);
+  assert.equal(state.leads, true);
+  actions.leads(false);
+  assert.equal(state.leads, false);
+  actions.notebook(true);
+  assert.equal(state.notebook, true);
+});
+
+test('leaving a case forgets its game and offers the list again', async () => {
+  const store = memory();
+  store.setItem('alibi.game', JSON.stringify({ id: 'g1', opened: true }));
+  let state: UiState = { ...initialState, view: view().view, notebook: true };
+  const list = [{ id: 'one', title: 'One', tagline: 't', basedOn: null }];
+  const api = { cases: async () => ({ cases: list, testMode: false }) } as unknown as Api;
+  createActions({ api, store, dispatch: (a) => { state = reducer(state, a); } }, () => state).newGame();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(store.getItem('alibi.game'), null);
+  assert.equal(state.view, null);
+  assert.deepEqual(state.cases, list);
 });
 
 test('the notebook and the leads take turns', () => {

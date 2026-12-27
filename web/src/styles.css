@@ -115,10 +115,13 @@ button.danger { background: var(--red); border-color: #c4574a; color: #fff4ea; }
 /* The window: a slim header, the house filling the rest, the floor plan below. */
 .shell { display: flex; flex-direction: column; height: calc(100vh - var(--banner, 0px)); height: calc(100dvh - var(--banner, 0px)); overflow: hidden; }
 .shell .bar { flex: none; flex-wrap: nowrap; gap: 0.9rem; padding: 0.4rem 1rem; }
-.shell .bar h1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.2rem; }
+.shell .bar h1 { min-width: 0; font-size: 1.2rem; line-height: 1.25; padding-bottom: 0.1em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .shell .bar button { min-height: 2.3rem; padding: 0.3em 0.8em; white-space: nowrap; }
 .clock { margin: 0; font: 600 1.25rem var(--serif); color: var(--lamp); white-space: nowrap; }
-.shell .counts dd { font-size: 1.2rem; }
+.shell .counts { flex-direction: column; gap: 0; line-height: 1.15; white-space: nowrap; }
+.shell .counts div { justify-content: space-between; }
+.shell .counts dt { font-size: 0.8rem; }
+.shell .counts dd { font-size: 1rem; }
 .world { position: relative; flex: 1; min-height: 0; overflow: clip; background: var(--night-deep); }
 
 .stage { position: absolute; inset: 0; overflow: clip; touch-action: none; user-select: none; -webkit-user-select: none; transition: filter 0.45s; }
@@ -151,7 +154,10 @@ button.danger { background: var(--red); border-color: #c4574a; color: #fff4ea; }
 .drawer-back { position: absolute; inset: 0; z-index: 6; background: rgba(8, 10, 20, 0.35); }
 
 .toasts { position: absolute; left: 50%; bottom: 0.7rem; transform: translateX(-50%); width: min(30rem, calc(100% - 1.4rem)); display: flex; flex-direction: column; gap: 0.5rem; z-index: 3; }
-.toasts .panel { animation: rise 0.3s ease; max-height: 34vh; overflow-y: auto; }
+/* However long the news, its button stays in sight. */
+.toasts .panel > button { flex: none; align-self: flex-start; }
+.toasts .panel > ul { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #8a7450 transparent; }
+.toasts .panel { animation: rise 0.3s ease; max-height: 34vh; display: flex; flex-direction: column; overflow-y: auto; }
 .toasts h2 { font-size: 1.15rem; color: var(--lamp); }
 .toasts li { font: 1.05rem var(--serif); padding: 0.15rem 0; }
 .toasts .error { margin-bottom: 0.6rem; }
@@ -341,6 +347,8 @@ textarea:disabled { opacity: 0.6; }
 @keyframes fade { from { opacity: 0; } }
 
 dialog.accuse { width: min(640px, calc(100vw - 1.5rem)); top: var(--banner, 0px); max-height: calc(100vh - var(--banner, 0px) - 1.5rem); background: var(--wall); color: var(--text); border: 2px solid var(--haldi); border-radius: 8px; padding: 1.25rem; }
+.leave p { line-height: 1.45; }
+.pages { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 dialog.accuse::backdrop { top: var(--banner, 0px); background: rgba(8, 10, 20, 0.8); }
 .accuse fieldset { border: 0; padding: 0; margin: 0 0 1rem; min-width: 0; }
 .accuse legend { font: 600 1.05rem var(--serif); color: var(--haldi); margin-bottom: 0.5rem; }

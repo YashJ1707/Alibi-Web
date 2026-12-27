@@ -13,11 +13,11 @@ const Tissue = ({ x, y, s = 1, turn = 0 }: { x: number; y: number; s?: number; t
 
 const bundle: CloseUpArt = {
   areas: {
-    'bundle-knot': { x: 330, y: 140, w: 940, h: 700 },
-    'bundle-inside': { x: 450, y: 440, w: 700, h: 370 },
+    'bundle-1': { x: 330, y: 140, w: 940, h: 700 },
+    'bundle-2': { x: 450, y: 440, w: 700, h: 370 },
   },
   paint({ visible, examined }, id) {
-    const open = visible.has('bundle-knot') && examined.has('bundle-knot');
+    const open = visible.has('bundle-1') && examined.has('bundle-1');
     return (
       <g>
         <Panels y={-40} to={210} /><Fill y={210} to={244} fill={TEAK.lit} /><Fill y={238} to={248} fill={TEAK.dark} />
@@ -29,7 +29,7 @@ const bundle: CloseUpArt = {
             <path d="M800 220 Q1010 372 1330 552 Q1060 700 806 886 Q560 720 262 548 Q560 390 800 220Z" fill={LINEN.base} />
             <path d="M800 252 Q1006 392 1270 552 Q1046 686 806 852 Q576 698 322 550 Q576 402 800 252Z" fill="none" stroke={LINEN.woven} strokeWidth="9" />
             <path d="M800 280 Q690 460 700 560 Q730 700 806 830 M420 540 Q640 520 800 560 Q1000 580 1180 548 M560 420 Q640 480 700 560 M1040 430 Q940 500 800 560" stroke={LINEN.fold} strokeWidth="6" fill="none" opacity="0.6" />
-            {visible.has('bundle-inside') && (
+            {visible.has('bundle-2') && (
               <g>
                 <Tissue x={600} y={560} s={1.25} turn={-6} /><Tissue x={900} y={530} s={1} turn={8} /><Tissue x={1040} y={640} s={0.8} turn={-4} /><Tissue x={770} y={722} s={0.95} turn={4} />
                 {/* An opera glass, a toothpick case, a bell, a thimble. */}
@@ -53,7 +53,7 @@ const bundle: CloseUpArt = {
             <path d="M766 420 Q640 540 600 790 M784 420 Q740 560 760 824 M816 420 Q860 580 900 822 M836 420 Q980 540 1050 794 M750 418 Q560 520 470 690 M852 418 Q1060 500 1150 660" stroke={LINEN.fold} strokeWidth="7" fill="none" /><path d="M752 440 Q660 540 640 700 M804 440 Q804 560 830 700 M870 440 Q990 520 1050 660" stroke="#fff" strokeWidth="8" fill="none" opacity="0.7" />
             <path d="M560 640 Q600 600 650 620 M930 650 q50 -30 90 10 M690 730 q30 -30 60 0" stroke={LINEN.fold} strokeWidth="6" fill="none" />
             <path d={[[560, 560], [660, 700], [810, 640], [930, 740], [1010, 590], [530, 730], [1100, 700]].map(([x, y]) => `M${x} ${y! - 15} v30 M${x! - 14} ${y} q14 -18 28 0 q-14 18 -28 0`).join(' ')} stroke={LINEN.woven} strokeWidth="4" fill="none" />
-            {visible.has('bundle-knot') && (
+            {visible.has('bundle-1') && (
               <g strokeLinejoin="round">
                 <path d="M744 400 Q800 424 856 400 V424 Q800 448 744 424Z" fill={TAPE.base} stroke={TAPE.dark} strokeWidth="3" />
                 <path d="M786 424 Q750 500 716 540 L742 548 L750 568 Q800 500 806 432Z M814 424 Q850 500 884 540 L858 548 L850 568 Q800 500 794 432Z" fill={TAPE.base} stroke={TAPE.dark} strokeWidth="3" />
@@ -74,9 +74,9 @@ const bundle: CloseUpArt = {
 
 const toolBag: CloseUpArt = {
   areas: {
-    'bag-jemmy': { x: 150, y: 620, w: 640, h: 180 },
-    'bag-putty': { x: 850, y: 580, w: 220, h: 210 },
-    'bag-box': { x: 1160, y: 500, w: 320, h: 270 },
+    'tool-bag-1': { x: 150, y: 620, w: 640, h: 180 },
+    'tool-bag-2': { x: 850, y: 580, w: 220, h: 210 },
+    'tool-bag-3': { x: 1160, y: 500, w: 320, h: 270 },
   },
   paint({ visible, examined }, id) {
     const flannel = '#a89b86';
@@ -93,21 +93,21 @@ const toolBag: CloseUpArt = {
         {/* The flannel, unrolled. */}
         <path d="M100 640 Q420 596 830 620 L1120 600 L1160 800 Q800 850 480 828 Q240 836 70 820Z" fill={SHADE} opacity="0.35" transform="translate(6 12)" /><path d="M100 640 Q420 596 830 620 L1120 600 L1160 800 Q800 850 480 828 Q240 836 70 820Z" fill={flannel} /><path d="M110 662 Q420 620 830 642 L1124 622 M78 796 Q300 816 480 804 Q800 826 1150 778" stroke="#7f735f" strokeWidth="5" fill="none" strokeDasharray="10 8" /><path d="M820 622 Q800 720 826 830" stroke="#7f735f" strokeWidth="5" fill="none" />
         <path d="M70 820 Q20 730 100 640 Q140 640 130 720 Q120 800 70 820Z" fill="#91856f" /><path d="M86 800 Q50 730 108 662" stroke="#6e6350" strokeWidth="5" fill="none" />
-        {visible.has('bag-jemmy') && (
+        {visible.has('tool-bag-1') && (
           <g>
             <path d="M200 726 L700 700 Q764 694 776 740 L750 752 Q738 724 700 730 L200 760Z" fill={SHADE} opacity="0.28" transform="translate(2 -6)" />
             <path d="M176 706 L200 702 L690 676 Q756 670 780 724 L756 740 Q738 704 694 708 L206 736 L172 746 Q160 726 176 706Z" fill="#7b868c" /><path d="M200 704 L690 679 Q740 676 764 708" stroke="#e8eef0" strokeWidth="7" fill="none" /><path d="M206 734 L694 706" stroke="#4a5358" strokeWidth="6" />
             <path d="M176 706 L200 702 L206 736 L172 746 Q160 726 176 706Z M764 708 L780 724 L756 740 L742 722Z" fill="#f4f8f9" /><path d="M756 716 l10 12" stroke="#7b868c" strokeWidth="5" />
           </g>
         )}
-        {visible.has('bag-putty') && (
+        {visible.has('tool-bag-2') && (
           <g>
             <ellipse cx="966" cy="764" rx="104" ry="20" fill={SHADE} opacity="0.4" /><path d="M872 650 V752 Q960 790 1048 752 V650Z" fill="#8f979c" /><path d="M872 676 Q960 712 1048 676 V734 Q960 772 872 734Z" fill="#b5653a" /><path d="M900 700 q20 8 46 10 M900 718 q30 10 60 10" stroke={LINEN.base} strokeWidth="6" fill="none" />
             <ellipse cx="960" cy="650" rx="88" ry="30" fill="#dfe4e6" /><ellipse cx="960" cy="652" rx="78" ry="25" fill="#d8d0b8" /><path d="M900 646 q20 -16 50 -12 M990 634 q30 4 36 16" stroke="#f3eedc" strokeWidth="6" fill="none" />
             <ellipse cx="966" cy="654" rx="25" ry="14" fill="#a89f84" /><path d="M950 652 q16 -12 32 0 M954 658 q12 -9 24 0 M960 663 q6 -4 12 0" stroke="#857c62" strokeWidth="2.5" fill="none" />
           </g>
         )}
-        {visible.has('bag-box') && <g transform="translate(1318 746) scale(1.2)"><MusicBox open={examined.has('bag-box')} /></g>}
+        {visible.has('tool-bag-3') && <g transform="translate(1318 746) scale(1.2)"><MusicBox open={examined.has('tool-bag-3')} /></g>}
         {/* Peppermints, in a twist of paper. */}
         <path d="M1280 380 L1400 360 L1440 440 L1300 460Z" fill="#efe9da" /><path d="M1280 380 L1330 400 L1400 360 M1330 400 L1300 460" stroke="#b9b09a" strokeWidth="4" fill="none" />{[[1424, 456], [1456, 440], [1390, 470]].map(([x, y]) => <g key={x}><circle cx={x} cy={y} r="17" fill="#fbfaf6" stroke="#c9c4b4" strokeWidth="3" /><path d={`M${x! - 8} ${y} h16 M${x} ${y! - 8} v16`} stroke="#9fc0ae" strokeWidth="3" /></g>)}
         <Glow id={id} light={RAIN.pale} />
@@ -127,7 +127,7 @@ const FROG = (
 );
 
 const gardenDoor: CloseUpArt = {
-  areas: { 'door-mat': { x: 750, y: 742, w: 500, h: 116 }, 'door-step': { x: 700, y: 480, w: 600, h: 206 } },
+  areas: { 'garden-door-1': { x: 750, y: 742, w: 500, h: 116 }, 'garden-door-2': { x: 700, y: 480, w: 600, h: 206 } },
   paint({ visible }, id) {
     return (
       <g>
@@ -140,7 +140,7 @@ const gardenDoor: CloseUpArt = {
         {/* The step, one smooth sheet of mud. */}
         <path d="M660 490 H1320 L1360 694 H620Z" fill="#6e5a40" /><path d="M660 490 H1320 L1322 500 H658Z" fill="#9c8562" /><path d="M620 694 H1360 V726 H620Z" fill="#8f8a7a" />
         <path d="M740 530 Q900 512 1080 534 M900 600 Q1060 580 1260 606 M700 648 Q820 630 960 652" stroke="#a5906c" strokeWidth="7" fill="none" opacity="0.8" strokeLinecap="round" />
-        {visible.has('door-step') && (
+        {visible.has('garden-door-2') && (
           <g>
             {/* Small splayed prints, hop by hop. */}
             <g stroke="#3b2d1c" strokeWidth="5" strokeLinecap="round" fill="none">{[[760, 662, -20], [842, 628, -14], [928, 604, -6], [1010, 572, 0], [1090, 546, 6]].map(([x, y, turn]) => <g key={x} transform={`translate(${x} ${y}) rotate(${turn}) scale(1 0.7)`}><path d="M-22 6 l-14 -12 M-22 6 l-2 -18 M-22 6 l10 -14 M22 6 l14 -12 M22 6 l2 -18 M22 6 l-10 -14" /></g>)}</g>
@@ -170,7 +170,7 @@ const gardenDoor: CloseUpArt = {
         <Slot at="translate(566 330) rotate(82) scale(1.5)" /><Slot at="translate(434 450) rotate(74) scale(1.5)" /><Slot at="translate(432 550) rotate(96) scale(1.5)" /><Slot at="translate(574 690) rotate(88) scale(1.5)" />
         {/* Splinters and flakes, indoors. */}
         <g>{range(16).map((i) => { const x = i % 4 ? 672 + chance(i + 31) * 44 : 1262 + chance(i + 31) * 90; const y = 756 + ((i * 7) % 16) * 6.6; return <path key={i} d={`M${x} ${y} l${20 + chance(i + 4) * 44} ${chance(i + 9) * 24 - 12} l-10 9Z`} fill={i % 3 ? BARE : GREEN.lit} />; })}</g>
-        {visible.has('door-mat') && (
+        {visible.has('garden-door-1') && (
           <g>
             <path d="M790 752 H1210 L1256 852 H748Z" fill={SHADE} opacity="0.35" transform="translate(4 8)" /><path d="M790 748 H1210 L1252 846 H752Z" fill="#c49a58" /><path d="M806 760 H1194 L1226 834 H778Z" fill="none" stroke="#7a5426" strokeWidth="8" />
             <path d={range(24).map((i) => `M${800 + i * 17} 750 l${(i - 12) * 1.7} 94`).join(' ')} stroke="#dcb878" strokeWidth="4" opacity="0.7" /><path d={range(30).map((i) => `M${752 + i * 17.2} 846 v9`).join(' ')} stroke="#a87c40" strokeWidth="6" />
@@ -189,7 +189,7 @@ const Hollow = ({ kind }: { kind: number }) => (
 );
 
 const plateCupboard: CloseUpArt = {
-  areas: { 'cupboard-shelves': { x: 304, y: 108, w: 992, h: 730 } },
+  areas: { 'plate-cupboard-1': { x: 304, y: 108, w: 992, h: 730 } },
   paint({ visible }, id) {
     return (
       <g>
@@ -208,7 +208,7 @@ const plateCupboard: CloseUpArt = {
                 return (
                   <g key={i} transform={`translate(${348 + i * 82} ${y + 124})`}>
                     <g fill="#173a29"><Hollow kind={kind} /></g><g transform="translate(3 4)" stroke="#4f9470" strokeWidth="3" fill="none" opacity="0.7"><Hollow kind={kind} /></g>
-                    {visible.has('cupboard-shelves') && <g fill="#c4c4b4" opacity={dust}><Hollow kind={kind} />{dust > 0.5 && <path d="M-18 88 q18 -12 36 0 q-10 14 -36 0Z M-14 -60 q12 -10 26 0 q-10 9 -26 0Z" fill="#e6e4d6" />}</g>}
+                    {visible.has('plate-cupboard-1') && <g fill="#c4c4b4" opacity={dust}><Hollow kind={kind} />{dust > 0.5 && <path d="M-18 88 q18 -12 36 0 q-10 14 -36 0Z M-14 -60 q12 -10 26 0 q-10 9 -26 0Z" fill="#e6e4d6" />}</g>}
                   </g>
                 );
               })}</g>
@@ -226,9 +226,9 @@ const plateCupboard: CloseUpArt = {
 const PRINT = 'M-52 -80 L-6 -80 L-22 -8 L18 4 L8 90 H-40 L-32 30 L-70 20Z';
 
 const skirting: CloseUpArt = {
-  areas: { 'skirting-loose': { x: 620, y: 410, w: 600, h: 420 }, 'skirting-gap': { x: 770, y: 440, w: 300, h: 170 } },
+  areas: { 'skirting-1': { x: 620, y: 410, w: 600, h: 420 }, 'skirting-2': { x: 770, y: 440, w: 300, h: 170 } },
   paint({ visible, examined }, id) {
-    const off = visible.has('skirting-loose') && examined.has('skirting-loose');
+    const off = visible.has('skirting-1') && examined.has('skirting-1');
     const board = (x: number, w: number) => (
       <g>
         <path d={`M${x} 430 h${w} v190 h${-w}Z`} fill="#c9c2ab" /><path d={`M${x} 430 h${w} v14 h${-w}Z`} fill="#e6e0cc" /><path d={`M${x} 462 h${w}`} stroke="#9d9680" strokeWidth="6" /><path d={`M${x} 604 h${w} v16 h${-w}Z`} fill="#8b8470" />
@@ -247,7 +247,7 @@ const skirting: CloseUpArt = {
           <g>
             <path d="M684 430 H1156 V620 H684Z" fill="#120d0b" /><path d="M684 430 H1156 V446 H684Z" fill="#5a3f2a" /><path d="M700 446 v150 M1136 446 v150" stroke="#3a281c" strokeWidth="18" /><path d="M684 596 H1156 V620 H684Z" fill="#8d8676" /><path d="M700 596 q80 -12 160 0 q100 -10 280 0" stroke="#b5ae9c" strokeWidth="7" fill="none" /><path d="M800 602 L830 620 M1020 602 L1000 620 M850 600 q40 10 130 4" stroke="#4c463c" strokeWidth="6" fill="none" />
             <path d="M1100 470 q-30 20 -60 10 M1130 500 q-40 0 -70 -26 M1104 446 q0 40 -24 60" stroke="#8d8d88" strokeWidth="2.5" fill="none" opacity="0.6" />
-            {visible.has('skirting-gap') && (
+            {visible.has('skirting-2') && (
               <g>
                 <ellipse cx="920" cy="602" rx="140" ry="12" fill="#000" opacity="0.6" />
                 <path d="M796 478 L1010 462 L1046 500 L1040 594 L812 604 L786 566Z" fill={LEAF.paper} /><path d="M796 478 L1010 462 L1014 490 L798 506Z" fill={LEAF.red} />
@@ -265,9 +265,9 @@ const skirting: CloseUpArt = {
         ) : (
           <g>
             <path d="M684 430 H1156 V620 H684Z" fill="#120d0b" />
-            {visible.has('skirting-loose') && <path d="M690 634 L1166 658 L1180 632 H690Z" fill={SHADE} opacity="0.5" />}
-            <g transform={visible.has('skirting-loose') ? 'matrix(1.02 0.03 0 1.03 -10 -28)' : undefined}>{board(684, 472)}{flakes}<g fill="#6c4a34"><circle cx="706" cy="520" r="6" /><circle cx="1134" cy="520" r="6" /><circle cx="920" cy="500" r="6" /></g></g>
-            {visible.has('skirting-loose') && <path d="M1166 470 V646" stroke="#120d0b" strokeWidth="13" />}
+            {visible.has('skirting-1') && <path d="M690 634 L1166 658 L1180 632 H690Z" fill={SHADE} opacity="0.5" />}
+            <g transform={visible.has('skirting-1') ? 'matrix(1.02 0.03 0 1.03 -10 -28)' : undefined}>{board(684, 472)}{flakes}<g fill="#6c4a34"><circle cx="706" cy="520" r="6" /><circle cx="1134" cy="520" r="6" /><circle cx="920" cy="500" r="6" /></g></g>
+            {visible.has('skirting-1') && <path d="M1166 470 V646" stroke="#120d0b" strokeWidth="13" />}
           </g>
         )}
         {/* The end of the bed, and the good shoes under it. */}
@@ -281,9 +281,9 @@ const skirting: CloseUpArt = {
 };
 
 const biscuitTin: CloseUpArt = {
-  areas: { 'tin-cards': { x: 452, y: 326, w: 690, h: 300 }, 'tin-papers': { x: 760, y: 360, w: 350, h: 250 } },
+  areas: { 'biscuit-tin-1': { x: 452, y: 326, w: 690, h: 300 }, 'biscuit-tin-2': { x: 760, y: 360, w: 350, h: 250 } },
   paint({ visible, examined }, id) {
-    const aside = examined.has('tin-cards');
+    const aside = examined.has('biscuit-tin-1');
     const frame = (fill: string, edge: string) => <><path d="M-70 -100 H70 V100 H-70Z" fill="#fbf6e6" stroke="#c9bf9f" strokeWidth="3" /><path d="M-60 -90 H60 V90 H-60Z" fill={fill} stroke={edge} strokeWidth="5" /></>;
     const saint = (
       <g>{frame('#d9b45c', '#8a5a1e')}<circle cy="-36" r="38" fill="#f6e08a" stroke="#b07f24" strokeWidth="3" /><path d="M-46 88 Q-46 10 0 4 Q46 10 46 88Z" fill="#26222a" /><path d="M-16 8 L0 60 L16 8Z" fill="#f4f0e4" /><ellipse cy="-34" rx="20" ry="25" fill="#c89268" /><path d="M-21 -36 Q-20 -64 0 -62 Q20 -64 21 -36 Q12 -50 0 -50 Q-12 -50 -21 -36Z M-19 -26 Q-16 6 0 8 Q16 6 19 -26 Q10 -12 0 -14 Q-10 -12 -19 -26Z" fill="#3a2418" /><path d="M-9 -36 h5 M5 -36 h5" stroke="#2a1a14" strokeWidth="4" /><path d="M28 6 V60 M16 22 H40" stroke="#8a5a1e" strokeWidth="6" /></g>
@@ -305,14 +305,14 @@ const biscuitTin: CloseUpArt = {
         <ellipse cx="820" cy="812" rx="420" ry="40" fill={SHADE} opacity="0.4" /><path d="M510 330 H1110 L1160 610 H460Z" fill="#7a211e" /><path d="M528 344 H1092 L1136 604 H484Z" fill="#3b3a38" /><path d="M528 344 H1092 L1098 380 H522Z" fill={SHADE} opacity="0.6" />
         <clipPath id={`${id}-tin`}><path d="M400 200 H1220 V606 H400Z" /></clipPath>
         <g clipPath={`url(#${id}-tin)`}>
-          {visible.has('tin-papers') && (
+          {visible.has('biscuit-tin-2') && (
             <g transform="translate(934 484)">
               {range(6).map((i) => <path key={i} d={`M${-130 + i * 3} ${-86 + (5 - i) * 6} h${236 - i * 3} l12 160 h-256Z`} fill={i % 2 ? '#efe2c4' : '#e2d2ae'} stroke="#b8a67e" strokeWidth="2" transform={`rotate(${(i % 3) - 1})`} />)}
               <path d="M-96 -66 h110" stroke="#4c6a8a" strokeWidth="10" /><path d="M-100 -40 H92 M-102 -8 H94 M-104 24 H96 M40 -52 L44 60" stroke="#b9a274" strokeWidth="3" /><Scrawl x={-96} y={-14} w={126} rows={3} gap={32} size={17} seed={4} weight={3} /><Scrawl x={52} y={-14} w={40} rows={3} gap={32} size={15} seed={8} weight={3} />
               <path d="M66 36 q16 -12 30 4 q-4 20 -22 18 q-14 -6 -8 -22Z" fill="none" stroke="#7a4a8c" strokeWidth="4" /><path d="M-116 -78 l44 14" stroke={STEEL.lit} strokeWidth="6" strokeLinecap="round" /><circle cx="-118" cy="-79" r="8" fill={STEEL.base} />
             </g>
           )}
-          {visible.has('tin-cards') && (aside
+          {visible.has('biscuit-tin-1') && (aside
             ? <g><g transform="translate(556 480) rotate(-14) scale(1.05)">{saint}</g><g transform="translate(634 486) rotate(2) scale(1.05)">{lady}</g><g transform="translate(676 550) rotate(-6) scale(0.92)">{horse}</g></g>
             : <g><g transform="translate(630 474) rotate(-9) scale(1.2)">{saint}</g><g transform="translate(818 472) rotate(3) scale(1.2)">{lady}</g><g transform="translate(990 496) rotate(-7) scale(1.22)">{horse}</g></g>)}
         </g>

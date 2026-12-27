@@ -15,7 +15,6 @@ export interface Actions extends WorldActions {
   open: () => void;
   accusing: (open: boolean) => void;
   accuse: (suspectId: string, motiveId: string) => void;
-  newGame: () => void;
   retry: () => void;
 }
 

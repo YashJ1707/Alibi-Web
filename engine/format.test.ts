@@ -181,7 +181,7 @@ test('a save is accepted as written and refused once tampered with', () => {
   const tampered: ((s: ReturnType<typeof copy>) => void)[] = [
     (s) => { s.questionsLeft = 1000; },
     (s) => { s.notebook.clueIds.push('E99'); },
-    (s) => { s.examined.push('attic'); },
+    (s) => { s.examined.push(7); },
     (s) => { s.caseId = 'other'; },
     (s) => { s.extra = 1; },
     (s) => { delete s.suspects.asha; },

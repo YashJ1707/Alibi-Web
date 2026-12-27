@@ -52,7 +52,7 @@ export function LeadNews({ news, onRead }: { news: News[]; onRead: () => void })
   }, [key, onRead]);
   return (
     <div className="lead-news" role="status">
-      {first && <p key={key}>{first.closed && <Tick />}<span><b>{first.closed ? 'Answered' : 'To find out'}</b> {first.question}</span></p>}
+      {first && <p key={key}>{first.closed && <Tick />}<span><b>{!first.closed ? 'To find out' : first.sudden ? 'Asked and answered' : 'Answered'}</b> {first.question}</span></p>}
     </div>
   );
 }

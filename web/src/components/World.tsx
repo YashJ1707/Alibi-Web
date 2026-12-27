@@ -30,6 +30,8 @@ export interface WorldActions extends TalkActions {
   inspect: (propId: string) => void;
   closeup: () => void;
   leads: (open: boolean) => void;
+  /** Gives this game up for the list of cases. */
+  newGame: () => void;
   board: (open: boolean) => void;
   arrange: (board: BoardState) => void;
   dismissAfterwards: () => void;
@@ -145,7 +147,7 @@ export function World({ view, state, actions, audio, extra }: Props) {
         )}
         {state.notebook && (
           <Drawer label="Notebook" onClose={() => actions.notebook(false)}>
-            <Notebook view={view} selection={selection} onClose={() => actions.notebook(false)} onBoard={() => actions.board(true)} />
+            <Notebook view={view} selection={selection} onClose={() => actions.notebook(false)} onBoard={() => actions.board(true)} onLeave={busy ? null : actions.newGame} />
           </Drawer>
         )}
       </div>

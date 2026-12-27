@@ -690,3 +690,43 @@ test('finds are pinned by the player, tidying joins nothing, and Escape steps ba
   assert.equal((run.panel().waiting as object[]).length, waiting.length);
   await run.unmount();
 });
+
+test('a case is chosen by its button', async () => {
+  const CaseList = await load('/src/components/CaseList.tsx', 'CaseList');
+  const chosen: string[] = [];
+  const cases = ['one', 'two'].map((id) => ({ id, title: id, tagline: 't', basedOn: null }));
+  const { tree } = inspect(CaseList, { cases, error: null, onChoose: (id: string) => chosen.push(id) });
+  (find(tree, (e) => e.props['aria-labelledby'] === 'case-two')!.props.onClick as () => void)();
+  assert.deepEqual(chosen, ['two']);
+});
+
+test('a case is left from the notebook, but only after saying so', async () => {
+  const { view, state } = await talking();
+  let left = 0;
+  const World = await load('/src/components/World.tsx', 'World');
+  const leaving = new Proxy({}, { get: (_, name) => (name === 'newGame' ? () => { left++; } : noop) });
+  const shown = (change: object) => find(inspect(World, { view, state: { ...state, notebook: true, ...change }, actions: leaving }).tree, (e) => 'onLeave' in e.props)!.props;
+  assert.equal(shown({ pending: { kind: 'talk', suspectId: 'kusum', question: 'q', shownIds: [] } }).onLeave, null, 'not while an answer is on its way');
+  const { onLeave } = shown({});
+
+  const Notebook = await load('/src/components/Notebook.tsx', 'Notebook');
+  let tree: ReactNode = null;
+  const book = await mount(() => {
+    tree = Notebook({ view, onLeave });
+    return null;
+  });
+  const asking = () => find(tree, (e) => 'onStay' in e.props);
+  assert.equal(asking(), undefined);
+  await act(async () => button(tree, 'Other cases').onClick({}));
+  assert.equal(left, 0);
+  const Leave = await load('/src/components/Leave.tsx', 'Leave');
+  const dialog = inspect(Leave, asking()!.props);
+  assert.match(dialog.html, /Only one game is kept.*is lost/);
+  button(dialog.tree, 'Leave and lose this game').onClick({ detail: 2 });
+  assert.equal(left, 0, 'a double click is not an answer');
+  await act(async () => button(dialog.tree, 'Stay').onClick({}));
+  assert.equal(asking(), undefined);
+  button(dialog.tree, 'Leave and lose this game').onClick({ detail: 1 });
+  assert.equal(left, 1);
+  await book.unmount();
+});

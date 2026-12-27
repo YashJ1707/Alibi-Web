@@ -72,7 +72,8 @@ test('the terminal never prints anything the player has not found', async () => 
   const caseFile = fixtureCase();
   const client = new FakeLlmClient((_req, input) => {
     if (input.task !== 'message') return undefined;
-    const r = (input.recipients as { to: string }[])[0]!;
+    const all = input.recipients as { to: string }[];
+    const r = all.find((x) => x.to === 'dev') ?? all[0]!;
     return { line: 'SECRET-MESSAGE-WORDS', move: 'protect', claimIds: [], to: r.to };
   });
   const session = new GameSession({ caseFile, client, logger: () => {} });

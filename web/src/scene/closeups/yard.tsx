@@ -36,12 +36,12 @@ const Shrikhand = ({ x, y }: { x: number; y: number }) => (
 
 const basket: CloseUpArt = {
   areas: {
-    'basket-list': { x: 1006, y: 598, w: 200, h: 220 },
-    'basket-top': { x: 420, y: 112, w: 760, h: 474 },
-    'basket-bottom': { x: 580, y: 408, w: 380, h: 172 },
+    'basket-1': { x: 1006, y: 598, w: 200, h: 220 },
+    'basket-2': { x: 420, y: 112, w: 760, h: 474 },
+    'basket-3': { x: 580, y: 408, w: 380, h: 172 },
   },
   paint({ visible, examined }, id) {
-    const lifted = visible.has('basket-top') && examined.has('basket-top');
+    const lifted = visible.has('basket-2') && examined.has('basket-2');
     return (
       <g>
         <Paving />
@@ -55,7 +55,7 @@ const basket: CloseUpArt = {
         <g clipPath={`url(#${id}-in)`}>
           <Crumple x={400} y={390} s={1.6} kind={1} fill={HALDI.deep} /><Crumple x={890} y={376} s={1.6} kind={2} fill={HALDI.base} />
           <Crumple x={470} y={450} s={1.3} sy={1.1} kind={2} fill={HALDI.pale} /><Crumple x={880} y={474} s={1.3} sy={1} kind={0} fill={HALDI.deep} />
-          {visible.has('basket-bottom') ? (
+          {visible.has('basket-3') ? (
             <g transform="translate(770 496) rotate(-3)">
               <path d="M-176 -58 H178 L194 76 H-190Z" fill={SHADE} opacity="0.5" transform="translate(6 10)" />
               <path d="M-184 44 Q-190 66 -174 80 H178 Q196 64 186 42Z" fill={SILK.dark} />
@@ -77,7 +77,7 @@ const basket: CloseUpArt = {
               <Crumple x={416} y={330} s={1.8} sy={1.5} kind={0} fill={HALDI.base} /><Crumple x={820} y={320} s={1.85} sy={1.5} kind={1} fill={HALDI.pale} />
               <Crumple x={540} y={446} s={1.05} sy={0.75} kind={2} fill={HALDI.deep} /><Crumple x={800} y={468} s={1.2} sy={0.72} kind={1} fill={HALDI.base} />
               <Crumple x={600} y={240} s={2} sy={1.7} kind={2} fill={HALDI.deep} />
-              {visible.has('basket-top') && <g>
+              {visible.has('basket-2') && <g>
               <Crumple x={490} y={190} s={1.6} sy={1.5} kind={1} fill={HALDI.pale} /><Crumple x={770} y={176} s={1.7} sy={1.6} kind={0} fill={HALDI.base} />
               <Crumple x={610} y={116} s={1.7} sy={1.4} kind={0} fill={HALDI.pale} />
               {/* A sleeve, and something sweet that was spilt. */}
@@ -106,7 +106,7 @@ const basket: CloseUpArt = {
         </g>
         <path d="M350 406 A450 206 0 0 0 1250 406" stroke={CANE.dark} strokeWidth="44" fill="none" /><path d="M350 402 A450 206 0 0 0 1250 402" stroke={CANE.lit} strokeWidth="32" fill="none" />
         <path d="M350 402 A450 206 0 0 0 1250 402" stroke={CANE.dark} strokeWidth="32" fill="none" strokeDasharray="4 30" opacity="0.7" />
-        {visible.has('basket-list') && (
+        {visible.has('basket-1') && (
           <g>
             <Sheet x={1020} y={612} w={164} h={196} turn={5}><path d={range(6).map((i) => `M0 ${40 + i * 27} H164`).join(' ')} stroke="#a9c0c8" strokeWidth="2" /><Scrawl x={18} y={38} w={128} rows={3} gap={27} size={14} seed={6} weight={3} /><Scrawl x={18} y={121} w={90} rows={1} gap={27} size={20} seed={2} weight={5} ink="#a8322a" /><Scrawl x={18} y={150} w={128} rows={2} gap={27} size={14} seed={16} weight={3} /></Sheet>
             <path d="M1104 594 l10 34" stroke="#8a919c" strokeWidth="6" /><circle cx="1104" cy="594" r="11" fill="#c8483c" />
@@ -137,7 +137,7 @@ const Hung = ({ x, w, h, fill, edge }: { x: number; w: number; h: number; fill: 
 };
 
 const clothesline: CloseUpArt = {
-  areas: { 'line-set': { x: 494, y: 118, w: 640, h: 590 } },
+  areas: { 'clothesline-1': { x: 494, y: 118, w: 640, h: 590 } },
   paint({ visible }, id) {
     return (
       <g>
@@ -155,7 +155,7 @@ const clothesline: CloseUpArt = {
           <ellipse cx="252" cy="460" rx="40" ry="26" fill={HALDI.fold} opacity="0.25" /><Peg x={110} y={134} /><Peg x={312} y={138} />
         </g>
         <Hung x={1200} w={150} h={430} fill={HALDI.pale} edge={HALDI.deep} /><Hung x={1396} w={220} h={330} fill={HALDI.base} edge={HALDI.pale} />
-        {visible.has('line-set') && (
+        {visible.has('clothesline-1') && (
           <g className="sway">
             {/* Kameez with a worked neck and slit sides, salwar, dupatta. */}
             <path d="M584 150 Q600 144 624 146 H718 Q746 146 762 152 L850 268 L790 316 L748 254 Q738 330 752 400 L776 664 Q672 690 568 664 L592 400 Q604 330 596 254 L556 316 L500 268Z" fill={HALDI.base} />
@@ -189,7 +189,7 @@ const Can = ({ x, y, turn = 0, dent }: { x: number; y: number; turn?: number; de
 );
 
 const tank: CloseUpArt = {
-  areas: { 'tank-packet': { x: 640, y: 596, w: 330, h: 192 } },
+  areas: { 'tank-1': { x: 640, y: 596, w: 330, h: 192 } },
   paint({ visible }, id) {
     return (
       <g>
@@ -212,7 +212,7 @@ const tank: CloseUpArt = {
         <ellipse cx="1160" cy="716" rx="60" ry="14" fill={SHADE} opacity="0.4" /><Can x={1130} y={712} />
         <ellipse cx="1240" cy="806" rx="90" ry="16" fill={SHADE} opacity="0.4" /><Can x={1306} y={776} turn={-83} dent />
         <g transform="translate(560 838)"><ellipse cx="6" cy="8" rx="56" ry="24" fill={SHADE} opacity="0.4" /><ellipse rx="52" ry="24" fill="#16161c" /><ellipse cy="-5" rx="52" ry="24" fill="#33343e" /><ellipse cy="-5" rx="34" ry="14" fill="#22232b" stroke="#6b7080" strokeWidth="3" /></g>
-        {visible.has('tank-packet') && (
+        {visible.has('tank-1') && (
           <g>
             <path d="M650 706 L724 624 L880 612 L962 690 L900 776 L716 782Z" fill={SHADE} opacity="0.35" transform="translate(6 10)" />
             <path d="M650 700 L720 618 L790 634 L884 604 L962 684 L898 768 L806 756 L714 776Z" fill="#f4e6c0" stroke="#d98a2a" strokeWidth="6" strokeLinejoin="round" />
@@ -232,7 +232,7 @@ const tank: CloseUpArt = {
 };
 
 const parapet: CloseUpArt = {
-  areas: { 'parapet-marks': { x: 610, y: 566, w: 400, h: 200 } },
+  areas: { 'parapet-1': { x: 610, y: 566, w: 400, h: 200 } },
   paint({ visible }, id) {
     return (
       <g>
@@ -252,7 +252,7 @@ const parapet: CloseUpArt = {
         <g fill="#b08c70" opacity="0.6">{range(60).map((i) => <circle key={i} cx={chance(i) * 1600} cy={546 + chance(i + 70) * 240} r={2 + chance(i + 5) * 4} />)}</g>
         <g fill="#9aa07a" opacity="0.7"><path d="M60 720 q30 -36 70 -10 q40 -10 40 24 q-20 34 -60 22 q-50 6 -50 -36Z M1470 580 q30 -20 60 0 q20 24 -10 34 q-50 6 -50 -34Z" /></g>
         <path d="M1090 560 q40 60 10 110 q-10 60 30 124" stroke="#a07a5e" strokeWidth="5" fill="none" />
-        {visible.has('parapet-marks') && (
+        {visible.has('parapet-1') && (
           <g strokeLinecap="round" fill="none">
             {[[812, 610, 0.85], [682, 712, 1], [940, 718, 1]].map(([x, y, s], i) => (
               <g key={x} transform={`translate(${x} ${y}) scale(${s}) rotate(${i * 24 - 18})`}>
@@ -289,7 +289,7 @@ const Chappal = ({ mended }: { mended?: boolean }) => (
 );
 
 const laneDoor: CloseUpArt = {
-  areas: { 'door-chappals': { x: 406, y: 550, w: 420, h: 206 }, 'door-bolt': { x: 1020, y: 226, w: 390, h: 170 } },
+  areas: { 'lane-door-1': { x: 406, y: 550, w: 420, h: 206 }, 'lane-door-2': { x: 1020, y: 226, w: 390, h: 170 } },
   paint({ visible }, id) {
     return (
       <g>
@@ -305,7 +305,7 @@ const laneDoor: CloseUpArt = {
         <path d="M250 552 H930 L960 742 H200Z" fill="#c9b9a4" /><path d="M250 552 H930 L932 562 H248Z" fill="#ece0ca" /><path d="M200 742 H960 V786 H200Z" fill="#8f7f70" />
         <path d="M300 640 q60 -10 90 6 M640 574 q80 -8 130 6 M820 690 q40 8 80 0" stroke="#a3927e" strokeWidth="4" fill="none" />
         <g fill={MUD}>{[[300, 590, 34, 10], [368, 660, 22, 8], [838, 610, 40, 11], [872, 700, 26, 9], [330, 716, 40, 11], [806, 660, 14, 5], [640, 566, 26, 7]].map(([x, y, rx, ry]) => <ellipse key={x} cx={x} cy={y} rx={rx} ry={ry} opacity="0.8" />)}{range(20).map((i) => <circle key={i} cx={270 + chance(i) * 640} cy={574 + chance(i + 30) * 150} r={2 + chance(i + 3) * 4} opacity="0.7" />)}</g>
-        {visible.has('door-chappals') && (
+        {visible.has('lane-door-1') && (
           <g>
             <ellipse cx="612" cy="690" rx="180" ry="56" fill={SHADE} opacity="0.25" />
             <g transform="translate(505 656) scale(1.24 0.76) rotate(-14)"><Chappal /></g><g transform="translate(706 656) scale(1.24 0.76) rotate(24)"><Chappal mended /></g>
@@ -323,7 +323,7 @@ const laneDoor: CloseUpArt = {
         {range(5).map((i) => <g key={i} fill="#8a8694"><circle cx={974 + i * 112} cy={98 - i * 8} r="10" /><circle cx={974 + i * 112} cy={652 + i * 19} r="10" /></g>)}
         <path d="M900 -60 h30 V776 h-30Z" fill={WOOD_DARK} /><path d="M912 150 h90 v34 h-90Z M912 540 h90 v34 h-90Z" fill="#4c4956" />
         <path d="M1404 282 L1470 278 V352 L1404 354Z" fill="#4c4956" /><path d="M1414 290 h44 v52 h-44Z" fill="#1c1822" />
-        {visible.has('door-bolt') && (
+        {visible.has('lane-door-2') && (
           <g>
             {/* Drawn back: the bar stops short of the door's edge. */}
             <path d="M1040 262 L1390 246 V384 L1040 380Z" fill="#4c4956" /><path d="M1040 262 L1390 246 V254 L1040 270Z" fill="#77738a" />

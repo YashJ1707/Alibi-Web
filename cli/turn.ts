@@ -150,7 +150,8 @@ function changes(print: Print, before: PlayerView, after: PlayerView) {
   for (const c of after.notebook.claims) if (!had.has(c.id)) print(`[${c.id}] ${c.text}`);
   for (const lead of after.leads) {
     const old = before.leads.find((x) => x.id === lead.id);
-    if (lead.closed && !old?.closed) print(`Lead answered [${lead.id}]: ${lead.question}`);
+    if (lead.closed && !old) print(`A question answered as soon as it arose [${lead.id}]: ${lead.question}`);
+    else if (lead.closed && !old?.closed) print(`Lead answered [${lead.id}]: ${lead.question}`);
     else if (!old) print(`New lead [${lead.id}]: ${lead.question}`);
   }
 }
@@ -257,6 +258,7 @@ async function play(game: Game, command: string, rest: string[], show: string[],
     case 'hint': {
       const lead = rest[0] ? before.leads.find((x) => x.id === rest[0]) : before.leads.find((x) => !x.closed);
       if (!lead) throw new Refused(rest[0] ? 'There is no such lead.' : 'No open lead to hint at.');
+      if (lead.closed) throw new Refused('You have already answered that one.');
       print(`${lead.question} ${lead.hint}`);
       return false;
     }

@@ -4,7 +4,7 @@ import { BRASS, BRASS_LIT, WOOD, WOOD_DARK, WOOD_LIT, range } from '../bits.tsx'
 import { Fill, Garland, Glow, Marigold, PAPER, Peg, Petals, SHADE, Scrawl, Sheet, Tin, Verandah, chance } from './parts.tsx';
 
 const kusumDoor: CloseUpArt = {
-  areas: { 'kusum-shelf': { x: 210, y: 150, w: 580, h: 270 }, 'kusum-gap': { x: 964, y: 120, w: 176, h: 640 } },
+  areas: { 'kusum-door-1': { x: 210, y: 150, w: 580, h: 270 }, 'kusum-door-2': { x: 964, y: 120, w: 176, h: 640 } },
   paint({ visible }, id) {
     return (
       <g>
@@ -14,7 +14,7 @@ const kusumDoor: CloseUpArt = {
         <Sheet x={56} y={70} w={116} h={210}><path d="M10 10 h96 v96 h-96Z" fill="#e0803a" /><circle cx="58" cy="58" r="28" fill="#f2bb2c" /><path d={range(5).map((i) => `M12 ${126 + i * 16} h92`).join(' ')} stroke="#a83a32" strokeWidth="7" strokeDasharray="7 7" /></Sheet>
 
         <path d="M196 420 H804 V446 H196Z" fill={WOOD_LIT} /><path d="M196 440 H804 V454 H196Z" fill={WOOD_DARK} /><path d="M250 454 v70 l56 -70Z M750 454 v70 l-56 -70Z" fill={WOOD} />
-        {visible.has('kusum-shelf') && (
+        {visible.has('kusum-door-1') && (
           <g>
             {/* Two school photographs in one frame. */}
             <path d="M362 186 H650 V424 H362Z" fill={SHADE} opacity="0.3" /><path d="M352 178 H640 V420 H352Z" fill="#7a3f24" /><path d="M364 190 H628 V408 H364Z" fill={PAPER} />
@@ -52,7 +52,7 @@ const kusumDoor: CloseUpArt = {
 
         {/* The door: what the gap shows, then the leaf itself. */}
         <path d="M930 60 H1450 V800 H930Z" fill={WOOD_DARK} /><path d="M956 90 H1424 V780 H956Z" fill="#17101a" />
-        {visible.has('kusum-gap') && (
+        {visible.has('kusum-door-2') && (
           <g>
             <path d="M956 90 H1150 V780 H956Z" fill="#4a3038" /><path d="M956 610 H1150 V780 H956Z" fill="#6d5044" />
             <circle cx="1040" cy="236" r="150" fill="#ffc766" opacity="0.14" /><circle cx="1040" cy="236" r="80" fill="#ffc766" opacity="0.26" /><path d="M1040 90 V206" stroke="#1c1822" strokeWidth="5" /><path d="M1030 204 h20 v16 h-20Z" fill={BRASS} /><circle cx="1040" cy="236" r="19" fill="#ffe6a0" />
@@ -72,7 +72,7 @@ const kusumDoor: CloseUpArt = {
 };
 
 const stove: CloseUpArt = {
-  areas: { 'stove-tin': { x: 926, y: 116, w: 176, h: 196 } },
+  areas: { 'stove-1': { x: 926, y: 116, w: 176, h: 196 } },
   paint({ visible }, id) {
     return (
       <g>
@@ -82,7 +82,7 @@ const stove: CloseUpArt = {
         <path d="M330 304 H1390 V330 H330Z" fill={WOOD_LIT} /><path d="M330 326 H1390 V340 H330Z" fill={WOOD_DARK} /><path d="M400 340 v60 l50 -60Z M1320 340 v60 l-50 -60Z" fill={WOOD} />
         <Tin x={370} y={304} w={104} h={120} /><Tin x={500} y={304} w={130} h={152} /><Tin x={656} y={304} w={104} h={112} />
         <path d="M800 304 q-26 -8 -22 -48 q4 -34 40 -38 l-4 -22 h50 l-4 22 q36 4 40 38 q4 40 -22 48Z" fill={BRASS} /><path d="M794 284 q-8 -30 14 -46" stroke={BRASS_LIT} strokeWidth="8" fill="none" strokeLinecap="round" />
-        {visible.has('stove-tin') && <Tin x={940} y={304} w={148} h={164} label="#b0342a" seed={12} />}
+        {visible.has('stove-1') && <Tin x={940} y={304} w={148} h={164} label="#b0342a" seed={12} />}
         {[[1130, '#c8483c'], [1206, '#e2a622'], [1282, '#6d4a2c']].map(([x, spice]) => <g key={x}><path d={`M${x} 304 v-84 h60 v84Z`} fill="#dfeaea" opacity="0.75" /><path d={`M${Number(x) + 4} 300 v-52 h52 v52Z`} fill={String(spice)} /><path d={`M${Number(x) - 4} 220 v-18 h68 v18Z`} fill="#6c6878" /><path d={`M${Number(x) + 10} 230 v60`} stroke="#fff" strokeWidth="6" opacity="0.6" /></g>)}
         {/* Ladles on their rail. */}
         <path d="M900 396 H1290" stroke={WOOD_DARK} strokeWidth="9" />{range(4).map((i) => <g key={i}><path d={`M${950 + i * 90} 396 v${96 + (i % 2) * 24}`} stroke={i % 2 ? '#aab1b9' : BRASS} strokeWidth="10" /><path d={`M${922 + i * 90} ${490 + (i % 2) * 24} h56 q-4 38 -28 38 q-24 0 -28 -38Z`} fill={i % 2 ? '#c6ccd2' : BRASS} /></g>)}
@@ -124,7 +124,7 @@ const DISHES = [
 ];
 
 const mandap: CloseUpArt = {
-  areas: { 'mandap-prints': { x: 346, y: 266, w: 690, h: 230 }, 'mandap-paper': { x: 1170, y: 330, w: 260, h: 260 } },
+  areas: { 'mandap-1': { x: 346, y: 266, w: 690, h: 230 }, 'mandap-2': { x: 1170, y: 330, w: 260, h: 260 } },
   paint({ visible }, id) {
     return (
       <g>
@@ -145,7 +145,7 @@ const mandap: CloseUpArt = {
 
         {/* The string from pole to pole, with its prints. */}
         <path d="M282 280 h66 M282 292 h66 M1030 280 h52 M1030 292 h52" stroke="#efe4c8" strokeWidth="7" /><path d="M344 290 Q690 370 1034 288" stroke="#efe4c8" strokeWidth="5" fill="none" />
-        {visible.has('mandap-prints') && (
+        {visible.has('mandap-1') && (
           <g>
             {[[356, -4, 0], [488, 3, 1], [772, -3, 2], [904, 4, 0]].map(([x = 0, turn, dish = 0]) => {
               const y = SAG(x + 59) + 4;
@@ -165,7 +165,7 @@ const mandap: CloseUpArt = {
             <Peg x={690} y={330} s={1.1} />
           </g>
         )}
-        {visible.has('mandap-paper') && (
+        {visible.has('mandap-2') && (
           <g className="sway">
             <path d="M1190 356 Q1270 330 1330 362 Q1380 386 1420 356 Q1402 440 1416 540 Q1370 580 1310 548 Q1250 522 1200 556 Q1214 450 1190 356Z" fill={SHADE} opacity="0.3" transform="translate(8 12)" />
             <path d="M1190 350 Q1270 324 1330 356 Q1380 380 1420 350 Q1402 434 1416 534 Q1370 574 1310 542 Q1250 516 1200 550 Q1214 444 1190 350Z" fill={PAPER} /><path d="M1330 356 Q1380 380 1420 350 Q1402 434 1416 534 Q1370 574 1310 542 Q1336 450 1330 356Z" fill="#dccfae" />
@@ -197,7 +197,7 @@ const PlasticChair = ({ top = true }: { top?: boolean }) => (
 );
 
 const chairs: CloseUpArt = {
-  areas: { 'chairs-slip': { x: 908, y: 226, w: 204, h: 190 } },
+  areas: { 'chairs-1': { x: 908, y: 226, w: 204, h: 190 } },
   paint({ visible }, id) {
     return (
       <g>
@@ -207,7 +207,7 @@ const chairs: CloseUpArt = {
         <ellipse cx="380" cy="846" rx="350" ry="44" fill={SHADE} opacity="0.35" /><g transform="translate(640 706) rotate(-94) scale(0.98)"><PlasticChair /></g>
         <ellipse cx="1000" cy="896" rx="260" ry="36" fill={SHADE} opacity="0.4" />
         {range(6).map((i) => <g key={i} transform={`translate(1000 ${896 - i * 36})`}><PlasticChair top={i === 5} /></g>)}
-        {visible.has('chairs-slip') && (
+        {visible.has('chairs-1') && (
           <g>
             <Sheet x={926} y={240} w={168} h={158} turn={-7} fill="#f7dfe2"><path d="M12 26 h84" stroke="#a83a4a" strokeWidth="9" /><path d="M12 48 H156 M12 78 H156 M12 108 H156 M12 138 H156 M116 48 V138" stroke="#d59aa4" strokeWidth="3" /><Scrawl x={16} y={72} w={92} rows={3} gap={30} size={16} seed={19} weight={3.5} /><Scrawl x={122} y={72} w={32} rows={1} gap={30} size={14} seed={23} weight={3.5} /></Sheet>
             {/* Two slats in front keep it from blowing away. */}

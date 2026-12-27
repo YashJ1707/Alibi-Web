@@ -199,3 +199,33 @@ export const weekList: ExhibitArt = {
     ...(lines.length ? [{ text: lines, x: 128, y: 122, w: 536, h: 330, size: 38, min: 26, lead: 1.14, gap: 0.45, turn: -2, font: 'hand', fill: INK, bold: true } satisfies Block] : []),
   ],
 };
+
+const RED = '#b3261f';
+
+/** A request on an office form: the asking in copperplate, the answer in red ink, and a row for later. */
+export const officeChit: ExhibitArt = {
+  paint: (id) => (
+    <g>
+      <Table id={id} />
+      {/* The buff folder it is filed in, open behind it. */}
+      <Under d="M30 70 L48 34 H286 L304 70 H770 V580 H30Z" /><path d="M30 70 L48 34 H286 L304 70 H770 V580 H30Z" fill="#b98f4c" /><path d="M40 82 H760 V580 H40Z" fill="#dcb76e" /><path d="M40 82 H760 V88 H40Z" fill="#f3d9a0" /><path d="M66 44 H270 V64 H66Z" fill="#f4efe0" /><path d="M80 55 H254" stroke={INK} strokeWidth="4" strokeDasharray="22 6 34 6 12 6" />
+      <g transform="rotate(-1.5 400 320)">
+        <path d="M92 98 H716 V572 H92Z" fill="#0d0819" opacity="0.35" transform="translate(7 9)" /><path d="M92 98 H716 V572 H92Z" fill="#f4efe0" /><path d="M92 98 H716 V103 H92Z" fill="#fff" />
+        <g fill="#8a6a34"><circle cx="112" cy="250" r="8" /><circle cx="112" cy="420" r="8" /></g><path d="M112 250 C70 270 70 400 112 420" fill="none" stroke="#e07f93" strokeWidth="6" />
+        <path d="M140 164 H690 M140 170 H690" stroke="#7a3a34" strokeWidth="2.4" /><path d={range(4).map((i) => `M140 ${212 + i * 43.4} H690`).join(' ')} stroke="#b9c4cc" strokeWidth="1.8" />
+        <path d="M140 490 H690 V552 H140Z M390 490 V552" fill="none" stroke="#7a3a34" strokeWidth="2.6" /><path d="M408 536 H672" stroke="#8a8272" strokeWidth="2.5" strokeDasharray="2 7" strokeLinecap="round" />
+      </g>
+    </g>
+  ),
+  write: ({ title, lines = [], caption }) => {
+    const answer = lines.find((l) => /["“].+["”]/.test(l));
+    const asked = lines.filter((l) => l !== answer);
+    const row = /["“]([^"”]+)["”]/.exec(caption ?? '')?.[1];
+    return [
+      ...(title ? [{ text: [title], x: 134, y: 120, w: 550, h: 46, size: 34, min: 24, turn: -1.5, font: 'serif', fill: '#7a3a34', bold: true, align: 'middle' } satisfies Block] : []),
+      ...(asked.length ? [{ text: asked, x: 138, y: 188, w: 556, h: 192, size: 36, min: 24, lead: 1.34, turn: -1.5, font: 'script', fill: INK } satisfies Block] : []),
+      ...(answer ? [{ text: [inner(answer)], from: [answer], x: 180, y: 424, w: 500, h: 60, size: 44, min: 26, turn: -5, font: 'hand', fill: RED, bold: true } satisfies Block] : []),
+      ...(row ? [{ text: [row], from: [], x: 158, y: 508, w: 232, h: 40, size: 29, min: 18, turn: -1.5, font: 'serif', fill: '#7a3a34' } satisfies Block] : []),
+    ];
+  },
+};

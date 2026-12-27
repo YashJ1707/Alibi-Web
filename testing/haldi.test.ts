@@ -68,3 +68,9 @@ test('at the start no prompt holds another suspect\'s private names or facts', (
     if (s.id !== 'rohit') assert.deepEqual(rest.split(/(?<=[.!?])\s+|\\n|\n|"/).filter(saysMore), [], s.id);
   }
 });
+
+test('a thing inside another is named for it and a number, so the page gives nothing away', () => {
+  for (const prop of haldi().places.flatMap((p) => p.props)) {
+    for (const [n, inner] of (prop.inside ?? []).entries()) assert.equal(inner.id, `${prop.id}-${n + 1}`);
+  }
+});

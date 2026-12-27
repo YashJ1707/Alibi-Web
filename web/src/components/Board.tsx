@@ -4,8 +4,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import type { PlayerView } from '../../../engine/view.ts';
 import {
-  addNote, cardOf, cut, fitView, freeSpot, goBack, holdView, join, kindOf, label, linkKey, linksOf, nudge, onWall, pinOf, place,
-  reveal, stringPath, takeDown, tidy, WALL, writeNote, zoomAt,
+  addNote, cardOf, cut, fitView, freeSpot, holdView, join, kindOf, label, linkKey, linksOf, nudge, onWall, pinOf, place,
+  reveal, stringPath, takeDown, tidy, undone, WALL, writeNote, zoomAt,
 } from '../board/board.ts';
 import type { Board as BoardState, Pinned, Point, Size, View } from '../board/board.ts';
 import { itemsOf, lineOf, noteItem } from '../board/items.ts';
@@ -79,13 +79,12 @@ export function Board({ view, board, onChange, onClose, show }: Props) {
     setSaid(words);
   };
   const undo = () => {
-    const before = past.at(-1);
-    if (!before) return;
-    setPast(past.slice(0, -1));
+    const earlier = undone(past, board);
     setPicked(null);
     setJoining(null);
-    onChange(goBack(before, board));
-    setSaid('Undone.');
+    setPast(earlier?.past ?? []);
+    if (earlier) onChange(earlier.board);
+    setSaid(earlier ? 'Undone.' : 'Nothing more to undo. Notes with writing on them are kept.');
   };
 
   useLayoutEffect(() => {

@@ -15,7 +15,13 @@ export type Pending =
 export interface Look { propId: string; found: string[]; again: boolean }
 
 /** A question that has just come up, or been answered. */
-export interface News { id: string; question: string; closed: boolean }
+export interface News {
+  id: string;
+  question: string;
+  closed: boolean;
+  /** Answered before the player was ever told of the question. */
+  sudden?: true;
+}
 
 export interface UiState {
   view: PlayerView | null;
@@ -101,9 +107,13 @@ export function roomOf(state: UiState): string | null {
 }
 
 /** Questions that opened or closed between two views. */
-function leadNews(before: PlayerView, now: PlayerView): News[] {
+function leadNews(before: PlayerView, now: PlayerView, queued: News[]): News[] {
   const old = new Map(before.leads.map((l) => [l.id, l.closed]));
-  return now.leads.filter((l) => old.get(l.id) !== l.closed).map(({ id, question, closed }) => ({ id, question, closed }));
+  return now.leads.filter((l) => old.get(l.id) !== l.closed).map(({ id, question, closed }) => {
+    // The slip on show is the first; one behind it has not been seen.
+    const untold = !old.has(id) || queued.slice(1).some((n) => n.id === id && !n.closed);
+    return { id, question, closed, ...(closed && untold ? { sudden: true as const } : {}) };
+  });
 }
 
 const lookAt = (state: UiState, propId: string): Look => ({
@@ -120,14 +130,14 @@ function done(state: UiState, answer: Answer): UiState {
     ...state, view, wrongAccusationCost: answer.wrongAccusationCost, testMode: answer.testMode, voiceReady: answer.voiceReady === true, listenReady: answer.listenReady === true, pending: null, error: null, fresh,
   };
   if (before) {
-    const news = leadNews(before, view);
+    const news = leadNews(before, view, state.news);
     // The latest few only: the full list is a press away.
     if (news.length) next.news = [...state.news.filter((n) => !news.some((x) => x.id === n.id)), ...news].slice(-MAX_NEWS);
   }
   const pending = state.pending;
   if (pending?.kind === 'talk') {
-    // A suspect who could not be reached costs nothing, so the question stays ready to resend.
-    const unanswered = fresh.some((n) => n.kind === 'silent') && before?.questionsLeft === view.questionsLeft;
+    // A failed answer uses no question, and nothing shown with it counted, so all of it stays ready to resend.
+    const unanswered = before?.questionsLeft === view.questionsLeft;
     if (!unanswered) {
       next.drafts = { ...state.drafts, [pending.suspectId]: '' };
       next.attached = { ...state.attached, [pending.suspectId]: [] };
