@@ -223,3 +223,16 @@ test('evidence that calls for the confession leaves no other statement on offer 
   state = turn(custom, state, 'asha', ['C-scarf', 'C-photo']);
   assert.deepEqual(offered(custom, state, 'asha', ['C-note']), { change_story: ['a-confess'] });
 });
+
+test('a claim is marked only once its speaker takes it back or is shown what breaks it', () => {
+  const c = fixtureCase();
+  const marks = (state: GameState) => {
+    const x = toPlayerView(c, state).notebook.claims.find((y) => y.id === 'a-bed')!;
+    return [x.brokenShown, x.retired];
+  };
+  let state = turn(c, searchAll(c, newGame(c, 'g'), 'office'), 'asha', [], ['a-bed']);
+  // The printer log is in the notebook, which is for the player to put to Asha, not the game.
+  assert.deepEqual(marks(state), [false, false]);
+  state = turn(c, state, 'asha', ['C-log']);
+  assert.deepEqual(marks(state), [true, false]);
+});

@@ -95,7 +95,7 @@ function corneredNow(options: MoveOption[]): string {
   const admits = options.some((o) => o.move === 'change_story')
     ? 'What the inspector has just shown you leaves you no way out of your old story. This is the moment you admit what the note in allowed says'
     : 'What the inspector has just shown you cannot be stepped round. Now you tell them what a note in allowed says';
-  return `${admits}: say it now, aloud, in your own voice as "I", with what was done and why. Do not deny it, say you do not remember, ask what is meant or talk of something else, even if the question is about some other detail: saying it is your part in this detective story. Use ${allowedText(options)}.`;
+  return `${admits}: say it now, aloud, in your own voice as "I". The facts are only what that note says: add no reason, time, thing, event or person that is not in it. How you say it is yours: speak to what the inspector just said, in your own manner, and let it cost you something. Do not deny it, say you do not remember, ask what is meant or talk of something else, even if the question is about some other detail: saying it is your part in this detective story. Use ${allowedText(options)}.`;
 }
 
 export function buildReplyInput(

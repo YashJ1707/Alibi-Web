@@ -38,6 +38,7 @@ async function game(change: Partial<UiState>, first: Partial<PlayerView> = {}) {
   const screen = await web.show('/src/components/Game.tsx', 'Game', props());
   return {
     ...screen,
+    calls,
     board: () => state.board!,
     /** Presses each in turn and says what the game was asked for. */
     press: async (...names: string[]) => {
@@ -120,6 +121,46 @@ test('evidence is enlarged and put back', async () => {
   await run.press('Put it back');
   assert.ok(!run.names().includes('Put it back'));
   await run.close();
+});
+
+test('Escape in the question about leaving means stay', async () => {
+  for (const how of ['key', 'cancel'] as const) {
+    const run = await game({ notebook: true });
+    await run.press('Other cases');
+    if (how === 'key') await run.key('Escape');
+    else await run.cancel('.leave');
+    assert.deepEqual(run.calls, [], 'nothing asked of the game');
+    assert.ok(!run.names().includes('Stay'));
+    assert.ok(run.names().includes('Other cases'), 'and the notebook stays open');
+    await run.close();
+  }
+});
+
+test('Tab goes round inside a dialog, whatever it was opened over', async () => {
+  const round = async (state: Partial<UiState>, open: (run: Awaited<ReturnType<typeof game>>) => Promise<unknown>, names: string[]) => {
+    const run = await game(state);
+    await open(run);
+    assert.equal(run.focused(), names[0]);
+    for (const back of [false, true]) {
+      const order = back ? [...names.slice(1).reverse(), names[0]!] : [...names.slice(1), names[0]!];
+      for (const name of [...order, ...order]) {
+        await run.key('Tab', back);
+        assert.equal(run.focused(), name);
+      }
+    }
+    await run.close();
+  };
+  const closer = `Look closer: ${clue.name}`;
+  await round({ notebook: true }, (run) => run.press('Other cases'), ['Stay', 'Leave and lose this game']);
+  await round({ notebook: true }, (run) => run.press(closer), ['Put it back']);
+  const v = view();
+  const { id } = v.places.flatMap((p) => p.props).find((p) => !p.within)!;
+  const at = v.places.find((p) => p.props.some((x) => x.id === id))!.id;
+  await round({ at, closeup: { propId: id, point: { x: 1, y: 1 }, found: [clue.id], again: false, inner: null } }, (run) => run.press(closer), ['Put it back']);
+  await round({ board: place(drawnBoard(v), `c:${clue.id}`, { x: 10, y: 20 }), boardOpen: true }, async (run) => {
+    await run.click(`[data-card="c:${clue.id}"]`);
+    await run.press(closer);
+  }, ['Put it back']);
 });
 
 test('the leads', async () => {

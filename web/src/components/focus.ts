@@ -53,6 +53,8 @@ export function useModal(ref: RefObject<HTMLElement | null>, onClose: () => void
       return;
     }
     if (e.key !== 'Tab' || !ref.current) return;
+    // An overlay under this one would move the focus a second time.
+    e.stopPropagation();
     const items = [...ref.current.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], [tabindex="0"]')]
       .filter((x) => !x.matches(':disabled'));
     if (!items.length) return;

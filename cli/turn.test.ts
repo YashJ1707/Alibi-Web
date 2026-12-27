@@ -191,3 +191,14 @@ test('the ending lists proofs never found apart, under what you missed', async (
   assert.match(missed, /\[C-scarf\] Red scarf\. The scarf wiped the lamp\./);
   assert.ok(!missed.includes('[C-log]'));
 });
+
+test('there is no hint for a lead already answered', async () => {
+  const { run } = game();
+  await run('new', 'fixture');
+  await run('go', 'office');
+  await run('examine', 'desk');
+  const lead = fixtureCase().leads.find((x) => x.id === 'l-worry')!;
+  const out = (await run('hint', 'l-worry')).out;
+  assert.match(out, /already answered/);
+  assert.ok(!out.includes(lead.hint));
+});

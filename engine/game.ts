@@ -91,9 +91,24 @@ export function beginQuestion(
     next.broken.push(...caught.map((x) => x.id));
     // Named in the notebook's words, which the player already has.
     const quoted = caught.map((x) => `"${x.text}"`).join(' and ');
-    push(next, 'broken', `That does not fit what ${shortName(who)} told you earlier: ${quoted}`);
+    // Named, so that it cannot be read as being about what the suspect says next.
+    const against = shownIds.filter((id) => caught.some((x) => x.brokenBy!.includes(id)));
+    const names = against.map((id) => shownLabel(c, id, suspectId)).join(' and ');
+    push(next, 'broken', `${names.charAt(0).toUpperCase()}${names.slice(1)} ${against.length > 1 ? 'do' : 'does'} not fit what `
+      + `${shortName(who)} told you earlier: ${quoted}`);
   }
   return { state: next, options: legalMoves(c, next, suspectId, shownIds) };
+}
+
+/** A clue's name inside a sentence: "the Green shawl", but "Rohit's photo", never "the Rohit's". */
+export const clueLabel = (name: string) => (/^\S+(['’]s|s['’])\s/.test(name) ? name : `the ${name}`);
+
+/** A thing shown, as a notice to the suspect it was shown to calls it. */
+function shownLabel(c: CaseFile, id: string, shownTo: string): string {
+  const clue = c.clues.find((x) => x.id === id);
+  if (clue) return clueLabel(clue.name);
+  const said = c.claims.find((x) => x.id === id)!;
+  return said.speakerId === shownTo ? 'an earlier statement' : `what ${shortName(suspect(c, said.speakerId))} said`;
 }
 
 /** Why a story changed, in words the player can see. */
@@ -101,14 +116,18 @@ function storyNotice(c: CaseFile, state: GameState, claim: Claim, shownIds: stri
   const who = shortName(suspect(c, claim.speakerId));
   const s = suspectState(state, claim.speakerId);
   const conjunctions = satisfied(claim, s);
-  const label = (id: string) => {
-    const clue = c.clues.find((x) => x.id === id);
-    if (clue) return `the ${clue.name}`;
-    const said = c.claims.find((x) => x.id === id)!;
-    return `what ${shortName(suspect(c, said.speakerId))} said`;
+  // "You showed what Meera said" reads badly of Meera: their own words are quoted back to them.
+  const showed = (ids: string[]) => {
+    const own = (id: string) => c.claims.some((x) => x.id === id && x.speakerId === claim.speakerId);
+    const things = [...new Set(ids.filter((id) => !own(id)).map((id) => shownLabel(c, id, claim.speakerId)))];
+    const parts = [
+      ...(things.length ? [`showed ${things.join(' and ')}`] : []),
+      ...(ids.some(own) ? ['quoted an earlier statement back'] : []),
+    ];
+    return `${who}'s story changed when you ${parts.join(' and ')}.`;
   };
   const shown = [...new Set(conjunctions.flat().filter((id) => shownIds.includes(id)))];
-  if (shown.length) return `${who}'s story changed when you showed ${shown.map(label).join(' and ')}.`;
+  if (shown.length) return showed(shown);
   for (const id of conjunctions.flat()) {
     const source: Source | undefined = s.known[id];
     if (source?.via === 'message') {
@@ -118,7 +137,7 @@ function storyNotice(c: CaseFile, state: GameState, claim: Claim, shownIds: stri
     }
   }
   const earlier = [...new Set(conjunctions[0] ?? [])].filter((id) => !id.startsWith('msg:'));
-  if (earlier.length) return `${who}'s story changed when you showed ${earlier.map(label).join(' and ')}.`;
+  if (earlier.length) return showed(earlier);
   return `${who}'s story changed.`;
 }
 

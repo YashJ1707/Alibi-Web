@@ -211,3 +211,11 @@ test('a start time must be a 24-hour "HH:MM"', () => {
   assert.equal(parse('21:05').brief.startTime, '21:05');
   for (const bad of ['9:00', '24:00', '09:60', '9 am', '', 900]) assert.throws(() => parse(bad), /brief\.startTime/, String(bad));
 });
+
+test('a saved game that looked at a thing since renamed still loads, and may look again', () => {
+  const c = fixtureCase();
+  const state = examine(c, newGame(c, 'g'), 'desk').state;
+  const old = JSON.parse(JSON.stringify(state)) as { examined: string[] };
+  old.examined.push('an-old-name');
+  assert.deepEqual(checkState(c, old).examined, ['desk']);
+});

@@ -9,6 +9,7 @@ import { FakeLlmClient } from '../agents/fake.ts';
 import { GameSession } from '../agents/game.ts';
 import type { LlmRequest } from '../agents/llm.ts';
 import * as game from '../engine/game.ts';
+import { clueLabel } from '../engine/game.ts';
 import { loadCase, readBlocks } from '../engine/loader.ts';
 import { propList } from '../engine/props.ts';
 import { MAX_SHOWN } from '../engine/rules.ts';
@@ -207,3 +208,16 @@ for (const id of ids) {
     }
   });
 }
+
+test('no notice puts "the" before a clue named for its owner', () => {
+  for (const id of ids) {
+    const c = loadCase(id);
+    const people = c.suspects.map((s) => s.name.split(' ')[0]!);
+    for (const { name } of c.clues) {
+      const label = clueLabel(name);
+      assert.ok(label === name || label === `the ${name}`, label);
+      assert.doesNotMatch(label, /^the \S+(['’]s|s['’])\s/, label);
+      assert.ok(!people.some((who) => label.startsWith(`the ${who}`)), label);
+    }
+  }
+});

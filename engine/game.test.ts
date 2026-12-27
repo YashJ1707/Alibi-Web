@@ -40,7 +40,7 @@ test('a breaker shown to the speaker gives a notice once', () => {
   assert.deepEqual(elsewhere.broken, [], 'showing someone else does not mark it');
   const caught = turn(c, told, 'asha', ['C-log']);
   assert.deepEqual(texts(caught), [
-    'That does not fit what Asha told you earlier: "Asha says she went to bed by 11:30, exhausted after the party."',
+    'The Office printer log does not fit what Asha told you earlier: "Asha says she went to bed by 11:30, exhausted after the party."',
   ]);
   assert.deepEqual(texts(turn(c, caught, 'asha', ['C-log'])), texts(caught));
 });
@@ -229,4 +229,20 @@ test('a change brought on by the round after their own interview does not name t
   };
   assert.equal(change('bela'), "Bela's story changed after the household talked.");
   assert.equal(change('chet'), "Bela's story changed after you spoke to Chet.");
+});
+
+test('a notice names only what was shown that does not fit, and never a suspect\'s words to themselves', () => {
+  const custom = fixtureCase();
+  const claim = (id: string) => custom.claims.find((x) => x.id === id)!;
+  claim('a-visit').unlock = [['a-dev-row']];
+  claim('a-bed').brokenBy = ['C-log', 'b-voices'];
+  let state = searchAll(custom, newGame(custom, 'g'), 'office', 'wash');
+  state = turn(custom, state, 'bela', [], ['b-voices']);
+  state = turn(custom, state, 'asha', [], ['a-bed']);
+  state = turn(custom, state, 'asha', [], ['a-dev-row']);
+
+  const lamp = beginQuestion(custom, state, 'asha', ['C-lamp', 'b-voices']).state;
+  assert.equal(texts(lamp).at(-1), `What Bela said does not fit what Asha told you earlier: "${claim('a-bed').text}"`);
+  state = turn(custom, state, 'asha', ['a-dev-row'], ['a-visit']);
+  assert.equal(texts(state).at(-1), "Asha's story changed when you quoted an earlier statement back.");
 });

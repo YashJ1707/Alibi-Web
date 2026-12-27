@@ -167,12 +167,12 @@ export async function browser() {
       return n.getAttribute('aria-label') ?? (by ? box.all().find((x) => x.getAttribute('id') === by)!.textContent : n.textContent);
     };
     const buttons = () => box.querySelectorAll('button').filter(visible);
-    const send = (target: Node, handler: string, detail = 1) => act(async () => {
+    const send = (target: Node, handler: string, detail = 1, more: object = {}) => act(async () => {
       let stopped = false;
       let prevented = false;
       for (let at: Node | null = target; at && !stopped; at = at.parentNode) {
         (at.props[handler] as Handler | undefined)?.({
-          target, currentTarget: at, detail, button: 0, timeStamp: 1e6, preventDefault: () => { prevented = true; }, stopPropagation: () => { stopped = true; },
+          target, currentTarget: at, detail, button: 0, timeStamp: 1e6, preventDefault: () => { prevented = true; }, stopPropagation: () => { stopped = true; }, ...more,
         });
       }
       const form = target.closest('form');
@@ -200,6 +200,11 @@ export async function browser() {
         const target = box.querySelectorAll('input').find((n) => n.props.value === value)!;
         return act(async () => (target.props.onChange as Handler)({ target, currentTarget: target }));
       },
+      /** A key, where the keyboard is. */
+      key: (key: string, shiftKey = false) => send(page.activeElement!, 'onKeyDown', 0, { key, shiftKey }),
+      /** What the browser itself says to a dialog, as a phone's back button does. */
+      cancel: (selector: string) => send(box.querySelector(selector)!, 'onCancel'),
+      focused: () => nameOf(page.activeElement!),
       click: (selector: string) => send(box.querySelector(selector)!, 'onClick'),
       close: async () => {
         await act(async () => root.unmount());
