@@ -174,7 +174,7 @@ export const hall: Place = {
           <path d="M464 334 q42 -16 84 0 q-6 12 -42 12 q-38 0 -42 -12Z M478 330 q0 -36 28 -36 q28 0 28 36Z" fill={mix('#a8a794', '#e6dcbc', light)} /><path d="M479 324 q27 8 54 0 v7 q-27 8 -54 0Z" fill="#8a7a55" />
           <path d="M568 306 q36 -12 74 0 q-6 10 -37 10 q-32 0 -37 -10Z M582 302 q-2 -30 10 -30 q12 8 26 0 q12 2 10 30Z" fill={INK} />
           <circle cx="556" cy="446" r="14" fill="none" stroke="#c4ccce" strokeWidth="5" />
-          <path d="M544 452 Q530 468 514 452" stroke="#c4ccce" strokeWidth="6" strokeDasharray="7 4" fill="none" />
+          <path d="M544 452 Q536 462 529 450" stroke="#c4ccce" strokeWidth="6" strokeDasharray="7 4" fill="none" />
           </g>
 
           {/* The canvas tool bag. */}

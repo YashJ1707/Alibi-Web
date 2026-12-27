@@ -1,18 +1,23 @@
 // What the bungalow's close-ups have in common: rain light, teak, green paint, and things seen in more than one room.
 import { BRASS, BRASS_LIT, range } from '../bits.tsx';
+import * as shared from '../../exhibits/bombay.ts';
 import { Fill, Grain, SHADE, chance } from './parts.tsx';
 
 export const RAIN = { pale: '#b9c7bd', mid: '#7f948c', deep: '#4b5f5c' };
 export const TEAK = { base: '#6f4426', lit: '#9a6236', dark: '#43281a' };
 export const OAK = { base: '#a9793f', lit: '#c99a5c', dark: '#6d4a24' };
-export const GREEN = { base: '#2f5d46', lit: '#437a5c', dark: '#1d3d2f' };
-export const BARE = '#d9a566';
-export const IRON = { base: '#383b46', lit: '#666a79', dark: '#1d1e27' };
-export const STEEL = { base: '#c3cace', lit: '#eef3f4', dark: '#7d878d' };
-export const SILVER = { base: '#c9cdd2', lit: '#f3f5f7', dark: '#868d96' };
-export const TAPE = { base: '#e08a9a', lit: '#f3b4be', dark: '#b05a6c' };
-export const LINEN = { base: '#ece6d6', lit: '#faf6ea', fold: '#b9b09a', stripe: '#4f6f8f' };
-export const LEAF = { base: '#f7efdb', red: '#b5342b', black: '#231d20' };
+
+// The colours of the exhibits, so that a thing looks the same wherever it is seen.
+const as = ({ lit, mid, deep }: { lit: string; mid: string; deep: string }) => ({ base: mid, lit, dark: deep });
+export const GREEN = as(shared.PAINT);
+export const BARE = shared.PAINT.bare;
+export const IRON = as(shared.IRON);
+export const STEEL = as(shared.STEEL);
+export const SILVER = as(shared.SILVER);
+export const TAPE = as(shared.TAPE);
+export const GOLD = as(shared.GOLD);
+export const { LEAF, REST } = shared;
+export const LINEN = { base: '#eae3d6', lit: '#f8f2e4', fold: '#b3a8b0', woven: '#fffdf6' };
 
 /** Teak panels between two heights, with a rail above. */
 export function Panels({ y, to, w = 200, x = -60 }: { y: number; to: number; w?: number; x?: number }) {
@@ -36,13 +41,13 @@ export const Boards = ({ y, fill = '#6d4a34', line = '#3b2519', seed = 3 }: { y:
   </g>
 );
 
-/** Cream and dark tiles, corner to corner. */
+/** The hall's stone flags, two shades of grey green. */
 export const Chequers = ({ y }: { y: number }) => {
   const at = (u: number, v: number) => { const k = 1 + v * v * 1.1 + v * 0.35; return `${(800 + (u * 150 - 0) * k).toFixed(0)} ${(y + (980 - y) * ((v * 0.55) + v * v * 0.45)).toFixed(0)}`; };
   return (
     <g>
-      <Fill y={y} fill="#c5bfa9" />
-      <path fill="#4c5a55" d={range(6).flatMap((r) => range(16).filter((c) => (r + c) % 2 === 0).map((c) => { const [u, v, w] = [c - 8, r / 6, (r + 1) / 6]; return `M${at(u, v)} L${at(u + 1, v)} L${at(u + 1, w)} L${at(u, w)}Z`; })).join(' ')} />
+      <Fill y={y} fill="#a3b0a4" />
+      <path fill="#8c9b90" d={range(6).flatMap((r) => range(16).filter((c) => (r + c) % 2 === 0).map((c) => { const [u, v, w] = [c - 8, r / 6, (r + 1) / 6]; return `M${at(u, v)} L${at(u + 1, v)} L${at(u + 1, w)} L${at(u, w)}Z`; })).join(' ')} />
       <Fill y={y} to={y + 22} fill={SHADE} o={0.3} />
     </g>
   );
@@ -70,10 +75,19 @@ export const Knob = ({ x, y, r = 18 }: { x: number; y: number; r?: number }) => 
 export const PaperKnife = () => (
   <g>
     <path d="M-126 12 Q-60 18 0 16 H120 L142 22 L118 25 H-124Z" fill={SHADE} opacity="0.35" />
-    <path d="M-50 -9 L92 -8 Q108 -8 118 -11 L137 -17 Q144 -10 138 -3 Q116 8 92 8 L-50 9Z" fill={STEEL.base} /><path d="M-50 -9 L92 -8 Q108 -8 118 -11 L137 -17 L112 -2 L-50 0Z" fill={STEEL.lit} /><path d="M-50 9 L92 8 Q116 8 138 -3 M112 -9 L118 5" stroke={STEEL.dark} strokeWidth="2.5" fill="none" />
-    <path d="M-62 -12 H-48 V12 H-62Z" fill={BRASS} /><path d="M-62 -8 H-48" stroke={BRASS_LIT} strokeWidth="4" />
-    <path d="M-62 -9 Q-96 -7 -118 -11 Q-134 -10 -134 0 Q-134 10 -118 11 Q-96 7 -62 9Z" fill="#2a2126" /><path d="M-120 -6 Q-96 -3 -68 -5" stroke="#6b5a62" strokeWidth="3" fill="none" strokeLinecap="round" />
-    <path d="M-47 -8 l8 3 l-3 5 l-5 -2Z M-46 4 l9 -1 l1 5 l-9 1Z M-34 -7 l5 2 l-4 3Z" fill={GREEN.base} />
+    <g transform="translate(135 0) rotate(90) scale(0.42)">
+      <path d={shared.TIP} fill={STEEL.base} /><path d="M-17 58 H17 V404 H-17Z" fill={STEEL.base} /><path d="M-17 40 V404 h11 V30Z" fill={STEEL.lit} /><path d="M9 26 V404 h8 V40Z" fill={STEEL.dark} opacity="0.7" /><path d="M-15 24 Q0 30 17 16" stroke="#fff" strokeWidth="5" fill="none" />
+      <path d="M-22 400 h44 v26 h-44Z" fill={GOLD.base} /><path d="M-22 400 h15 v26 h-15Z" fill={GOLD.lit} /><path d="M-20 426 H20 L26 600 Q26 626 0 626 Q-26 626 -26 600Z" fill="#1b1720" /><path d="M-13 436 L-17 598" stroke="#6d6478" strokeWidth="6" strokeLinecap="round" /><path d="M-23 556 H25 M-24 570 H25" stroke={GOLD.base} strokeWidth="5" />
+      <path d="M-15 396 l4 -20 l15 4 l-3 18Z M4 384 l14 -10 l4 16 l-10 9Z" fill={GREEN.base} stroke={GREEN.dark} strokeWidth="2" /><path d="M-6 366 l12 -8 l5 11Z" fill={GREEN.lit} />
+    </g>
+  </g>
+);
+
+/** A flat slot pressed into painted wood, down to the grain. The point is at 0,0. */
+export const Slot = ({ at }: { at: string }) => (
+  <g transform={at}>
+    <path d="M-22 74 L-16 62 L-20 44 L-17 20 M22 78 L17 60 L21 40 L18 12 M-12 86 l6 -22 l5 16 l8 -20 l6 18" fill="none" stroke={GREEN.lit} strokeWidth="2.5" />
+    <path d={shared.TIP} fill="#8a5a30" /><path d="M-13 62 V24 Q-13 12 -3 7 L10 2 Q15 3 14 14 L13 62 L6 72 L0 62 L-7 74Z" fill="#c08a4e" /><path d="M-17 60 V20 Q-17 6 -6 0 L10 -6 Q19 -4 18 10" fill="none" stroke="#3d2415" strokeWidth="5" strokeLinecap="round" /><path d="M-8 60 V24 M1 58 V14 M8 60 V12" stroke="#94602f" strokeWidth="1.8" />
   </g>
 );
 

@@ -412,10 +412,10 @@ test('the ending explains each proof before the timeline, with its drawing if it
   const order = ['Case solved', ...view.ending!.explain.map((e) => text(e.text)), text(view.ending!.timeline[0]!.text)].map((x) => html.indexOf(x));
   assert.ok(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1]!)), String(order));
   assert.match(html, /Look closer: Pocket notebook/);
-  const missed = view.ending!.explain.filter((e) => !e.found);
-  assert.equal(missed.length, view.ending!.explain.length - 1);
-  assert.equal(html.split('You never found this').length - 1, missed.length);
-  for (const e of missed) assert.ok(html.includes(`<h3>${text(e.name)}</h3>`), e.name);
+  const missedAt = html.indexOf('What you missed');
+  assert.ok(missedAt > html.indexOf('What pointed there') && missedAt < html.indexOf('What happened that night'));
+  for (const e of view.ending!.explain) assert.equal(html.indexOf(text(e.text)) > missedAt, !e.found, e.id);
+  for (const e of view.ending!.explain.filter((x) => !x.found)) assert.ok(html.includes(`<h3>${text(e.name)}</h3>`), e.name);
 });
 
 test('the floor plan follows the drawings, or lists the places of a house nobody has drawn', async () => {
@@ -424,4 +424,18 @@ test('the floor plan follows the drawings, or lists the places of a house nobody
   const plain = plan(await game({ view: fixtureSession().s.view, opened: true }));
   assert.doesNotMatch(plain, /Upstairs|Elsewhere/);
   for (const p of fixtureSession().s.view.places) assert.ok(plain.includes(`<span>${text(p.name)}</span>`), p.name);
+});
+
+test('once the most that can be shown is marked, the rest are off and the notebook says why', async () => {
+  const { s } = fixtureSession();
+  for (const id of ['desk', 'under-desk', 'printer', 'basket']) s.examine(id);
+  const { view } = s;
+  const ids = view.notebook.clues.map((c) => c.id);
+  assert.ok(ids.length > view.maxShown);
+  const notebook = async (n: number) => {
+    const html = await game({ view, opened: true, visiting: 'dev', notebook: true, attached: { dev: ids.slice(0, n) } });
+    return { off: [...html.matchAll(/class="show"[^>]*disabled=""/g)].length, says: /class="full" role="status">That is 3/.test(html) };
+  };
+  assert.deepEqual(await notebook(view.maxShown - 1), { off: 0, says: false });
+  assert.deepEqual(await notebook(view.maxShown), { off: ids.length - view.maxShown, says: true });
 });

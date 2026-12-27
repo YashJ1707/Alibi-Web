@@ -371,3 +371,10 @@ test('the case list is read from the server, and a garbled one is an error', asy
   assert.deepEqual(seen, ['/api/cases']);
   await assert.rejects(createApi(async () => Response.json({ view: {} })).cases(), /Could not reach/);
 });
+
+test('no more is attached than one question can carry, and one can be swapped for another', () => {
+  const attach = (id: string): Action => ({ type: 'attach', suspectId: 'kusum', id });
+  const full = run([{ type: 'loaded', answer: view(), opened: true }, ...['a', 'b', 'c', 'd'].map(attach)]);
+  assert.deepEqual(full.attached.kusum, ['a', 'b', 'c']);
+  assert.deepEqual(run([attach('b'), attach('d')], full).attached.kusum, ['a', 'c', 'd']);
+});

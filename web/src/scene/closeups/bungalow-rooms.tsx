@@ -1,11 +1,11 @@
 // Close-ups in the bungalow's office, bedroom and drawing room.
 import type { CloseUpArt } from '../art.ts';
 import { BRASS, BRASS_LIT, range } from '../bits.tsx';
-import { Boards, DrawerFront, GREEN, IRON, OAK, Panels, PaperKnife, RAIN, Rain, STEEL, TAPE, TEAK } from './bungalow-parts.tsx';
+import { Boards, DrawerFront, GOLD, GREEN, IRON, OAK, Panels, PaperKnife, RAIN, Rain, STEEL, TAPE, TEAK } from './bungalow-parts.tsx';
 import { Fill, Glow, Grain, INK, PAPER, SHADE, Scrawl, Sheet, chance } from './parts.tsx';
 
 const RED = '#a8322a';
-const WHITE = { base: '#e6e6d6', lit: '#fbfaf0', dark: '#9aa08e' };
+const WHITE = { base: '#efe9de', lit: '#fdfaf2', dark: '#a8a292' };
 
 const desk: CloseUpArt = {
   areas: {
@@ -68,7 +68,7 @@ const cabinet: CloseUpArt = {
     const tabs = (y: number, x: number, w: number, n: number, skip: (i: number) => boolean) => range(n).map((i) => !skip(i) && <g key={i}><path d={`M${x + (i % 5) * (w / 5)} ${y + i * 10} h${w / 6} l8 20 H${x + w} v40 H${x} v-40 h${(i % 5) * (w / 5) - 8}Z`} fill={['#d8c08a', '#cdb27a', '#e2cd9c'][i % 3]} stroke="#9a8250" strokeWidth="2.5" /><path d={`M${x + (i % 5) * (w / 5) + 12} ${y + 12 + i * 10} h${w / 6 - 26}`} stroke={INK} strokeWidth="4" /></g>);
     return (
       <g>
-        <Fill fill="#a3a583" /><Fill y={560} fill="#5d7680" /><Fill y={544} to={566} fill="#a9b6b0" /><Fill y={790} to={830} fill="#d5dad3" />
+        <Fill fill="#a8bdb4" /><Fill y={560} fill="#5d7680" /><Fill y={544} to={566} fill="#a9b6b0" /><Fill y={790} to={830} fill="#d5dad3" />
         <Boards y={830} fill="#6d4a34" />
         <path d="M250 -60 H1350 V900 H250Z" fill={SHADE} opacity="0.3" transform="translate(16 0)" /><path d="M250 -60 H1350 V900 H250Z" fill={OAK.base} /><path d="M1290 -60 H1350 V900 H1290Z" fill={OAK.dark} opacity="0.5" /><Grain x={260} y={0} w={1060} h={860} n={22} seed={3} stroke={OAK.dark} />
         {/* Two drawers drawn out, one above the other. */}
@@ -119,17 +119,17 @@ const cashBox: CloseUpArt = {
         <path d="M400 490 H1262 L1390 830 H270Z" fill={TEAK.base} /><path d="M446 514 H1214 L1312 800 H346Z" fill="#c9a96c" /><path d={`${range(24).map((i) => `M${458 + i * 32} 514 L${360 + i * 40.6} 800`).join(' ')} ${range(9).map((i) => `M${440 - i * 12} ${530 + i * 32} H${1220 + i * 12}`).join(' ')}`} stroke="#8f7238" strokeWidth="5" opacity="0.8" /><path d="M270 830 H1390 V872 H270Z" fill={TEAK.lit} /><path d="M320 872 h50 v90 h-50Z M1290 872 h50 v90 h-50Z" fill={TEAK.dark} />
         {/* The box, open and empty. */}
         <path d="M420 716 H860 L900 772 H380Z" fill={SHADE} opacity="0.45" />
-        <path d="M420 210 H846 L826 452 H440Z" fill={IRON.base} /><path d="M420 210 H846 L844 222 H421Z" fill={IRON.lit} /><path d="M442 230 H824 L808 440 H456Z" fill="#1f2327" stroke={BRASS} strokeWidth="3" /><path d="M500 266 L764 262 L758 402 L508 406Z" fill={PAPER} /><Scrawl x={526} y={298} w={210} rows={4} gap={29} size={16} seed={12} weight={3} /><path d="M500 266 l14 10 M764 262 l-12 10" stroke="#c9ad74" strokeWidth="7" />
-        <path d="M440 452 H826 L858 540 H408Z" fill="#0f1114" /><path d="M462 460 H806 L828 530 H438Z" fill="#23282c" /><path d="M462 460 H806 L810 476 H458Z" fill="#000" opacity="0.5" /><path d="M470 452 h44 v14 h-44Z M750 452 h44 v14 h-44Z" fill={BRASS} />
-        <path d="M400 536 H866 V738 H400Z" fill={IRON.base} /><path d="M400 536 H866 V550 H400Z" fill={IRON.lit} /><path d="M422 568 H844 V718 H422Z" fill="none" stroke={BRASS} strokeWidth="4" /><path d="M820 550 H866 V738 H820Z" fill="#000" opacity="0.22" /><path d="M414 556 V726" stroke="#7a868d" strokeWidth="5" /><path d="M596 590 h74 v90 q-37 24 -74 0Z" fill={BRASS} /><path d="M602 596 h62" stroke={BRASS_LIT} strokeWidth="6" /><circle cx="633" cy="630" r="11" fill="#0f1114" /><path d="M628 632 h10 l5 30 h-20Z" fill="#0f1114" />
+        <path d="M420 210 H846 L826 452 H440Z" fill={IRON.base} /><path d="M420 210 H846 L844 222 H421Z" fill={IRON.lit} /><path d="M442 230 H824 L808 440 H456Z" fill={IRON.dark} /><path d="M500 266 L764 262 L758 402 L508 406Z" fill="#f1e6cc" /><Scrawl x={526} y={298} w={210} rows={4} gap={29} size={16} seed={12} weight={3} /><path d="M500 266 l14 10 M764 262 l-12 10" stroke="#c9ad74" strokeWidth="7" />
+        <path d="M440 452 H826 L858 540 H408Z" fill="#0f1114" /><path d="M462 460 H806 L828 530 H438Z" fill="#23282c" /><path d="M462 460 H806 L810 476 H458Z" fill="#000" opacity="0.5" /><path d="M470 452 h44 v14 h-44Z M750 452 h44 v14 h-44Z" fill={GOLD.base} />
+        <path d="M400 536 H866 V738 H400Z" fill={IRON.base} /><path d="M400 536 H866 V550 H400Z" fill={IRON.lit} /><path d="M422 568 H844 V718 H422Z" fill="none" stroke={IRON.dark} strokeWidth="5" /><g fill={IRON.lit}>{[422, 530, 736, 844].flatMap((x) => [568, 718].map((y) => <circle key={`${x}${y}`} cx={x} cy={y} r="6.5" />))}</g><path d="M820 550 H866 V738 H820Z" fill="#000" opacity="0.22" /><path d="M414 556 V726" stroke="#7a868d" strokeWidth="5" /><path d="M596 590 h74 v90 q-37 24 -74 0Z" fill={GOLD.base} /><path d="M602 596 h62" stroke={GOLD.lit} strokeWidth="6" /><circle cx="633" cy="630" r="11" fill="#0f1114" /><path d="M628 632 h10 l5 30 h-20Z" fill="#0f1114" />
         <path d="M480 536 Q440 600 400 636" stroke="#c9ad74" strokeWidth="5" fill="none" />
-        <g transform="translate(300 616) rotate(-16)"><path d="M6 8 H200 L226 58 L200 118 H6Z" fill={SHADE} opacity="0.35" /><path d="M0 0 H190 L216 52 L190 108 H0Z" fill="#d8b87c" /><path d="M10 10 H184 L204 52 L184 98 H10Z" fill="none" stroke="#a8322a" strokeWidth="3" /><circle cx="196" cy="52" r="8" fill={TEAK.dark} /><Scrawl x={20} y={36} w={156} rows={4} gap={19} size={12} seed={28} weight={2.6} /></g>
+        <g transform="translate(300 616) rotate(-16)"><path d="M6 8 H200 L226 58 L200 118 H6Z" fill={SHADE} opacity="0.35" /><path d="M0 0 H190 L216 52 L190 108 H0Z" fill="#dcbf8a" /><path d="M10 10 H184 L204 52 L184 98 H10Z" fill="none" stroke="#a8322a" strokeWidth="3" /><circle cx="196" cy="52" r="8" fill={TEAK.dark} /><Scrawl x={20} y={36} w={156} rows={4} gap={19} size={12} seed={28} weight={2.6} /></g>
         {visible.has('box-chain') && (
           <g fill="none">
-            <path d={CHAIN} stroke={SHADE} strokeWidth="11" opacity="0.4" transform="translate(4 9)" /><path d={`${CHAIN} M906 668 Q960 730 1010 740`} stroke="#9a6a1c" strokeWidth="10" strokeDasharray="13 5" strokeLinecap="round" /><path d={`${CHAIN} M906 668 Q960 730 1010 740`} stroke={BRASS_LIT} strokeWidth="5" strokeDasharray="9 9" />
+            <path d={CHAIN} stroke={SHADE} strokeWidth="11" opacity="0.4" transform="translate(4 9)" /><path d={`${CHAIN} M906 668 Q960 730 1010 740`} stroke="#9a6a1c" strokeWidth="10" strokeDasharray="13 5" strokeLinecap="round" /><path d={`${CHAIN} M906 668 Q960 730 1010 740`} stroke={GOLD.lit} strokeWidth="5" strokeDasharray="9 9" />
             {/* The clasp, done up. */}
-            <rect x="982" y="544" width="42" height="21" rx="9" fill={BRASS_LIT} stroke="#8a5a1e" strokeWidth="3" transform="rotate(4 1000 554)" /><path d="M1004 546 v18" stroke="#8a5a1e" strokeWidth="4" />
-            <g transform="translate(1016 752) rotate(-32)"><path d="M0 22 H116 M88 22 v26 M108 22 v20" stroke={SHADE} strokeWidth="13" opacity="0.35" transform="translate(4 8)" /><circle r="22" cy="22" cx="-8" stroke={BRASS} strokeWidth="13" /><path d="M14 22 H122 M92 22 v26 M112 22 v20" stroke={BRASS} strokeWidth="13" /><path d="M16 18 H120" stroke={BRASS_LIT} strokeWidth="4" /></g>
+            <rect x="982" y="544" width="42" height="21" rx="9" fill={GOLD.lit} stroke="#8a5a1e" strokeWidth="3" transform="rotate(4 1000 554)" /><path d="M1004 546 v18" stroke="#8a5a1e" strokeWidth="4" />
+            <g transform="translate(1016 752) rotate(-32)"><path d="M0 22 H116 M88 22 v26 M108 22 v20" stroke={SHADE} strokeWidth="13" opacity="0.35" transform="translate(4 8)" /><circle r="22" cy="22" cx="-8" stroke={GOLD.base} strokeWidth="13" /><path d="M14 22 H122 M92 22 v26 M112 22 v20" stroke={GOLD.base} strokeWidth="13" /><path d="M16 18 H120" stroke={GOLD.lit} strokeWidth="4" /></g>
           </g>
         )}
         <Glow id={id} light={RAIN.pale} />
@@ -204,14 +204,14 @@ const verandaDoor: CloseUpArt = {
         }))}
         {visible.has('veranda-pane') && (
           <g fill="none">
-            <circle cx="652" cy="444" r="76" stroke="#8a8468" strokeWidth="7" opacity="0.4" /><circle cx="652" cy="444" r="76" stroke="#d8d0b8" strokeWidth="4.5" opacity="0.85" /><circle cx="652" cy="444" r="72" stroke="#f7fbf9" strokeWidth="1.5" opacity="0.6" /><path d="M700 384 q22 18 26 40" stroke="#fffdf2" strokeWidth="4" strokeLinecap="round" /><path d="M588 484 q8 16 20 26" stroke="#b9b196" strokeWidth="4" />
+            <circle cx="652" cy="444" r="76" stroke="#a08c66" strokeWidth="9" opacity="0.6" /><circle cx="652" cy="444" r="76" stroke="#efe1bd" strokeWidth="6" /><circle cx="652" cy="444" r="72" stroke="#f7fbf9" strokeWidth="1.5" opacity="0.6" /><path d="M700 384 q22 18 26 40" stroke="#fffdf2" strokeWidth="4" strokeLinecap="round" /><path d="M588 484 q8 16 20 26" stroke="#b9b196" strokeWidth="4" />
             <path d="M560 540 q8 -10 18 0 M730 352 l10 8" stroke="#e6dfc8" strokeWidth="6" />
           </g>
         )}
         {/* White bars, the meeting stiles and the catch. */}
         <path d={`${[320, 536, 1068, 1284].map((x) => `M${x} -60 h16 V780 h-16Z`).join(' ')} ${[100, 324, 548].map((y) => `M104 ${y} H760 v16 H104Z M860 ${y} H1500 v16 H860Z`).join(' ')}`} fill={WHITE.base} /><path d={`${[320, 536, 1068, 1284].map((x) => `M${x} -60 h4 V780 h-4Z`).join(' ')} ${[100, 324, 548].map((y) => `M104 ${y} H760 v4 H104Z M860 ${y} H1500 v4 H860Z`).join(' ')}`} fill={WHITE.lit} />
         <path d="M40 -60 H120 V960 H40Z M1500 -60 H1580 V960 H1500Z M752 -60 H868 V960 H752Z M40 772 H1580 V960 H40Z" fill={WHITE.base} /><path d="M808 -60 h6 V960 h-6Z" fill={WHITE.dark} /><path d="M752 -60 h7 V772 h-7Z M868 -60 h-7 V772 h7Z M120 772 H752 V780 H120Z M868 772 H1500 V780 H868Z" fill={WHITE.lit} /><path d="M160 812 H720 V960 H160Z M900 812 H1460 V960 H900Z" fill="#d5d5c6" stroke={WHITE.dark} strokeWidth="7" />
-        <path d="M768 372 h50 v170 h-50Z" fill={SHADE} opacity="0.3" transform="translate(5 7)" /><path d="M766 370 h50 v170 h-50Z" fill={BRASS} /><path d="M771 375 v160" stroke={BRASS_LIT} strokeWidth="6" /><path d="M794 428 H712 Q692 428 692 440 Q692 452 712 452 H794Z" fill={BRASS} /><path d="M706 434 H790" stroke={BRASS_LIT} strokeWidth="6" strokeLinecap="round" /><circle cx="792" cy="440" r="18" fill={BRASS} /><circle cx="787" cy="434" r="7" fill={BRASS_LIT} /><circle cx="792" cy="496" r="7" fill="#1c130c" /><path d="M789 498 h6 l3 18 h-12Z" fill="#1c130c" />
+        <path d="M768 372 h50 v170 h-50Z" fill={SHADE} opacity="0.3" transform="translate(5 7)" /><path d="M766 370 h50 v170 h-50Z" fill={BRASS} /><path d="M771 375 v160" stroke={BRASS_LIT} strokeWidth="6" /><path d="M794 428 H750 Q736 428 736 440 Q736 452 750 452 H794Z" fill={BRASS} /><path d="M746 434 H790" stroke={BRASS_LIT} strokeWidth="6" strokeLinecap="round" /><circle cx="792" cy="440" r="18" fill={BRASS} /><circle cx="787" cy="434" r="7" fill={BRASS_LIT} /><circle cx="792" cy="496" r="7" fill="#1c130c" /><path d="M789 498 h6 l3 18 h-12Z" fill="#1c130c" />
         <path d="M-80 -60 H60 Q130 300 50 620 Q90 800 60 960 H-80Z M1680 -60 H1540 Q1470 300 1552 620 Q1510 800 1540 960 H1680Z" fill="#a8685a" /><path d="M10 -60 Q70 300 0 640 V960 M1590 -60 Q1530 300 1600 640 V960" stroke="#7f4a42" strokeWidth="10" fill="none" />
         <Glow id={id} light={RAIN.pale} />
       </g>
@@ -229,7 +229,7 @@ const wireless: CloseUpArt = {
     const chair = { base: '#457064', lit: '#5f9184', dark: '#2c4b44' };
     return (
       <g>
-        <Fill fill="#a0a37c" /><path d={range(12).map((i) => `M${i * 160 + 40} -60 V560`).join(' ')} stroke="#b1b38c" strokeWidth="20" /><g fill="#7f8a62" opacity="0.8">{range(44).map((i) => <path key={i} d={`M${(i % 11) * 160 - 40 + (Math.floor(i / 11) % 2) * 80} ${40 + Math.floor(i / 11) * 130} q16 -30 32 0 q-16 34 -32 0Z`} />)}</g><Fill y={556} to={574} fill={TEAK.lit} />
+        <Fill fill="#a3b39b" /><path d={range(12).map((i) => `M${i * 160 + 40} -60 V560`).join(' ')} stroke="#b2c0a8" strokeWidth="20" /><g fill="#84977c" opacity="0.8">{range(44).map((i) => <path key={i} d={`M${(i % 11) * 160 - 40 + (Math.floor(i / 11) % 2) * 80} ${40 + Math.floor(i / 11) * 130} q16 -30 32 0 q-16 34 -32 0Z`} />)}</g><Fill y={556} to={574} fill={TEAK.lit} />
         <Panels y={574} to={740} w={260} /><Boards y={740} fill="#6d4a34" />
         {/* The set on its table, dial lit. */}
         <path d="M70 640 H640 V672 H70Z" fill={TEAK.lit} /><path d="M100 672 h30 v290 h-30Z M580 672 h30 v290 h-30Z" fill={TEAK.dark} /><path d="M70 668 H640 V680 H70Z" fill={TEAK.dark} />

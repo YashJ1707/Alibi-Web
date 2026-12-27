@@ -98,8 +98,6 @@ button.danger { background: var(--red); border-color: #c4574a; color: #fff4ea; }
 .proofs li { display: flex; gap: 0.9rem; align-items: flex-start; padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
 .proofs h3 { margin: 0 0 0.2rem; color: var(--lamp); }
 .proofs p { margin: 0; }
-.proofs .missed h3 { color: var(--quiet); }
-.proofs .missed-tag { font: italic 0.9rem var(--serif); color: var(--haldi); }
 
 /* Header */
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; padding: 0.7rem 1.25rem; border-bottom: 2px solid #5b3520; background: var(--night-deep); }
@@ -294,6 +292,8 @@ dialog.enlarged::backdrop { top: var(--banner, 0px); background: rgba(8, 10, 20,
 .notebook h4 { margin: 0.6rem 0 0.2rem; color: var(--red); }
 .notebook li { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; padding: 0.5rem 0; border-bottom: 1px solid #d3c19a; font-size: 0.9rem; }
 .notebook li strong { font-family: var(--serif); font-size: 1rem; }
+.notebook .full { color: var(--red); font-weight: 600; font-size: 0.88rem; }
+.notebook .show:disabled { opacity: 0.45; }
 .notebook .hint, .notebook .empty { color: var(--ink-soft); font-size: 0.88rem; }
 .notebook li.retired s { color: var(--ink-soft); }
 .notebook li em { font-size: 0.82rem; color: var(--ink-soft); }

@@ -196,6 +196,7 @@ export function reducer(state: UiState, action: Action): UiState {
     }
     case 'attach': {
       const now = state.attached[action.suspectId] ?? [];
+      if (!now.includes(action.id) && now.length >= (state.view?.maxShown ?? 0)) return state;
       const next = now.includes(action.id) ? now.filter((x) => x !== action.id) : [...now, action.id];
       return { ...state, attached: { ...state.attached, [action.suspectId]: next } };
     }

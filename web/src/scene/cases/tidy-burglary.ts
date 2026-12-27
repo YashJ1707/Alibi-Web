@@ -14,11 +14,11 @@ const at = (scale: number, x: number, y: number): Spot => ({ x, y, scale });
 export const art: CaseArt = {
   places: { hall, pantry, office, bedroom, 'drawing-room': drawingRoom },
   stands: {
-    leela: { spot: at(0.7, 906, 724), company: [at(0.7, 812, 730), at(0.7, 718, 724), at(0.7, 624, 730)] },
-    dinbai: { spot: at(0.7, 1192, 742), company: [at(0.7, 1098, 736), at(0.7, 1004, 742), at(0.7, 910, 736)] },
+    leela: { spot: at(0.7, 906, 724), company: [at(0.7, 812, 730), at(0.7, 718, 736), at(0.7, 624, 742)] },
+    dinbai: { spot: at(0.7, 1212, 742), company: [at(0.7, 1127, 748), at(0.7, 1042, 754), at(0.7, 957, 760)] },
     caetano: { spot: at(0.7, 1008, 742), company: [at(0.7, 1102, 748), at(0.7, 1196, 754), at(0.7, 1288, 760)] },
     // On the near side of the hat stand, which has a ring at the height of his wrist. Company keeps to the far side.
-    baban: { spot: at(0.68, 566, 704), company: [at(0.68, 758, 704), at(0.68, 853, 700), at(0.68, 948, 704)] },
+    baban: { spot: at(0.68, 566, 704), company: [at(0.68, 758, 704), at(0.68, 853, 700), at(0.68, 948, 696)] },
   },
   closeups: tidyCloseups,
   cover: (id) => createElement(Cover, { id }),

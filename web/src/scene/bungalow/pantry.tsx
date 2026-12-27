@@ -126,6 +126,7 @@ export const pantry: Place = {
             </g>
           ))}
 
+          <g transform="translate(2830 0) scale(-1 1)">
           {/* The door to the garden, ajar on the wet morning. */}
           <path d="M1306 652 V196 H1524 V652Z" fill={greenDark} /><path d="M1298 186 H1532 v16 H1298Z" fill={greenLit} />
           <RainGlass id={`${id}-gap`} x={1322} y={212} w={58} h={420} light={light} seed={7} />
@@ -139,6 +140,7 @@ export const pantry: Place = {
           <path d="M1384 392 h17 M1380 400 h25 M1386 408 h15 M1384 476 h21 M1382 484 h15" stroke="#dfb87f" strokeWidth="4.5" strokeLinecap="round" />
           <path d="M1318 648 H1412 L1402 662 H1304Z" fill={mix('#8a7650', '#c9a868', light)} transform="translate(8 -4)" /><path d="M1326 648 H1402 M1322 654 H1398" stroke="#7c6236" strokeWidth="2" />
           <path d="M1424 678 l22 -5 l-3 6Z M1396 690 l26 4 l-22 3Z M1452 692 l16 -8 l2 6Z M1436 704 l24 2 l-18 4Z M1476 672 l14 3 l-12 4Z" fill="#dfb87f" stroke="#8a6032" strokeWidth="1.2" />
+          </g>
 
           {/* The constable, on a kitchen chair, watching it. */}
           <Shadow x={1190} y={736} rx={86} />

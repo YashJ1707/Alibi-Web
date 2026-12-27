@@ -53,7 +53,7 @@ export function World({ view, state, actions, audio, extra }: Props) {
   const stepBack = useCallback(() => actions.closeup(), [actions]);
 
   const selection = suspect && {
-    name: shortName(suspect), chosen: state.attached[suspect.id] ?? [], disabled: busy || view.questionsLeft === 0,
+    name: shortName(suspect), chosen: state.attached[suspect.id] ?? [], max: view.maxShown, disabled: busy || view.questionsLeft === 0,
     toggle: (id: string) => actions.attach(suspect.id, id),
   };
   const toast = !suspect && (state.afterwards !== null || state.fresh.length > 0 || state.error !== null);

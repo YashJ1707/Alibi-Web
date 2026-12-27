@@ -36,7 +36,7 @@ function Constable() {
   );
 }
 
-/** The bungalow in the rain, with flats where the sea used to be. */
+/** The bungalow in the rain, on its hill above the bay. */
 export function Cover({ id }: { id: string }) {
   const wall = '#8fa096';
   const low = '#6d7f78';
@@ -47,12 +47,17 @@ export function Cover({ id }: { id: string }) {
       <linearGradient id={`${id}-wet`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#4b5f5a" /><stop offset="1" stopColor="#1f2d2e" /></linearGradient>
       <rect width="1600" height="900" fill={`url(#${id}-sky)`} />
       <g fill="#31464b" opacity="0.7"><ellipse cx="260" cy="70" rx="340" ry="60" /><ellipse cx="860" cy="30" rx="420" ry="60" /><ellipse cx="1420" cy="90" rx="330" ry="56" /></g>
-      {/* The flats that went up between here and the sea. */}
-      <g fill="#4e666a">
-        <path d="M60 640 V196 H120 V150 H250 V196 H310 V640Z" /><path d="M1176 640 V170 H1236 V120 H1268 V84 H1330 V120 H1362 V170 H1426 V640Z" /><path d="M1440 640 V250 Q1440 214 1476 214 H1600 V640Z" /><path d="M330 640 V270 H440 V640Z" />
-      </g>
-      <g fill="#6c8587">{range(8).map((i) => <path key={i} d={`M50 ${236 + i * 48} h270 v9 h-270Z M1166 ${206 + i * 50} h270 v9 h-270Z M1430 ${270 + i * 48} h180 v9 h-180Z`} />)}</g>
-      <path d={range(24).map((i) => `M${86 + (i % 4) * 54} ${206 + Math.floor(i / 4) * 48 + 6} h26 v20 h-26Z M${1200 + (i % 4) * 54} ${182 + Math.floor(i / 4) * 50} h26 v18 h-26Z`).join(' ')} fill="#324a50" /><path d="M194 260 h26 v20 h-26Z M1308 282 h26 v18 h-26Z M1254 382 h26 v18 h-26Z" fill="#e3bd7c" opacity="0.8" />
+      {/* The bay, the far shore, and the wooded hill with a neighbour's roof on either side. */}
+      <path d="M0 470 H1600 V640 H0Z" fill="#7f9a98" /><path d="M0 474 Q180 440 380 462 T800 456 T1240 464 T1600 446 V486 H0Z" fill="#5d7779" /><path d="M20 506 h120 M210 524 h90 M60 548 h150 M1290 512 h110 M1440 530 h130" stroke="#a9c0bb" strokeWidth="4" strokeLinecap="round" opacity="0.6" />
+      <path d="M940 640 Q1080 380 1290 330 Q1470 290 1620 316 V640Z" fill="#4a6562" /><path d="M-20 640 V520 Q160 500 300 560 Q400 590 460 640Z" fill="#466260" />
+      <g fill="#3d5855">{range(13).map((i) => <ellipse key={i} cx={1130 + i * 40} cy={446 - Math.sin(i / 5.5) * 96 + (i % 3) * 14} rx="46" ry="36" />)}</g>
+      {([[1296, 452, 1], [66, 520, 0.86]] as const).map(([x, y, k]) => (
+        <g key={x} transform={`translate(${x} ${y}) scale(${k})`}>
+          <path d="M0 0 H210 V96 H0Z" fill="#8a9a90" /><path d="M-24 6 L34 -54 H176 L234 6Z" fill="#7a5046" /><path d={range(9).map((i) => `M${42 + i * 16} -54 L${-10 + i * 29} 6`).join(' ')} stroke="#5d3c36" strokeWidth="3" />
+          <path d="M22 30 h34 v44 h-34Z M88 30 h34 v66 h-34Z M154 30 h34 v44 h-34Z" fill="#3a5350" /><path d="M154 30 h34 v44 h-34Z" fill="#e3bd7c" opacity="0.8" />
+        </g>
+      ))}
+      <g fill="#375250">{range(11).map((i) => <ellipse key={i} cx={1200 + i * 42} cy={590 + (i % 3) * 16} rx="54" ry="42" />)}{range(10).map((i) => <ellipse key={`l${i}`} cx={-10 + i * 44} cy={632 + (i % 3) * 12} rx="52" ry="36" />)}</g>
       <Palm x={250} y={680} h={420} lean={-40} fill="#1f3435" /><Palm x={1390} y={690} h={460} lean={46} fill="#1f3435" />
 
       {/* The house: tiles, shutters, a deep veranda. */}
@@ -134,12 +139,14 @@ export function Night({ id }: { id: string }) {
       <Room id={id} left={90} right={1510} top={60} bottom={590} wall="#2c4147" wallLow="#263a3f" side="#1b2a30" ceiling="#141f24" beams={false}>
         <Wainscot left={90} right={1510} top={380} bottom={590} step={94} light={-0.15} />
         <path d="M150 590 V250 H470 V590Z" fill="#1b1b1f" /><PulledDrawers x={170} y={266} w={280} h={316} n={4} light={0.05} pull={36} /><path d="M146 240 H474 V262 H146Z" fill="#5a4c42" />
+        <g transform="translate(2510 0) scale(-1 1)">
         {/* The broken door, and the rain beyond it. */}
         <path d="M1120 596 V130 H1390 V596Z" fill="#12201f" /><RainGlass id={`${id}-out`} x={1136} y={146} w={238} h={450} light={0} seed={6} />
         <path d="M1250 152 L1410 120 V640 L1250 610Z" fill="#2a5545" /><path d="M1272 184 L1388 162 V350 L1272 356Z M1272 420 L1388 422 V594 L1272 574Z" fill="#336654" stroke="#152c25" strokeWidth="5" /><path d="M1250 330 L1268 346 L1264 370 L1278 384 L1268 402 V440 L1280 452 L1264 476 L1268 496 L1250 510Z" fill="#dfb87f" /><path d="M1266 392 h44 v54 h-44Z" fill="#14181b" /><circle cx="1292" cy="410" r="9" fill={BRASS_LIT} />
+        </g>
       </Room>
       <Tiles id={id} y={590} size={112} a="#26373a" aFar="#33474a" b="#6f8283" bFar="#5f7274" line="#1c2a2c" />
-      <path d="M1136 596 H1250 L1120 900 H520Z" fill="#b9d3cd" opacity="0.2" />
+      <path d="M1260 596 H1374 L1290 900 H700Z" fill="#b9d3cd" opacity="0.2" />
       <path d="M1160 640 l34 -8 l-8 12Z M1096 664 l40 6 l-34 6Z M1190 684 l28 -14 l2 12Z M1110 712 l36 -6 l-26 14Z" fill="#dfb87f" />
       <Glow id={`${id}-spot`} x={780} y={700} r={470} o={0.6} />
       <Bundle x={780} y={840} s={2} light={0.75} />
@@ -162,7 +169,7 @@ export function People({ id }: { id: string }) {
       <g fill="none" stroke={TEAK_DARK} strokeLinecap="round"><path d="M1466 856 V250" strokeWidth="22" /><path d="M1466 780 Q1410 812 1398 862 M1466 780 Q1522 812 1534 862" strokeWidth="16" /><path d="M1466 330 Q1396 334 1392 262 M1466 330 Q1536 334 1540 262 M1466 276 Q1424 272 1424 220 M1466 276 Q1508 272 1508 220" strokeWidth="14" /></g>
       <path d="M1356 258 q38 -14 76 0 q-6 14 -38 14 q-32 0 -38 -14Z M1366 252 q0 -46 28 -46 q28 0 28 46Z" fill="#e6dcbc" />
       {([['dinbai', 250], ['caetano', 600], ['leela', 950], ['baban', 1290]] as const).map(([look, x]) => <g key={look} transform={`translate(${x - 141} 116) scale(1.18)`}><Shadow x={120} y={634} rx={84} /><FullBody look={look} mood="calm" /></g>)}
-      <circle cx="1466" cy="446" r="22" fill="none" stroke="#c4ccce" strokeWidth="8" /><path d="M1448 458 Q1426 482 1404 452" stroke="#c4ccce" strokeWidth="8" strokeDasharray="11 6" fill="none" />
+      <circle cx="1466" cy="446" r="22" fill="none" stroke="#c4ccce" strokeWidth="8" /><path d="M1447 457 Q1430 456 1427 427" stroke="#c4ccce" strokeWidth="8" strokeDasharray="11 6" fill="none" />
     </g>
   );
 }

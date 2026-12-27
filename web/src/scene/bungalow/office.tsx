@@ -50,7 +50,7 @@ export const office: Place = {
           <path d="M405 210 h94 v20 h-94Z" fill="#a8322a" /><path d="M420 220 h64" stroke={PAPER} strokeWidth="4" strokeDasharray="7 3" />
           <path d="M424 248 l11 -7 v48 M422 289 h26 M480 241 h-20 l-2 20 q24 -5 24 12 q0 18 -26 15" stroke="#1d1a20" strokeWidth="8.5" fill="none" strokeLinejoin="round" /><path d="M418 304 h68 M430 312 h44" stroke="#77756c" strokeWidth="3" />
           <path d="M430 203 h44 v11 h-44Z" fill="#4b545a" /><path d="M434 206 h36" stroke="#c3cace" strokeWidth="2.5" />
-          <path d="M476 212 l20 -1 l-7 5 l3 4 l-10 1Z" fill="#fbf8ec" stroke="#77756c" strokeWidth="1.4" />
+          <path d="M432 212 l-22 -2 l5 5 l-5 3 l6 4 l14 -1Z" fill="#fbf8ec" stroke="#77756c" strokeWidth="1.4" />
 
           {/* Files, all the same height, all tied the same way. */}
           {[250, 352].map((y) => (

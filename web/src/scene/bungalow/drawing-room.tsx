@@ -35,7 +35,7 @@ export const drawingRoom: Place = {
     bureau: { x: 206, y: 330, w: 190, h: 314 },
     mantel: { x: 420, y: 296, w: 320, h: 256 },
     decanter: { x: 486, y: 566, w: 172, h: 280 },
-    'veranda-door': { x: 766, y: 168, w: 206, h: 450 },
+    'veranda-door': { x: 752, y: 168, w: 206, h: 450 },
     wireless: { x: 1272, y: 356, w: 284, h: 450 },
   },
   exits: { hall: { x: 52, y: 262, w: 136, h: 352 } },
@@ -86,11 +86,11 @@ export const drawingRoom: Place = {
             <path d={`M786 192 H952 V508 H786Z`} fill={dust} opacity="0.2" />
           </RainGlass>
           {/* One pane by the catch is clearer than its neighbours. */}
-          <path d="M882 356 H914 V404 H882Z" fill={mix('#9db8b4', '#dcece5', light)} /><circle cx="898" cy="380" r="13" fill="none" stroke="#fdfffb" strokeWidth="1.6" opacity="0.5" /><path d="M886 398 l12 -36" stroke="#fff" strokeWidth="4" opacity="0.6" />
+          <path d="M824 356 H856 V404 H824Z" fill={mix('#9db8b4', '#dcece5', light)} /><circle cx="840" cy="380" r="13" fill="none" stroke="#fdfffb" strokeWidth="1.6" opacity="0.5" /><path d="M828 398 l12 -36" stroke="#fff" strokeWidth="4" opacity="0.6" />
           <path d="M869 192 V598" stroke={mix('#87968e', '#e6e6d6', light)} strokeWidth="26" /><path d="M869 192 V598" stroke={mix('#4b5854', '#9aa08e', light)} strokeWidth="2.5" />
           <path d={`M820 192 V512 M918 192 V512 ${range(5).map((i) => `M786 ${244 + i * 54} H952`).join(' ')} `} stroke={mix('#87968e', '#e6e6d6', light)} strokeWidth="8" />
           <path d="M786 512 H856 V598 H786Z M882 512 H952 V598 H882Z" fill={mix('#87968e', '#dfe0cf', light)} stroke={mix('#5d6b66', '#a8ad9b', light)} strokeWidth="4" />
-          <path d="M863 372 h12 v34 h-12Z" fill={BRASS} /><path d="M869 384 h-20" stroke={BRASS_LIT} strokeWidth="6" strokeLinecap="round" /><circle cx="869" cy="372" r="4" fill={BRASS_LIT} />
+          <path d="M863 372 h12 v34 h-12Z" fill={BRASS} /><path d="M869 384 h20" stroke={BRASS_LIT} strokeWidth="6" strokeLinecap="round" /><circle cx="869" cy="372" r="4" fill={BRASS_LIT} />
           <g className="sway"><path d="M744 148 H806 Q800 300 778 400 Q770 500 776 604 H744Z" fill={mix('#6b4a44', '#b06f5c', light)} opacity="0.95" /><path d="M758 156 Q764 380 756 598 M780 156 Q782 300 768 398" stroke={mix('#4b3230', '#814a3d', light)} strokeWidth="4" fill="none" /></g>
           <g className="sway"><path d="M994 148 H934 Q940 300 962 400 Q970 500 964 604 H994Z" fill={mix('#6b4a44', '#b06f5c', light)} opacity="0.95" /><path d="M982 156 Q976 380 984 598 M960 156 Q958 300 972 398" stroke={mix('#4b3230', '#814a3d', light)} strokeWidth="4" fill="none" /></g>
           <path d="M734 146 H1004" stroke={BRASS} strokeWidth="8" strokeLinecap="round" />

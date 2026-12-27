@@ -1,7 +1,7 @@
 // Close-ups in the bungalow's hall and pantry.
 import type { CloseUpArt } from '../art.ts';
 import { BRASS, BRASS_LIT, range } from '../bits.tsx';
-import { BARE, Boards, Chequers, GREEN, IRON, Knob, LEAF, LINEN, MusicBox, Panels, RAIN, Rain, STEEL, SILVER, TAPE, TEAK, TiledWall } from './bungalow-parts.tsx';
+import { BARE, Boards, Chequers, GREEN, IRON, Knob, LEAF, LINEN, MusicBox, Panels, RAIN, Rain, STEEL, SILVER, Slot, TAPE, TEAK, TiledWall } from './bungalow-parts.tsx';
 import { Fill, Glow, Grain, SHADE, Scrawl, chance } from './parts.tsx';
 
 const Tissue = ({ x, y, s = 1, turn = 0 }: { x: number; y: number; s?: number; turn?: number }) => (
@@ -27,7 +27,7 @@ const bundle: CloseUpArt = {
           <g>
             <path d="M800 226 L1330 560 L800 900 L260 556Z" fill={SHADE} opacity="0.4" transform="translate(6 14)" />
             <path d="M800 220 Q1010 372 1330 552 Q1060 700 806 886 Q560 720 262 548 Q560 390 800 220Z" fill={LINEN.base} />
-            <path d="M800 252 Q1006 392 1270 552 Q1046 686 806 852 Q576 698 322 550 Q576 402 800 252Z" fill="none" stroke={LINEN.stripe} strokeWidth="9" />
+            <path d="M800 252 Q1006 392 1270 552 Q1046 686 806 852 Q576 698 322 550 Q576 402 800 252Z" fill="none" stroke={LINEN.woven} strokeWidth="9" />
             <path d="M800 280 Q690 460 700 560 Q730 700 806 830 M420 540 Q640 520 800 560 Q1000 580 1180 548 M560 420 Q640 480 700 560 M1040 430 Q940 500 800 560" stroke={LINEN.fold} strokeWidth="6" fill="none" opacity="0.6" />
             {visible.has('bundle-inside') && (
               <g>
@@ -46,12 +46,13 @@ const bundle: CloseUpArt = {
           <g>
             <ellipse cx="800" cy="790" rx="470" ry="76" fill={SHADE} opacity="0.45" />
             {/* The four corners, then the body they are drawn up from. */}
-            <path d="M770 400 Q700 260 560 236 Q590 300 560 350 Q650 350 740 430Z M830 400 Q900 250 1050 230 Q1016 300 1052 352 Q950 346 860 430Z" fill={LINEN.base} stroke={LINEN.fold} strokeWidth="4" /><path d="M764 396 Q700 280 588 252 M836 396 Q900 270 1022 246" stroke={LINEN.stripe} strokeWidth="9" fill="none" />
-            <path d="M776 410 Q740 260 680 156 Q760 176 796 204 Q850 164 930 160 Q860 270 826 410Z" fill={LINEN.lit} stroke={LINEN.fold} strokeWidth="4" /><path d="M764 340 Q740 250 712 180 M840 340 Q860 250 896 178" stroke={LINEN.stripe} strokeWidth="9" fill="none" /><path d="M796 204 Q806 300 800 400" stroke={LINEN.fold} strokeWidth="6" fill="none" />
+            <path d="M770 400 Q700 260 560 236 Q590 300 560 350 Q650 350 740 430Z M830 400 Q900 250 1050 230 Q1016 300 1052 352 Q950 346 860 430Z" fill={LINEN.base} stroke={LINEN.fold} strokeWidth="4" /><path d="M764 396 Q700 280 588 252 M836 396 Q900 270 1022 246" stroke={LINEN.woven} strokeWidth="9" fill="none" />
+            <path d="M776 410 Q740 260 680 156 Q760 176 796 204 Q850 164 930 160 Q860 270 826 410Z" fill={LINEN.lit} stroke={LINEN.fold} strokeWidth="4" /><path d="M764 340 Q740 250 712 180 M840 340 Q860 250 896 178" stroke={LINEN.woven} strokeWidth="9" fill="none" /><path d="M796 204 Q806 300 800 400" stroke={LINEN.fold} strokeWidth="6" fill="none" />
             <path d="M748 410 Q560 440 450 560 Q370 680 440 770 Q600 836 800 830 Q1010 836 1160 768 Q1232 670 1150 552 Q1040 440 852 410Z" fill={LINEN.base} stroke={LINEN.fold} strokeWidth="4" />
             <path d="M1060 474 Q1190 580 1190 690 Q1170 780 1040 806 Q940 830 800 830 Q1040 760 1060 474Z" fill={LINEN.fold} opacity="0.4" />
             <path d="M766 420 Q640 540 600 790 M784 420 Q740 560 760 824 M816 420 Q860 580 900 822 M836 420 Q980 540 1050 794 M750 418 Q560 520 470 690 M852 418 Q1060 500 1150 660" stroke={LINEN.fold} strokeWidth="7" fill="none" /><path d="M752 440 Q660 540 640 700 M804 440 Q804 560 830 700 M870 440 Q990 520 1050 660" stroke="#fff" strokeWidth="8" fill="none" opacity="0.7" />
             <path d="M560 640 Q600 600 650 620 M930 650 q50 -30 90 10 M690 730 q30 -30 60 0" stroke={LINEN.fold} strokeWidth="6" fill="none" />
+            <path d={[[560, 560], [660, 700], [810, 640], [930, 740], [1010, 590], [530, 730], [1100, 700]].map(([x, y]) => `M${x} ${y! - 15} v30 M${x! - 14} ${y} q14 -18 28 0 q-14 18 -28 0`).join(' ')} stroke={LINEN.woven} strokeWidth="4" fill="none" />
             {visible.has('bundle-knot') && (
               <g strokeLinejoin="round">
                 <path d="M744 400 Q800 424 856 400 V424 Q800 448 744 424Z" fill={TAPE.base} stroke={TAPE.dark} strokeWidth="3" />
@@ -153,9 +154,10 @@ const gardenDoor: CloseUpArt = {
         <Boards y={726} fill="#8c8674" line="#5a5548" />
         <path d="M620 726 H1360 L1440 960 H560Z" fill={RAIN.pale} opacity="0.28" />
 
-        {/* The door, standing in, its inner face towards us. */}
+        {/* The door, standing in, hung on the left, its inner face towards us. */}
+        <g transform="translate(660 0) scale(-1 1)">
         <path d="M640 -60 H20 V950 L640 742Z" fill={GREEN.base} /><path d="M20 -60 H-6 V958 L20 950Z" fill={GREEN.dark} />
-        <path d="M640 -60 H612 V752 L640 742Z" fill={GREEN.dark} /><path d="M600 40 V320 L250 344 V10Z M600 410 V680 L250 790 V430Z" fill="#28513d" stroke={GREEN.dark} strokeWidth="8" /><path d="M592 52 V312 M592 420 V676" stroke={GREEN.lit} strokeWidth="6" /><path d="M258 338 L598 314 M258 784 L598 674" stroke={GREEN.lit} strokeWidth="5" />
+        <path d="M640 -60 H612 V752 L640 742Z" fill={GREEN.dark} /><path d="M600 40 V320 L250 344 V10Z M600 410 V680 L250 790 V430Z" fill="#3e6750" stroke={GREEN.dark} strokeWidth="8" /><path d="M592 52 V312 M592 420 V676" stroke={GREEN.lit} strokeWidth="6" /><path d="M258 338 L598 314 M258 784 L598 674" stroke={GREEN.lit} strokeWidth="5" />
         <path d="M640 130 h-70 v36 h70Z M640 560 h-70 v36 h70Z" fill="#4c4956" />
         <Grain x={40} y={0} w={560} h={720} n={14} seed={6} stroke={GREEN.dark} o={0.5} />
         {/* The bolt, drawn back and sound. */}
@@ -163,10 +165,11 @@ const gardenDoor: CloseUpArt = {
         {/* The lock, and the wood beside it. */}
         <path d="M54 420 H220 V600 H54Z" fill={IRON.base} /><path d="M54 420 H220 V432 H54Z" fill={IRON.lit} /><circle cx="160" cy="478" r="38" fill={IRON.dark} /><Knob x={160} y={478} r={30} /><circle cx="160" cy="556" r="11" fill="#08080c" /><path d="M155 558 h10 l5 26 h-20Z" fill="#08080c" /><g fill={IRON.lit}><circle cx="70" cy="438" r="6" /><circle cx="204" cy="438" r="6" /><circle cx="70" cy="584" r="6" /><circle cx="204" cy="584" r="6" /></g>
         <path d="M20 350 L70 366 L50 400 L46 440 L52 500 L44 560 L54 610 L40 650 L64 690 L20 706Z" fill={BARE} /><path d="M20 390 L46 400 M20 450 L40 462 L30 520 M20 560 L42 572 M20 620 L36 640 M56 372 L34 430" stroke="#9c7440" strokeWidth="5" fill="none" />
-        <g stroke={BARE} strokeLinecap="round" fill="none"><path d="M70 350 L170 330 M80 372 L196 362 M66 640 L176 652 M72 662 L150 690 M64 620 L132 618" strokeWidth="12" /><path d="M230 440 L276 430 M232 470 L262 472" strokeWidth="8" /></g>
-        <path d="M74 354 L168 334 M84 376 L190 367 M70 645 L172 657" stroke="#f0d6a4" strokeWidth="4" />
+        </g>
+        {/* Where something flat went in beside the lock. */}
+        <Slot at="translate(566 330) rotate(82) scale(1.5)" /><Slot at="translate(434 450) rotate(74) scale(1.5)" /><Slot at="translate(432 550) rotate(96) scale(1.5)" /><Slot at="translate(574 690) rotate(88) scale(1.5)" />
         {/* Splinters and flakes, indoors. */}
-        <g>{range(16).map((i) => { const x = 90 + chance(i) * 540; const y = 850 + chance(i + 20) * 70 - (x > 400 ? 40 : 0); return <path key={i} d={`M${x} ${y} l${20 + chance(i + 4) * 44} ${chance(i + 9) * 24 - 12} l-10 9Z`} fill={i % 3 ? BARE : GREEN.lit} />; })}</g>
+        <g>{range(16).map((i) => { const x = 680 + ((i * 37) % 100) * 5.8; const y = 872 + chance(i + 20) * 56; return <path key={i} d={`M${x} ${y} l${20 + chance(i + 4) * 44} ${chance(i + 9) * 24 - 12} l-10 9Z`} fill={i % 3 ? BARE : GREEN.lit} />; })}</g>
         {visible.has('door-mat') && (
           <g>
             <path d="M790 752 H1210 L1256 852 H748Z" fill={SHADE} opacity="0.35" transform="translate(4 8)" /><path d="M790 748 H1210 L1252 846 H752Z" fill="#c49a58" /><path d="M806 760 H1194 L1226 834 H778Z" fill="none" stroke="#7a5426" strokeWidth="8" />
@@ -220,7 +223,7 @@ const plateCupboard: CloseUpArt = {
 };
 
 /** Part of something printed very large, cut off by the folds. */
-const PRINT = 'M-90 -70 L-62 -70 L-84 6 H-20 V-34 H8 V6 H34 V30 H8 V80 H-20 V30 H-124 V8Z';
+const PRINT = 'M-52 -80 L-6 -80 L-22 -8 L18 4 L8 90 H-40 L-32 30 L-70 20Z';
 
 const skirting: CloseUpArt = {
   areas: { 'skirting-loose': { x: 620, y: 410, w: 600, h: 420 }, 'skirting-gap': { x: 770, y: 440, w: 300, h: 170 } },
@@ -247,9 +250,9 @@ const skirting: CloseUpArt = {
             {visible.has('skirting-gap') && (
               <g>
                 <ellipse cx="920" cy="602" rx="140" ry="12" fill="#000" opacity="0.6" />
-                <path d="M796 478 L1010 462 L1046 500 L1040 594 L812 604 L786 566Z" fill={LEAF.base} /><path d="M796 478 L1010 462 L1014 490 L798 506Z" fill={LEAF.red} />
+                <path d="M796 478 L1010 462 L1046 500 L1040 594 L812 604 L786 566Z" fill={LEAF.paper} /><path d="M796 478 L1010 462 L1014 490 L798 506Z" fill={LEAF.red} />
                 <clipPath id={`${id}-leaf`}><path d="M798 506 L1014 490 L1020 594 L812 604 L786 566Z" /></clipPath>
-                <g clipPath={`url(#${id}-leaf)`}><path d={PRINT} transform="translate(950 548) rotate(-4) scale(1.35)" fill={LEAF.black} /></g>
+                <g clipPath={`url(#${id}-leaf)`}><path d={PRINT} transform="translate(950 548) rotate(-4) scale(1.35)" fill={LEAF.ink} /></g>
                 <path d="M1010 462 L1046 500 L1040 594 L1014 596Z" fill="#cfc9b8" /><path d="M796 478 L890 540 L1012 470 M890 540 L812 604 M890 540 L1020 594" stroke="#a9a392" strokeWidth="2.5" fill="none" />
                 {/* A corner torn away, and a glint where the folds do not meet. */}
                 <path d="M796 478 l34 -4 l-8 14 l-14 4 l-14 16Z" fill="#120d0b" /><path d="M806 494 q14 -12 22 -2" stroke={BRASS_LIT} strokeWidth="7" fill="none" strokeLinecap="round" />
