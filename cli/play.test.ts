@@ -47,7 +47,7 @@ test('typed commands drive the game, and a changed story is announced', async ()
   const session = new GameSession({ caseFile: fixtureCase(), client: new FakeLlmClient(), logger: () => {} });
   const printed = await typed(session, 'bogus\nlook printer\ntalk asha\nWhere were you?\nshow C-log\nAnd this?\ndone\nnotebook\n');
   assert.match(printed, /Unknown command/);
-  assert.match(printed, /story changed when you showed the Office printer log/);
+  assert.match(printed, /story changed when you showed "Office printer log"/);
   assert.match(printed, /Interrogation over\.[\s\S]*Left: 38 questions/);
 });
 

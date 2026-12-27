@@ -40,7 +40,7 @@ test('a breaker shown to the speaker gives a notice once', () => {
   assert.deepEqual(elsewhere.broken, [], 'showing someone else does not mark it');
   const caught = turn(c, told, 'asha', ['C-log']);
   assert.deepEqual(texts(caught), [
-    'The Office printer log does not fit what Asha told you earlier: "Asha says she went to bed by 11:30, exhausted after the party."',
+    '"Office printer log" does not fit what Asha told you earlier: "Asha says she went to bed by 11:30, exhausted after the party."',
   ]);
   assert.deepEqual(texts(turn(c, caught, 'asha', ['C-log'])), texts(caught));
 });
@@ -48,7 +48,7 @@ test('a breaker shown to the speaker gives a notice once', () => {
 test('a changed story says what was shown', () => {
   const told = turn(c, searchAll(c, fresh(), 'office'), 'asha', [], ['a-bed']);
   const state = turn(c, told, 'asha', ['C-log'], ['a-visit']);
-  assert.equal(texts(state).at(-1), "Asha's story changed when you showed the Office printer log.");
+  assert.equal(texts(state).at(-1), 'Asha\'s story changed when you showed "Office printer log".');
 });
 
 test('no story-change notice when the player never heard the old story', () => {
@@ -245,4 +245,14 @@ test('a notice names only what was shown that does not fit, and never a suspect\
   assert.equal(texts(lamp).at(-1), `What Bela said does not fit what Asha told you earlier: "${claim('a-bed').text}"`);
   state = turn(custom, state, 'asha', ['a-dev-row'], ['a-visit']);
   assert.equal(texts(state).at(-1), "Asha's story changed when you quoted an earlier statement back.");
+});
+
+test('two statements by one speaker are named once when neither fits', () => {
+  const custom = fixtureCase();
+  custom.claims.find((x) => x.id === 'a-bed')!.brokenBy = ['b-voices', 'b-scarf'];
+  let state = searchAll(custom, newGame(custom, 'g'), 'office', 'wash');
+  state = turn(custom, state, 'asha', [], ['a-bed']);
+  state.notebook.claimIds.push('b-voices', 'b-scarf');
+  const caught = beginQuestion(custom, state, 'asha', ['b-voices', 'b-scarf']).state;
+  assert.match(texts(caught).at(-1)!, /^What Bela said does not fit what Asha told you earlier: /);
 });

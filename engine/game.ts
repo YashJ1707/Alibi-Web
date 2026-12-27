@@ -93,15 +93,16 @@ export function beginQuestion(
     const quoted = caught.map((x) => `"${x.text}"`).join(' and ');
     // Named, so that it cannot be read as being about what the suspect says next.
     const against = shownIds.filter((id) => caught.some((x) => x.brokenBy!.includes(id)));
-    const names = against.map((id) => shownLabel(c, id, suspectId)).join(' and ');
-    push(next, 'broken', `${names.charAt(0).toUpperCase()}${names.slice(1)} ${against.length > 1 ? 'do' : 'does'} not fit what `
+    const labels = [...new Set(against.map((id) => shownLabel(c, id, suspectId)))];
+    const names = labels.join(' and ');
+    push(next, 'broken', `${names.charAt(0).toUpperCase()}${names.slice(1)} ${labels.length > 1 ? 'do' : 'does'} not fit what `
       + `${shortName(who)} told you earlier: ${quoted}`);
   }
   return { state: next, options: legalMoves(c, next, suspectId, shownIds) };
 }
 
-/** A clue's name inside a sentence: "the Green shawl", but "Rohit's photo", never "the Rohit's". */
-export const clueLabel = (name: string) => (/^\S+(['’]s|s['’])\s/.test(name) ? name : `the ${name}`);
+/** A clue's name inside a sentence. Quoted, so no name needs an article: neither "the Rohit's photo" nor "showed Doctor's note". */
+export const clueLabel = (name: string) => `"${name}"`;
 
 /** A thing shown, as a notice to the suspect it was shown to calls it. */
 function shownLabel(c: CaseFile, id: string, shownTo: string): string {

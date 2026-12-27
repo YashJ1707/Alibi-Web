@@ -209,15 +209,8 @@ for (const id of ids) {
   });
 }
 
-test('no notice puts "the" before a clue named for its owner', () => {
+test('a notice quotes a clue by its own name, so none needs an article', () => {
   for (const id of ids) {
-    const c = loadCase(id);
-    const people = c.suspects.map((s) => s.name.split(' ')[0]!);
-    for (const { name } of c.clues) {
-      const label = clueLabel(name);
-      assert.ok(label === name || label === `the ${name}`, label);
-      assert.doesNotMatch(label, /^the \S+(['’]s|s['’])\s/, label);
-      assert.ok(!people.some((who) => label.startsWith(`the ${who}`)), label);
-    }
+    for (const { name } of loadCase(id).clues) assert.equal(clueLabel(name), `"${name}"`);
   }
 });
