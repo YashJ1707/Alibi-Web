@@ -237,13 +237,14 @@ export function parseCase(data: unknown): CaseDraft {
   const o = obj(data, 'root', [
     'id', 'title', 'tagline', 'basedOn', 'brief', 'intro', 'common', 'limits', 'motives', 'clues', 'startPlaceId',
     'startClueIds', 'places', 'suspects', 'claims', 'leads', 'timeline', 'solution',
-    'warning', 'orders', 'plants', 'reveal', 'events', 'afterword', 'messages', 'secretWords', 'pushes',
+    'warning', 'night', 'orders', 'plants', 'reveal', 'events', 'afterword', 'messages', 'secretWords', 'pushes',
   ]);
   const brief = obj(o.brief, 'brief', ['where', 'when', 'text', 'startTime']);
   const limits = obj(o.limits, 'limits', ['questions', 'accusations', 'wrongAccusationCost']);
   const solution = obj(o.solution, 'solution', ['culpritId', 'motiveId', 'proofIds', 'explain']);
   return {
     ...opt(o, 'warning', '', str),
+    ...opt(o, 'night', '', str),
     ...opt(o, 'orders', '', (x, p) => list(x, p, (y, q) => oneOf(y, q, ORDERS))),
     ...opt(o, 'plants', '', (x, p) => {
       const q = obj(x, p, ['count', 'pairs']);
@@ -367,6 +368,8 @@ export function referenceErrors(c: CaseDraft): string[] {
       need(suspectIds, [...(x.guarded === undefined ? [] : [x.guarded]), ...(x.apart ?? [])], where);
       if (x.guarded !== undefined && !c.orders?.includes('guard')) errors.push(`${where} reads a guard, which orders does not offer`);
       if (x.apart && !c.orders?.includes('apart')) errors.push(`${where} reads apart, which orders does not offer`);
+      // One order a round, so the two can never both be so.
+      if (x.guarded !== undefined && x.apart) errors.push(`${where} asks for both guarded and apart in one condition`);
     }
   };
 
@@ -379,6 +382,10 @@ export function referenceErrors(c: CaseDraft): string[] {
     const where = `event ${e.id}`;
     needConditions(e.when, where);
     needConditions(e.unless, where);
+    // Between rounds it would read the order of the round before.
+    if (e.at === 'now' && [...e.when, ...(e.unless ?? [])].some((x) => x.guarded !== undefined || x.apart)) {
+      errors.push(`${where} is at "now" and reads an order, so it must be at "round"`);
+    }
     if (e.dies !== undefined) need(suspectIds, [e.dies], `${where} dies`);
     if (e.warnedBy !== undefined) need(eventIds, [e.warnedBy], `${where} warnedBy`);
     if (e.card) need(suspectIds, [e.card.suspectId], `${where} card`);

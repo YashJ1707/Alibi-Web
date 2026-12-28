@@ -15,7 +15,7 @@ export const dattaram: Figure = {
   body: (
     <g>
       <path d="M38 300 C40 254 58 233 98 217 L120 212 L142 217 C182 233 200 254 202 300Z" fill={CLOTH.base} />
-      <path d="M99 206 Q120 226 141 206 L120 236Z" fill="#7d4e37" /><path d="M99 202 L90 222 L119 244 L121 232Z M141 202 L150 222 L121 244 L120 232Z" fill={CLOTH.lit} stroke={CLOTH.low} strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M99 206 Q120 226 141 206 L120 236Z" fill="#7d4e37" /><path d="M99 202 H141 V214 Q120 240 99 214Z" fill="#774932" /><path d="M99 202 L90 222 L119 244 L121 232Z M141 202 L150 222 L121 244 L120 232Z" fill={CLOTH.lit} stroke={CLOTH.low} strokeWidth="1.6" strokeLinejoin="round" />
       <path d="M120 242 V300" stroke={CLOTH.low} strokeWidth="2.4" /><g fill="#d6ae5c"><circle cx="126" cy="256" r="3.2" /><circle cx="126" cy="280" r="3.2" /></g><path d="M146 252 h34 v32 h-34Z M146 252 h34 v10 h-34Z" fill="none" stroke={CLOTH.low} strokeWidth="2.2" />
       <path d="M46 246 L76 230 L82 240 L50 258Z M194 246 L164 230 L158 240 L190 258Z" fill={CLOTH.low} /><path d="M180 234 C198 250 202 272 202 300 H176 C186 276 188 254 180 234Z" fill={SHADE} opacity="0.4" /><path d="M38 300 C40 258 54 240 82 226 C64 248 56 272 56 300Z" fill={LAMP} opacity="0.28" />
       {/* The strap of the bag. */}

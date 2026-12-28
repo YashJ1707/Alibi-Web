@@ -134,6 +134,8 @@ function readsNote(line: string, claimText: string): boolean {
 /** Words that may not be said until one of allow says so. */
 export interface SecretWords { words: string[]; allow: string[] }
 
+const plain = (text: string) => text.replace(/[‘’ʼ]/g, "'");
+
 /**
  * Why the line says too much, or null. Whole words, any case. The reason names the word and
  * nothing about why. open: whether an id in allow is noted, carried or has happened.
@@ -141,9 +143,9 @@ export interface SecretWords { words: string[]; allow: string[] }
 export function secretProblem(line: string, secrets: readonly SecretWords[], open: (id: string) => boolean): string | null {
   for (const { words: secret, allow } of secrets) {
     if (allow.some(open)) continue;
-    // A phrase may be spaced any way.
-    const pattern = (word: string) => word.trim().split(/\s+/).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+');
-    const said = secret.find((word) => new RegExp(`(?<![\\p{L}\\p{N}])${pattern(word)}(?![\\p{L}\\p{N}])`, 'iu').test(line));
+    // A phrase may be spaced any way, and an apostrophe typed either way.
+    const pattern = (word: string) => plain(word).trim().split(/\s+/).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+');
+    const said = secret.find((word) => new RegExp(`(?<![\\p{L}\\p{N}])${pattern(word)}(?![\\p{L}\\p{N}])`, 'iu').test(plain(line)));
     if (said !== undefined) return `do not say "${said}"`;
   }
   return null;

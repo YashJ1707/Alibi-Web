@@ -4,14 +4,14 @@ import type { ReactNode } from 'react';
 import { BRASS, BRASS_LIT, Shadow, range } from '../scene/bits.tsx';
 import { CAR, play } from './timing.ts';
 
-interface Parts { id: string; inside?: ReactNode; moving?: boolean }
+export interface Parts { id: string; inside?: ReactNode; moving?: boolean }
 
-const DOORWAY = 'M494 692 V376 Q494 346 524 346 H706 V692Z';
-const GLASS = 'M512 484 V384 Q512 364 532 364 H692 V484Z';
-const roll = (moving?: boolean) => (moving ? play('roll', CAR.leave, CAR.to - CAR.leave, 'cubic-bezier(0.5, 0, 0.9, 0.7)') : undefined);
+export const DOORWAY = 'M494 692 V376 Q494 346 524 346 H706 V692Z';
+export const GLASS = 'M512 484 V384 Q512 364 532 364 H692 V484Z';
+export const roll = (moving?: boolean) => (moving ? play('roll', CAR.leave, CAR.to - CAR.leave, 'cubic-bezier(0.5, 0, 0.9, 0.7)') : undefined);
 
 /** What shows through the rear door: the dark of the car, the seat, and whoever is on it. */
-function BackSeat({ id, seat, children }: { id: string; seat: string; children?: ReactNode }) {
+export function BackSeat({ id, seat, children }: { id: string; seat: string; children?: ReactNode }) {
   return (
     <g>
       <clipPath id={`${id}-doorway`}><path d={DOORWAY} /></clipPath>
@@ -26,7 +26,7 @@ function BackSeat({ id, seat, children }: { id: string; seat: string; children?:
 }
 
 /** The lamp on the roof: a glow that widens and narrows slowly as it turns. */
-function Lamp({ x, y, fill, moving, late = 0 }: { x: number; y: number; fill: string; moving?: boolean; late?: number }) {
+export function Lamp({ x, y, fill, moving, late = 0 }: { x: number; y: number; fill: string; moving?: boolean; late?: number }) {
   return (
     <g className="finale-mid" opacity="0.3" style={moving ? play('lamp', CAR.from + late, 1600, 'ease-in-out', 2) : undefined}>
       <ellipse cx={x} cy={y} rx="120" ry="34" fill={fill} opacity="0.3" /><ellipse cx={x} cy={y} rx="58" ry="20" fill={fill} opacity="0.5" />

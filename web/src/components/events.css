@@ -46,11 +46,11 @@
 .intro.reveal .intro-words { max-height: 62%; overflow-y: auto; pointer-events: auto; }
 .intro.reveal .intro-text p { margin: 0 0 0.6rem; animation: shot-in 0.7s ease both; }
 
-.death { position: fixed; inset: var(--banner, 0px) 0 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 1rem; padding: 1.5rem; overflow-y: auto; text-align: center; background: #000; animation: fade 0.9s ease; }
-.death .gone { flex: none; width: 9rem; }
-.death .gone .portrait { width: 100%; height: auto; }
-.death h2 { margin: 0; font: 600 1rem var(--serif); letter-spacing: 0.3em; text-transform: uppercase; color: var(--quiet); }
-.death p { max-width: 34rem; margin: 0; font: clamp(1.2rem, 3vw, 1.7rem)/1.45 var(--serif); }
+.death-screen { position: fixed; inset: var(--banner, 0px) 0 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 1rem; padding: 1.5rem; overflow-y: auto; text-align: center; background: #000; animation: fade 0.9s ease; }
+.death-screen .gone { flex: none; width: 9rem; }
+.death-screen .gone .portrait { width: 100%; height: auto; }
+.death-screen h2 { margin: 0; font: 600 1rem var(--serif); letter-spacing: 0.3em; text-transform: uppercase; color: var(--quiet); }
+.death-screen p { max-width: 34rem; margin: 0; font: clamp(1.2rem, 3vw, 1.7rem)/1.45 var(--serif); }
 
 /* Something new in a place. */
 .plan .new { display: inline-block; width: 0.6rem; height: 0.6rem; margin-left: 0.35rem; border-radius: 50%; background: var(--lamp); box-shadow: 0 0 0 2px var(--night-deep); }

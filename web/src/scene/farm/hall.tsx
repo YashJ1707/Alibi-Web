@@ -3,7 +3,7 @@ import type { Place } from '../art.ts';
 import { BRASS, BRASS_LIT, Flame, Shadow, WOOD, WOOD_DARK, WOOD_LIT, range } from '../bits.tsx';
 import { Boards } from '../bungalow/parts.tsx';
 import { mix } from '../light.ts';
-import { BareFoot, Drag, FLAME, Laterite, NIGHT, Planks, Pool, RED_SARI, RUST, Rain, Shroud, Spatter, blot } from './parts.tsx';
+import { BareFoot, Drag, FLAME, Laterite, NIGHT, Planks, Pool, RUST, Rain, SariHem, Shroud, Spatter, blot } from './parts.tsx';
 
 /** The farm's axe, 290 long, hanging head up from the origin. Three notches near the hand's end, and a tag. */
 export function Axe({ light = 0.5 }: { light?: number }) {
@@ -38,7 +38,7 @@ function Stool({ x, y, s = 1, light }: { x: number; y: number; s?: number; light
 
 export const hall: Place = {
   props: {
-    sheets: { x: 56, y: 634, w: 588, h: 222 },
+    sheets: { x: 56, y: 622, w: 570, h: 194 },
     axe: { x: 340, y: 116, w: 100, h: 304 },
     telephone: { x: 470, y: 150, w: 112, h: 254 },
     book: { x: 604, y: 214, w: 182, h: 150 },
@@ -138,24 +138,24 @@ export const hall: Place = {
           <path d="M196 612 H316 L340 960 H-40Z" fill="#c3d2ce" opacity={0.08 + light * 0.1} />
           {/* Where they fell. It has been scrubbed white in arcs, and the wood has kept it. */}
           <path d={blot(140, 40, 3)} transform="translate(716 688)" fill={mix('#5f5150', '#a08a7a', light)} opacity="0.55" /><path d={blot(126, 34, 8)} transform="translate(946 660)" fill={mix('#5f5150', '#a08a7a', light)} opacity="0.5" />
-          <Drag d="M716 694 Q640 734 548 708" w={58} /><Drag d="M940 668 Q820 760 560 802" w={50} />
+          <Drag d="M716 694 Q640 718 530 692" w={58} /><Drag d="M940 668 Q820 744 560 768" w={50} />
           <path d={blot(108, 28, 21)} transform="translate(718 690)" fill={RUST.base} opacity="0.85" /><path d={blot(80, 18, 25)} transform="translate(712 692)" fill={RUST.deep} opacity="0.85" /><path d={blot(96, 24, 31)} transform="translate(948 662)" fill={RUST.base} opacity="0.8" /><path d={blot(66, 15, 35)} transform="translate(954 663)" fill={RUST.deep} opacity="0.8" />
           <path d="M640 668 q50 -26 110 -10 M660 716 q60 14 130 -8 M880 640 q50 -16 110 2 M892 690 q50 10 110 -10" stroke={mix('#85736c', '#c9b39c', light)} strokeWidth="5" fill="none" opacity="0.35" strokeLinecap="round" />
 
           {/* The two of them, under the good sheets. */}
-          <g transform="translate(118 720) scale(0.96)">
+          <g transform="translate(124 700) scale(0.88)">
             <Shroud id={`${id}-one`} light={light + 0.15} stains={[[38, -46, 54, 34], [104, 6, 44, 18]]} />
             {/* His spectacles, folded. */}
             <g transform="translate(168 -92)" fill="none" stroke="#1c191d" strokeWidth="4"><ellipse cx="-14" cy="4" rx="12" ry="8" fill="#cfdadb" fillOpacity="0.4" /><ellipse cx="16" cy="4" rx="12" ry="8" fill="#cfdadb" fillOpacity="0.4" /><path d="M-2 2 q3 -4 6 0 M-26 2 L18 -5 M28 2 L-14 -4" strokeWidth="3" /></g>
           </g>
-          <g transform="translate(108 824) scale(0.98)">
+          <g transform="translate(112 782) scale(0.92)">
             <Shroud id={`${id}-two`} light={light + 0.15} stains={[[42, -42, 62, 38], [116, 8, 50, 18], [196, -54, 34, 20]]}>
-              <path d="M330 10 Q440 -44 474 -22 L502 10 Q508 32 482 38 Q420 48 350 40Z" fill={RED_SARI.base} /><path d="M474 -20 L500 12 Q506 32 482 36 Q420 46 352 38" stroke={RED_SARI.gold} strokeWidth="8" fill="none" /><path d="M440 -28 L470 26" stroke={RED_SARI.low} strokeWidth="4" />
-              <g transform="translate(512 24) scale(0.8)"><BareFoot /></g>
+              <SariHem out={!!now?.visible.has('foot')} />
+              {now?.visible.has('foot') && <g transform="translate(514 22) scale(0.95)"><BareFoot rubbed /></g>}
             </Shroud>
           </g>
-          {/* Three small heaps of ash. */}
-          {[[82, 752], [70, 778], [86, 802]].map(([x, y]) => <g key={y}><ellipse cx={x} cy={y! + 2} rx="19" ry="6" fill={NIGHT} opacity="0.45" /><path d={`M${x! - 15} ${y! + 2} q7 -13 15 -13 q9 0 15 13 q-15 6 -30 0Z`} fill={mix('#8d898c', '#c9c4bd', light)} /><path d={`M${x! + 2} ${y! - 9} l5 -26`} stroke="#6b3d2a" strokeWidth="2.5" /></g>)}
+          {/* Two small heaps of ash. */}
+          {[[80, 716], [70, 756]].map(([x, y]) => <g key={y}><ellipse cx={x} cy={y! + 2} rx="19" ry="6" fill={NIGHT} opacity="0.45" /><path d={`M${x! - 15} ${y! + 2} q7 -13 15 -13 q9 0 15 13 q-15 6 -30 0Z`} fill={mix('#8d898c', '#c9c4bd', light)} /><path d={`M${x! + 2} ${y! - 9} l5 -26`} stroke="#6b3d2a" strokeWidth="2.5" /></g>)}
 
           {/* The table, and one stool of the four that is not where it was. */}
           <Stool x={1296} y={704} s={0.86} light={light} /><Stool x={1440} y={704} s={0.86} light={light} />

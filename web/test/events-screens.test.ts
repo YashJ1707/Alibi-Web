@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { FakeLlmClient } from '../../agents/fake.ts';
 import { GameSession } from '../../agents/game.ts';
-import type { GivenOrder } from '../../engine/types.ts';
+import type { CaseFile, GivenOrder } from '../../engine/types.ts';
 import { lanternCase } from '../../testing/fixture.ts';
 import { createActions } from '../src/actions.ts';
 import type { Answer, Api } from '../src/api.ts';
@@ -12,7 +12,7 @@ import { firstBoard, readBoard } from '../src/board/board.ts';
 import { itemsOf } from '../src/board/items.ts';
 import { chooseCase, load, openCase } from '../src/game.ts';
 import type { Deps, Store } from '../src/game.ts';
-import { bySeverity, momentsOf } from '../src/moments.ts';
+import { bySeverity, momentsOf, orderLine, veil } from '../src/moments.ts';
 import { initialState, momentDue, reducer } from '../src/state.ts';
 import type { Notice, UiState } from '../src/state.ts';
 import { browser } from './page.ts';
@@ -28,17 +28,20 @@ const memory = (): Store => {
 const wait = () => new Promise((resolve) => setTimeout(resolve, 15));
 
 /** A game of the lantern case, and a browser with the page on it. */
-async function lantern() {
-  const session = new GameSession({ caseFile: lanternCase(), client: new FakeLlmClient(), logger: () => {}, gameId: 'g1' });
+async function lantern(change: (c: CaseFile) => void = () => {}) {
+  const caseFile = lanternCase();
+  change(caseFile);
+  const session = new GameSession({ caseFile, client: new FakeLlmClient(), logger: () => {}, gameId: 'g1' });
   const answer = (): Answer => structuredClone({ view: session.view, wrongAccusationCost: 3, testMode: false, voiceReady: false, listenReady: false });
   const orders: (GivenOrder | undefined)[] = [];
+  let lost = false;
   const api = {
     cases: async () => ({ cases: [], testMode: false }),
     create: async () => answer(),
     get: async () => answer(),
     examine: async (_: string, propId: string) => { session.examine(propId); return answer(); },
     talk: async (_: string, id: string, text: string, show: string[]) => { await session.talk(id, text, show); return answer(); },
-    end: async (_: string, order?: GivenOrder) => { orders.push(order); await session.end(order); return answer(); },
+    end: async (_: string, order?: GivenOrder) => { orders.push(order); await session.end(order); if (lost) throw new Error('The reply was lost.'); return answer(); },
     plant: async (_: string, to: string, about: string) => { session.plant(to, about); return answer(); },
     accuse: async (_: string, id: string, motive: string) => { session.accuse(id, motive); return answer(); },
   } as unknown as Api;
@@ -62,6 +65,7 @@ async function lantern() {
   const draw = async () => { await wait(); await screen.update(props()); await screen.update(props()); };
   const run = {
     session, orders, actions, store,
+    loseEnd: () => { lost = true; },
     state: () => state,
     tolls: () => tolls,
     names: () => screen.names(),
@@ -109,6 +113,7 @@ test('ending an interview asks for an order: the living only, nobody suggested, 
   for (const name of choices) assert.ok(run.names().includes(name), name);
   assert.ok(run.names().includes('Confirm (off)'));
   assert.equal(run.focused(), 'Guard one person');
+  assert.match(run.text(), /This covers only what happens as you leave\. Next time needs a new order\./);
   assert.ok(run.all('dialog button').every((b) => b.getAttribute('aria-pressed') !== 'true'), 'nothing is chosen for the player');
   assert.match(run.text(), /A constable stays beside them\..*Neither can pass anything.*notes what passes.*Nothing changes\./);
 
@@ -185,20 +190,20 @@ test('the order of a death: the screen first, then warnings, once only, and the 
   await run.round('asha');
   await run.press('Carry on');
   await run.round('asha');
-  assert.equal(run.all('.death').length, 1);
-  assert.match(run.all('.death')[0]!.textContent, /A death.*Bala is found dead in the shed\./);
-  assert.equal(run.all('.death .gone').length, 1);
+  assert.equal(run.all('.death-screen').length, 1);
+  assert.match(run.all('.death-screen')[0]!.textContent, /A death.*Bala is found dead in the shed\./);
+  assert.equal(run.all('.death-screen .gone').length, 1);
   assert.equal(run.all('.toasts section').length, 0, 'the rest of the turn waits: ' + run.all('.toasts section').map((s) => s.textContent).join());
   assert.equal(run.focused(), 'Carry on');
   assert.equal(run.tolls(), 1);
   await run.key('Escape');
-  assert.equal(run.all('.death').length, 1, 'it is not brushed away');
+  assert.equal(run.all('.death-screen').length, 1, 'it is not brushed away');
   await run.reload();
-  assert.equal(run.all('.death').length, 1, 'a refresh before it is read shows it again');
+  assert.equal(run.all('.death-screen').length, 1, 'a refresh before it is read shows it again');
   await run.press('Carry on');
-  assert.equal(run.all('.death').length, 0);
+  assert.equal(run.all('.death-screen').length, 0);
   await run.reload();
-  assert.equal(run.all('.death').length, 0, 'and never again after');
+  assert.equal(run.all('.death-screen').length, 0, 'and never again after');
 
   assert.ok(!run.all('.person').some((p) => p.getAttribute('data-person') === 'bala'));
   const shed = run.all('.plan button').find((b) => b.textContent.startsWith('Boat shed'))!;
@@ -247,6 +252,14 @@ test('the reveal waits for the close look, plays once, and marks the place with 
   assert.equal(marks().length, 0);
   await run.do(() => run.actions.go('shed'));
   assert.equal(marks().length, 0);
+  await run.close();
+});
+
+test('nothing in a talk takes the opening\'s full-screen black by its class name', async () => {
+  const run = await lantern();
+  await run.do(() => run.actions.visit('chitra', 'lodge'));
+  assert.ok(run.all('.talk-screen').length === 1 && run.text().includes('She cooks for the lodge.'));
+  assert.equal(run.all('.intro').length, 0);
   await run.close();
 });
 
@@ -326,7 +339,7 @@ test('the warning, the road not taken, how to play, and the two older cases as t
   assert.equal(menu.box.textContent.split('Content warning:').length, 2);
   await menu.press('Back');
   await menu.press('How to play');
-  assert.match(menu.box.textContent, /In some cases you may give a constable an order.*cannot be taken back/);
+  assert.match(menu.box.textContent, /In some cases you may give a constable an order.*covers only what happens as you leave.*cannot be taken back/);
   await menu.close();
 
   const run = await lantern();
@@ -342,5 +355,184 @@ test('the warning, the road not taken, how to play, and the two older cases as t
   await page.update({ state: over(), actions });
   assert.doesNotMatch(page.box.textContent, /road not taken/i);
   await page.close();
+  await run.close();
+});
+
+/** The event renames Chitra, so that anything drawn from the new view shows it. */
+const renaming = (kind: 'reveal' | 'death', change: object = {}) => (c: CaseFile) => {
+  const event = c.events!.find((e) => e.kind === kind)!;
+  Object.assign(event, { card: { suspectId: 'chitra', name: 'Zubeida Khan', role: 'The keeper\'s widow', intro: 'She was never a cook.' } }, change);
+};
+const given = /Zubeida|widow|never a cook/;
+
+test('an answer that sets off the reveal shows nothing of it until the full screen opens', async () => {
+  const run = await lantern(renaming('reveal', { at: 'now', when: [{ questions: 1 }] }));
+  await run.ask('chitra');
+  const { view, held, fresh } = run.state();
+  assert.ok(held?.view.reveal, 'the server has revealed');
+  assert.deepEqual([view!.reveal, view!.suspects.find((s) => s.id === 'chitra')!.name, fresh], [undefined, 'Chitra Paul', []]);
+  assert.equal(view!.notices.length, 0);
+  assert.equal(view!.transcripts.chitra!.length, 1, 'the answer itself is there');
+  assert.equal(view!.questionsLeft, held!.view.questionsLeft);
+  assert.doesNotMatch(run.text(), given);
+  assert.ok(run.names().includes('Carry on'));
+  await run.press('Carry on');
+  assert.match(run.text(), /What has come to light/);
+  assert.doesNotMatch(run.text(), given);
+  await run.press('Carry on');
+  assert.equal(run.state().held, null);
+  assert.match(run.text(), /Zubeida Khan/);
+  await run.close();
+});
+
+test('a close look that sets off the reveal shows what was found and nothing else', async () => {
+  const run = await lantern(renaming('reveal'));
+  await run.look('lodge', 'lamp');
+  await run.do(() => run.actions.closeup());
+  await run.look('shed', 'boat');
+  assert.ok(run.state().held, 'the reveal is waiting');
+  assert.match(run.text(), /Cut rope/);
+  assert.doesNotMatch(run.text(), given);
+  assert.equal(run.state().view!.reveal, undefined);
+  await run.do(() => run.actions.closeup());
+  assert.match(run.text(), /What has come to light/);
+  await run.press('Carry on');
+  assert.equal(run.state().view!.suspects.find((s) => s.id === 'chitra')!.name, 'Zubeida Khan');
+  await run.close();
+});
+
+test('a death at the end of an interview comes before anything it changes', async () => {
+  const run = await lantern(renaming('death'));
+  await run.look('lodge', 'drawer');
+  await run.do(() => run.actions.closeup());
+  await run.round('asha');
+  await run.press('Carry on');
+  await run.round('asha');
+  const { view, held, afterwards } = run.state();
+  assert.ok(held?.view.dead?.length);
+  assert.deepEqual([view!.dead, afterwards], [undefined, null]);
+  assert.equal(run.all('.death-screen').length, 1);
+  assert.doesNotMatch(run.text(), given);
+  assert.equal(run.all('.gone').length, 1, 'only the face on the death screen is struck out');
+  await run.press('Carry on');
+  assert.match(run.text(), /Zubeida/);
+  assert.match(run.text(), /While your back was turned/);
+  await run.close();
+});
+
+test('after a refresh with the full screen unseen, it is shown over nothing', async () => {
+  const run = await lantern(renaming('reveal', { at: 'now', when: [{ questions: 1 }] }));
+  await run.ask('chitra');
+  await run.reload();
+  assert.match(run.text(), /What has come to light/);
+  assert.doesNotMatch(run.text(), given);
+  assert.equal(run.all('.talk-screen, .shell').length, 0);
+  await run.press('Carry on');
+  assert.match(run.text(), /Zubeida Khan/);
+  await run.close();
+});
+
+test('the panel after an interview says what the constable was told, and never that nothing was done', async () => {
+  const run = await lantern();
+  await run.round('asha', 'Guard one person', 'Bala');
+  assert.match(run.text(), /You had the constable sit with Bala while you were away\./);
+  assert.doesNotMatch(run.text(), /Nobody seems to have spoken/);
+  await run.press('Carry on');
+  await run.round('asha', 'Keep two apart', 'Bala', 'Dev');
+  assert.match(run.text(), /You had the constable keep Bala and Dev apart while you were away\./);
+  const view = run.state().view!;
+  assert.equal(orderLine(view, { kind: 'listen', suspectIds: ['bala', 'dev'] }), 'You had the constable listen in on Bala and Dev while you were away.');
+  await run.close();
+});
+
+test('the question about the night names it when it was not last night', async () => {
+  for (const [night, asked] of [[undefined, 'Where were you last night?'], ['Sunday night', 'Where were you on Sunday night?']] as const) {
+    const run = await lantern((c) => { if (night) c.night = night; });
+    await run.do(() => run.actions.visit('chitra', 'lodge'));
+    assert.ok(run.names().includes(asked), asked);
+    await run.close();
+  }
+});
+
+test('a planted word is scrolled into view, as a new question is', async () => {
+  const run = await lantern();
+  await run.do(() => run.actions.visit('chitra', 'lodge'));
+  // The page has no layout: the log is given a height, and is left near the top of it.
+  const log = run.all('.log')[0] as unknown as { scrollTop: number; scrollHeight: number };
+  Object.assign(log, { scrollHeight: 340, scrollTop: 57 });
+  await run.press('Plant a word (2 left)', 'Dev has named Chitra', 'Tell Chitra');
+  assert.equal(run.all('.deed').length, 1);
+  assert.equal(log.scrollTop, 340);
+  await run.close();
+});
+
+test('a close look that sets off the reveal reads at once, in a card and in a search', async () => {
+  const run = await lantern(renaming('reveal'));
+  await run.look('lodge', 'lamp');
+  await run.do(() => run.actions.closeup());
+  await run.look('shed', 'boat');
+  const { view, held } = run.state();
+  const prop = (v: typeof view) => v!.places.flatMap((p) => p.props).find((p) => p.id === 'boat')!;
+  assert.ok(held && run.all('.closeup').length === 1);
+  assert.equal(prop(view).text, prop(held!.view).text);
+  assert.ok(run.text().includes(prop(view).text!));
+  assert.doesNotMatch(run.text(), /Looking closely/);
+  assert.ok(view!.notebook.clues.some((c) => c.id === 'C-rope'), 'what was found is in the notebook');
+  await run.close();
+});
+
+test('the veil takes from the new view only the thing looked at, never what an event adds', async () => {
+  const run = await lantern();
+  const before = run.state().view!;
+  const now = structuredClone(before);
+  now.places[0]!.text = 'Changed by the event.';
+  now.places[0]!.props.push({ id: 'added', name: 'Added', examined: false, text: null });
+  Object.assign(now.places[0]!.props[0]!, { text: 'What is there.', examined: true });
+  const shown = veil(before, now, { handed: true, propId: now.places[0]!.props[0]!.id });
+  assert.equal(shown.places[0]!.text, before.places[0]!.text);
+  assert.equal(shown.places[0]!.props.length, before.places[0]!.props.length);
+  assert.equal(shown.places[0]!.props[0]!.text, 'What is there.');
+  await run.close();
+});
+
+test('a thing handed over while the reveal waits can be shown and pinned at once', async () => {
+  const run = await lantern((c) => {
+    renaming('reveal', { at: 'now', when: [{ questions: 1 }] })(c);
+  });
+  await run.do(() => run.actions.visit('chitra', 'lodge'));
+  const before = run.state().view!;
+  const answered = structuredClone(before);
+  answered.notebook.clues.push({ id: 'C-given', name: 'A folded note', text: 'Handed over.' });
+  answered.notebook.claims.push({ id: 'A-new', speakerId: 'chitra', text: 'A new statement.', brokenShown: false, retired: false });
+  answered.reveal = { art: 'x', text: ['Told.'] };
+  answered.transcripts.chitra = [{ question: 'Well?', shownIds: [], line: 'Take this.', revealedIds: ['C-given'] }];
+  const asking = reducer(run.state(), { type: 'pending', pending: { kind: 'talk', suspectId: 'chitra', question: 'Well?', shownIds: [] } });
+  const after = reducer(asking, { type: 'done', answer: { view: answered, wrongAccusationCost: 3, testMode: false, voiceReady: false, listenReady: false } });
+  assert.ok(after.held);
+  assert.deepEqual(after.view!.notebook.clues.map((c) => c.id), ['C-given'], 'Show evidence and the board read this');
+  assert.ok(itemsOf(after.view!).some((x) => x.id === 'c:C-given'));
+  assert.deepEqual(after.view!.notebook.claims, before.notebook.claims, 'what was said waits');
+  await run.close();
+});
+
+test('the reply to End is lost: what came of the interview is still told', async () => {
+  const run = await lantern();
+  run.loseEnd();
+  await run.round('asha', 'Guard one person', 'Bala');
+  assert.match(run.text(), /While your back was turned/);
+  assert.match(run.text(), /You had the constable sit with Bala while you were away\./);
+  await run.close();
+});
+
+test('what a planted word brought on stays by its line after a refresh', async () => {
+  const run = await lantern((c) => {
+    Object.assign(c.events!.find((e) => e.id === 'threat')!, { when: [{ planted: { to: 'chitra', about: 'dev' } }] });
+  });
+  await run.do(() => run.actions.visit('chitra', 'lodge'));
+  await run.press('Plant a word (2 left)', 'Dev has named Chitra', 'Tell Chitra');
+  const shown = () => run.all('.log .notice').filter((n) => n.textContent.includes('The note is meant for Bala.')).length;
+  assert.equal(shown(), 1);
+  await run.reload();
+  assert.equal(shown(), 1);
   await run.close();
 });

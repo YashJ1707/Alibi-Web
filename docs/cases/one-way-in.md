@@ -124,6 +124,10 @@ Who would recognise whom:
 
 Every suspect may message every other.
 
+### How each of them does not answer
+
+Rekha says so in a few plain words, or asks what you would have her say. Tony jokes, too loud, but says at once that he was in Bombay on Sunday. Anusuya gives something small, and then bargains. Dattaram has four ways: he would rather not answer that part, he grants the small thing and leaves the large one, he asks what would become of him, or, when it goes badly, he says that a paper he can always answer, but a person he has been good to is another matter. That last one is the sign of what will move him. None of them says "I did not notice" of a thing they are keeping back, and none of them hints at what they have not yet told.
+
 ### What may stand in the private knowledge
 
 Prompts carry no other suspect's name or secret.
@@ -132,18 +136,18 @@ Prompts carry no other suspect's name or secret.
 |---|---|
 | `rekha` | Her own story. She does not know who killed them. She trusts the postman |
 | `tony` | His sister came to this house on Sunday and has not rung since. The prints are hers |
-| `anusuya` | Her Monday visit, the lantern with the red patch, and her bargain with its owner. She is told no name: "Asked whose it is, you say that the name costs two fields." |
+| `anusuya` | Her Monday visit, the lantern with the red patch, and her bargain with its owner. She is told no name: "Asked whose it is, you say that the name costs two fields", until a note offered to her says it |
 | `dattaram` | His own acts, with the visitor called "the woman from Bombay". Of the teacher only this: "The teacher is not what she says, and she trusts you. Do not let on." |
 
 ### `messages: 'statements'` and `secretWords`
 
 | Words | Allow |
 |---|---|
-| Celine | `r-visitor`, `r-heard`, `t-marriage`, `t-asked`, `t-dead`, `d-confess` |
+| Celine | `r-visitor`, `t-marriage`, `t-asked`, `t-dead`, `d-confess` |
 | "I am Kaveri", "my name is Kaveri", "I am the bride", "she is Kaveri", "she is the bride" | `r-name`, `event:reveal` |
 | "my sister" | `t-safe`, `t-sister`, `event:reveal` |
 | telegram | `telegram` |
-| pension, widow | `packet`, `r-visitor`, `t-marriage` |
+| pension, widow | `packet`, `r-liar`, `t-marriage` |
 
 The bride's name alone is public, from the brief, so only phrases that place her are listed. If phrases of several words are not supported, that row needs it.
 
@@ -153,10 +157,10 @@ Looking is free, so the base props give only what is puzzling. The plain evidenc
 
 | Place | Props at the start | Changes |
 |---|---|---|
-| `veranda`: steps, broken door, covered path (start) | Clay path (`prints`, held from the start). Brass basin and lota (`wash`). Front door: the bar on the inside is splintered. Stone steps: rock keeps no footprints. The jambhul tree, dropping purple fruit. Post bag: letters and forms. Wet things on nails beside it: two umbrellas, a torch, a lantern with one pane patched in red paper. Anusuya's cloth bundle, tied with three knots: she will not have it opened | After a death: a fourth sheet. + Her bundle, opened: dried fish, a comb, tobacco, whatever she picked up this week (`pencil`) |
-| `hall`: hall and kitchen | Two sheets (inside: the foot, `foot`). Incense ash at their heads, three evenings of it. Hearth and table (`hearth`). Axe on its pegs, with the constable's tag (`axe`). Brass wick lamps, and no lantern in the house. Account book (`book`). Wedding frame, empty: somebody has taken the picture out. Dead telephone, receiver hanging | + Tony sits by the red sari (`ring`). + Burnt paper in the hearth (`letters`, `ashes`) |
-| `loft` | A ladder head and a dark hatch: the constable wants a lamp before anyone goes further | + A bed made up behind the grain, and by it a page begun in purple pencil: "To my husband", and nothing more. + A line of washing, all still damp. + The drying rail (`shoes`) |
-| `cowshed` | Third sheet, Sumati. The inner door: low down on the cowshed side the wood is clawed and dark. The dog (`dog`). Husk bin, lid tied down. Trough. The gate: bare rock outside | + Husk bin emptied (`bundle`). + Under the sill (`telegram`). + The trough at night (`corner`) |
+| `veranda`: steps, broken door, covered path (start) | Clay path (`prints`, held from the start). Brass basin and lota (`wash`). Front door: the bar on the inside is splintered. Stone steps: rock keeps no footprints. The jambhul tree, dropping purple fruit. Post bag: letters and forms. Wet things on nails beside it: two umbrellas, a torch, a lantern with one pane patched in red paper (`lantern`). Anusuya's cloth bundle, tied with three knots: she will not have it opened | After a death: a fourth sheet. + Her bundle, opened: dried fish, a comb, tobacco, whatever she picked up this week (`pencil`) |
+| `hall`: hall and kitchen | Two sheets, the old man and a young woman in a red wedding sari. Incense ash at their heads, two evenings of it, Monday and Tuesday. Hearth and table (`hearth`). Axe on its pegs, with the constable's tag (`axe`). Brass wick lamps, and no lantern in the house. Account book (`book`). Wedding frame, empty: somebody has taken the picture out. Dead telephone, receiver hanging | + Tony sits by the red sari (`ring`). + Burnt paper in the hearth (`letters`, `ashes`) |
+| `loft` | A ladder head and a dark hatch: the constable is filling a lamp, and will go up as soon as he has a minute | + A bed made up behind the grain, and by it a page begun in purple pencil: "To my husband", and nothing more. It has no name on it, and the constable leaves it: it cannot be shown. + A line of washing, all still damp. + The drying rail (`shoes`) |
+| `cowshed` | Third sheet, Sumati. The inner door: low down on the cowshed side the wood is clawed and dark. The dog (`dog`). Husk bin, lid tied down. Trough. The gate: bare rock outside. | + Husk bin emptied (`bundle`). + Under the sill (`telegram`). + The trough at night (`corner`) |
 
 The husk bin, the hatch, Anusuya's bundle and the clawed door each say in their own text that something about them is odd, so what comes from them later has been seen coming.
 
@@ -167,31 +171,33 @@ Fixed with the artist. ">" means inside: the outer prop has to be looked at firs
 | Place | Props |
 |---|---|
 | `veranda` | `path`, `basin`, `front-door`, `steps`, `tree`, `post-bag`, `nails`, `cloth-bundle` (until `her-bundle`), `cloth-bundle-open` (from `her-bundle`). The fourth sheet is in the place's changed description only |
-| `hall` | `sheets` > `foot`, `incense`, `vigil` (from `vigil`); `hearth` > `burnt-paper` (from `fire`); `axe`, `lamps`, `book`, `frame`, `telephone` |
+| `hall` | `sheets` > `foot` (from `short-sheet`), `incense`, `vigil` (from `vigil`); `hearth` > `burnt-paper` (from `fire`); `axe`, `lamps`, `book`, `frame`, `telephone` |
 | `loft` | `hatch` (until `lamp`), `bed` (from `lamp`) > `page`, `washing` (from `lamp`), `rail` (from `lamp`) |
 | `cowshed` | `third-sheet`, `inner-door` > `sill` (from `reveal`), `dog`, `husk-bin` (until `bin`), `husk-bin-empty` (from `bin`), `trough` (until `trough`), `trough-night` (from `trough`), `gate` |
 
 Rekha and Tony are found in `hall`, Anusuya and Dattaram on `veranda`.
 
-Exhibit drawings, by clue: `prints` clay-prints, `hearth` warm-hearth, `foot` bare-foot, `axe` hung-axe, `book` account-book, `wash` brass-basin, `dog` sleeping-dog, `shoes` drying-rail, `bundle` husk-bundle, `letters` dubai-letter, `telegram` telegram-slip, `packet` pension-papers, `pencil` copying-pencil, `ring` plain-ring, `ashes` burnt-letters, `corner` torn-corner. Intro drawings are named after their shot, portraits after their suspect, and the twist screen is `reveal`.
+Exhibit drawings, by clue: `prints` clay-prints, `hearth` warm-hearth, `foot` bare-foot, `axe` hung-axe, `book` account-book, `wash` brass-basin, `dog` sleeping-dog, `shoes` drying-rail, `bundle` husk-bundle, `letters` dubai-letter, `telegram` telegram-slip, `slip` closing-slip, `lantern` patched-lantern, `packet` pension-papers, `pencil` copying-pencil, `ring` plain-ring, `ashes` burnt-letters, `corner` torn-corner. Intro drawings are named after their shot, portraits after their suspect, and the twist screen is `reveal`.
 
 ## 7. Clues
 
-Thirteen on every path, three on some.
+Fifteen on every path, three on some.
 
 | Id | Shown text, in short | Where |
 |---|---|---|
 | `prints` | One line of prints in red clay, from the forest to the kitchen door. A shoe, not a farm sandal, with three nails in the heel. None come back | Start |
 | `hearth` | Still warm under the ash. One plate, washed, and put back on the right shelf | Hall |
-| `foot` | The foot under the edge of the red sari's sheet. The skin has darkened, but the heel was rubbed raw by a shoe, and the sole is soft. No toe rings, nor any mark of them | Hall |
+| `foot` | The foot under the edge of the red sari's sheet. The skin has darkened, but the heel was rubbed hard by a shoe, and the sole is soft. (That she wears no toe rings is not said: the player may notice it once `bundle` shows whose they are) | Hall, after the first interview |
 | `axe` | Wiped, and hung back on its own pegs. Three old notches in the handle | Hall |
 | `book` | Raghunath's accounts, in purple pencil. The pencil is still tied to the book. "Vishwas, 500", every month, June too. Pledges: "Gawade, two fields, one axe with three notches. Her thumb, as she cannot write." The bond itself is torn out, and the tear is clean and new | Hall |
-| `wash` | Someone washed off blood here. Brown water, dried at the rim, and one purple smear. Beside it is a ring of kerosene, where a lantern was set down. All this stands outside a door that was barred from inside | Veranda |
-| `dog` | It goes for you, the constable, the lorry driver and the old neighbour. It sleeps with its chin on the teacher's sandals | Cowshed |
+| `wash` | Someone washed off blood here. Brown water, dried at the rim, and one purple smear. Beside it is a ring of kerosene the size of a saucer, where a lantern was set down. All this stands outside a door that was barred from inside | Veranda |
+| `lantern` | An iron hand lantern, one pane patched with red paper. The foot is a tin ring the size of a saucer, and it weeps a little kerosene. (Whose it is, anybody may be asked. That it fits the ring by the basin is left to the player) | Veranda, on the nails |
+| `dog` | It goes for everybody who comes through the gate. It is quiet for anybody who has ever given it something to eat. (True of Kaveri, and of a postman who has come for thirty years) | Cowshed |
 | `shoes` | A town blouse and skirt on the drying rail. Small shoes, red clay, three nails in the heel | Loft + |
-| `bundle` | Tied in a cloth: toe rings, a mangalsutra, green bangles taken off whole. A wedding photograph, folded so that the bride's face is inside. It is the teacher's face | Husk bin + |
+| `bundle` | Tied in a cloth: toe rings, a mangalsutra, green bangles taken off whole. A wedding photograph, folded so that the bride is inside. About twenty-three, the flowers pushed out of her eyes, not smiling. The text does not say who she is | Husk bin + |
 | `letters` | A letter from Vishwas to his bride. A round, looped hand. A Dubai stamp. No Dubai postmark. The only mark on it is AMBOLI B.O. | Rekha, or the hearth + |
-| `telegram` | To Raghunath Parab. REGRET VISHWAS DIED DOCK ACCIDENT. Stamped as received at Amboli B.O., 14 Sep 1985. It is folded inside another paper: the post office's closing slip for Saturday, stamped 1 JUL 1989, 6 PM. The last line of the slip reads "Copying pencil no. 14, in use". One corner is brown and stiff with blood | Under the sill + |
+| `telegram` | To Raghunath Parab. REGRET VISHWAS DIED DOCK ACCIDENT. Stamped as received at Amboli B.O., 14 Sep 1985. One corner is stiff with blood. Another paper had been folded round it | Under the sill + |
+| `slip` | That other paper: the post office's closing slip for Saturday, stamped 1 JUL 1989, 6 PM. The creases fit the telegram. "Copying pencil no. 14, in use" | Under the sill + |
 | `packet` | Celine's papers: a pension of Rs 900 a month to the father since October 1985, every receipt signed. Four of her letters, sent back, "Refused" in purple pencil. Tony's bus ticket is tucked in, punched at Bombay on Monday 3 July and at Kolhapur that night | Tony |
 | `pencil` | A stub of copying pencil, dark red, with the number 14 stamped in it. It writes grey. Wet, it bleeds the purple in the basin | Anusuya, or her bundle + |
 | `ring` (path) | Inside the dead woman's ring: V & C, 1983 | Tony's vigil |
@@ -202,45 +208,59 @@ Thirteen on every path, three on some.
 
 ## 8. Statements
 
-Forty-three, three of them on some paths only. T true, F false. No entry under "Opens" means always open. "After" a claim means that claim is its gate. Comma means together, slash means or. Messages open the same gates as showing does.
+Sixty-seven, twenty of them on some paths only (they open through an event, a message, a planted word or `a-saw`). T true, F false. No entry under "Opens" means always open. "After" a claim means that claim is its gate. Comma means together, slash means or. Messages open the same gates as showing does.
 
-### Rekha (11)
+### Rekha (21)
 
 | Id | Statement | | Opens | Broken by |
 |---|---|---|---|---|
 | `r-teacher` | I am Rekha Naik, the new teacher. I came up to the veranda after they broke the door | F | | `a-school` / `t-already` / `bundle` |
 | `r-cooked` | I made your tea. The sugar was behind the rice, where it always is. Moti had his share | T | | |
 | `r-lived` | Very well. I have slept in that loft since Sunday. They are my shoes. I was lost, and they were already dead | F | `shoes` / `hearth`, `t-already` / `hearth` with a plant about Tony or Anusuya | `foot` / `bundle` |
-| `r-name` | I am Kaveri. I am the bride you have been counting among the dead. The woman in my sari came out of the forest | T | `bundle` / `foot`, `shoes` / `t-sister` / plant about Dattaram, with `foot` or `shoes` | |
-| `r-visitor` | She was Celine. My sari was the only dry thing in the house, so I gave it to her. Then she said she was Vishwas's wife, and that he had been dead four years. Baba called her a liar, and fetched his book to show her the money the boy sent in June | T | after `r-name` | |
-| `r-letters` | He wrote to me for eight months. Somebody did. (Hands over `letters`) | T | after `r-name` | |
-| `r-heard` | I was in the loft. The dog had barked itself sick at her. After that it only whined. The rain drowned the voices, but I heard Aai say, "Read it to me." I thought she meant Baba. Later somebody's feet stopped under the hatch for a long time. I held my breath, and they went away | T | after `r-name` | |
-| `r-barred` | I barred the doors when they had gone. Then something scratched at the cowshed door till three. The dog was whining. I thought they had come back. It was Aai | T | `r-name` with `telegram` / `r-name` with `wash`. Closed by `shut-out` | |
-| `r-told` | Dattaram kaka knew me at once. He told me to stay Rekha, because they would say I did it | T | `r-name` with any one of `letters`, `ashes`, `telegram`, or a plant about Dattaram. Closed by `shut-out` | |
+| `r-name` | I am Kaveri. I am the bride you have been counting among the dead. The woman in my sari came out of the forest | T | `bundle` / `foot`, `shoes` / `t-sister` / `event:reveal` / plant about Dattaram, with `foot` or `shoes` | |
+| `r-visitor` | The woman in the red sari was called Celine. She came in wet through. My sari was the only dry cloth in the house, so I gave it to her | T | `event:reveal` | |
+| `r-liar` | She told them she was Vishwas's wife, that he had been dead for four years, and that a telegram must have come to them at the time. Baba called her a liar | T | `event:reveal` | |
+| `r-letters` | For eight months I had letters signed Vishwas. Somebody else wrote them. I kept every one. (Hands over `letters`) | T | `event:reveal` | |
+| `r-heard` | I was in the loft. I heard Aai say, "Read it to me." I thought she was speaking to Baba | T | `event:reveal` | |
+| `r-feet` | The dog had barked itself hoarse at the woman from the forest. Later it only whined. Then somebody's feet stopped under the hatch for a long time, and went away | T | `event:reveal` | |
+| `r-barred` | I barred the doors when the feet had gone away. Then something scratched at the cowshed door till three. I thought the same person had come back. It was Aai | T | `event:reveal` with `telegram` / `event:reveal` with `wash`. Closed by `shut-out` | |
+| `r-told` | Dattaram kaka knew me at once. He told me to stay Rekha, because they would say I did it | T | `event:reveal` with any one of `letters`, `ashes`, `telegram`, or a plant about Dattaram. Closed by `shut-out` | |
 | `r-fear` | It is the lorry driver you should be asking. He was seen about here on Sunday | F | `d-lorry` | `packet` / `t-road` |
-| `r-paper` (path) | She asked me to write a paper about her fields. I said, in the morning. She laughed, and said that she had a better clerk | T | `event:trough` | |
+| `r-looked` (path) | Tony went to the kitchen door this morning, looked once at the footprints, and has not looked that way again. I think he knows whose they are | T | plant about Tony | |
+| `r-bundle` (path) | Anusuya opened her bundle at the hearth, to dry a paper. There was a stub of a red pencil in it, and she cannot write | T | plant about Anusuya | |
+| `r-kindly` (path) | Dattaram kaka took me aside this morning. He said I had nothing to fear if I said very little. I cannot believe that he would name me | T | plant about Dattaram. Gone once `r-name` is open | |
+| `r-paper` (path) | Anusuya asked me to write a paper about her fields. I said, when my hands were free. She laughed, and said that she had a better clerk | T | `event:trough`, `event:reveal` | |
+| `r-lamps` (path) | When the lamps went out the dog barked at Anusuya, going out. Then somebody else went by in the dark, and the dog only whined | T | `event:trough`, `event:reveal` | |
+| `r-hang` (path) | Somebody told me they will hang me, and that my papers would be the rope. I will not say who. Somebody who has been kind to me. I gave my word | T | `event:fire-warning` | |
+| `r-burnt` (path) | I burnt them myself, one at a time. I read each of them first | T | `event:fire` | |
+| `r-peg` (path) | The peg is gone from that bar, and I did not take it. The cows must be fed all the same | T | `event:door-warning`. Closed by `shut-out` | |
+| `r-shut` (path) | I did not see who dropped the bar. I called, and the rain was too loud, so I scratched. I know now what I was listening to on Sunday | T | `event:shut-out` | |
 
-`r-name` is her own earlier statement, so where a gate pairs it with something, only one thing has to be shown. `r-letters` is closed by `fire`.
+Everything she says as Kaveri waits for `event:reveal`, not for `r-name`. A message can therefore never bring it out before the twist. Where a gate pairs the event with something, only one thing has to be shown. `r-letters` is closed by `fire`.
 
-### Tony (12)
+### Tony (17)
 
 | Id | Statement | | Opens | Broken by |
 |---|---|---|---|---|
 | `t-driver` | My lorry is stuck up in Amboli. I know nobody here. And a shoe is a shoe, sir, I can't help you | F | Closed by the reveal | `shoes` / `r-visitor` / `packet` |
-| `t-road` | I left Bombay on Monday morning. The bus stopped at a flooded bridge, and I walked nine miles to Amboli. They said there that no bus had gone down past here since the hill fell on Sunday night | T | | |
+| `t-road` | I was at home in Bombay all Sunday, sir, and left on Monday morning. The bus stopped at a flooded bridge, and I walked nine miles to Amboli. They said there that no bus had gone down past here since the hill fell on Sunday night | T | | |
 | `t-already` | The teacher was on the veranda before we broke the door. We were soaked. Her hem was dry | T | | |
 | `t-paper` | The old neighbour was drying a stamped paper at the fire. She sat on it when I looked | T | | |
 | `t-safe` (path) | All right. My sister was here. But she is safe, sir. Somebody saw her on to Monday's bus | F | `d-bus` with `msg:dattaram`: only a message can open it. Closed by the reveal | `shoes` / `r-visitor` |
 | `t-sister` | They are my sister's prints. I put those nails in myself. I think she did this and got away, and I was going to let you look for somebody else | T | `shoes`. Closed by the reveal | |
-| `t-dead` | That is my sister under the sheet. I put those nails in her shoes myself. I have been asking for her all morning, ten feet away | T | `event:reveal`. Replaces `t-driver`, `t-safe` and `t-sister`, and can be said even if he told none of them | |
-| `t-marriage` | Celine was married to Vishwas. He died in Dubai in 1985. She wrote to these people for four years. (Hands over `packet`) | T | after `t-safe`, `t-sister` or `t-dead` | |
-| `t-asked` | She rang me on Saturday. The postman had been so kind, she said, and so shocked to hear that Vishwas was dead. He told her to wait for Monday, and that the forest path was shorter | T | after `t-safe`, `t-sister` or `t-dead` | |
-| `t-blames` | That girl lived three days beside my sister's body and said nothing. She did it | F | `event:reveal` | `telegram` / `a-lantern` |
-| `t-face` | I never told the postman her name. He told it to me. And he has been out to that cowshed three times, and he keeps no cows | T | after `t-dead` | |
-| `t-barred` (path) | I shut the girl out there. She lived three days beside my sister and said nothing. I wanted her to be the one calling to be let in. I would have opened it | T | `event:shut-out` | |
-| `t-lantern` (path) | That red patch? The postman hung that one up when we got here this morning, sir, in broad daylight | T | `a-saw` | |
+| `t-dead` | That is my sister in the red sari, Celine. I put those three nails in her shoes myself. I have brought her papers with me, in a packet | T | `event:reveal`. Replaces `t-driver`, `t-safe` and `t-sister`, and can be said even if he told none of them | |
+| `t-marriage` | My sister, Celine, was married to Vishwas. He died in Dubai in 1985. She wrote to these people for four years. (Hands over `packet`) | T | after `t-safe`, `t-sister` or `t-dead` | |
+| `t-asked` | My sister, Celine, rang me on Saturday. The postman was so shocked, she said, to hear that Vishwas was dead. The postman told her to wait for Monday, and the postman told her to take the forest path | T | after `t-safe` or `t-sister` / `event:reveal` | |
+| `t-blames` | That girl lived three days beside my sister's body and said nothing. She did it | F | after `t-dead` | `telegram` / `a-lantern` |
+| `t-face` | I never told the postman her name. He told it to me. And he has been out to that cowshed three times this morning, and he keeps no cows | T | after `t-dead` | |
+| `t-barred` (path) | I shut the girl out there. That is my sister in the red sari. The girl lived three days beside her and said nothing. I wanted her to be the one calling to be let in. I would have opened it | T | `event:shut-out` | |
+| `t-lantern` (path) | That red patch? The postman hung that one up when we got here this morning, sir, in broad daylight | T | `lantern` / `a-saw` | |
+| `t-peg` (path) | I took that peg out. That is my sister in the red sari. The girl lived three days beside her and said nothing. I wanted her to be afraid of that door | T | `event:door-warning`. Closed by `shut-out` | |
+| `t-lamps` (path) | When the lamps went out I went out for the torch. The post bag was there. The postman was not | T | `event:trough` | |
+| `t-whisper` (path) | Soon after we broke the door, the old neighbour and the postman were talking low by the steps. I could not hear a word. She was the one smiling | T | plant about Anusuya | |
+| `t-questions` (path) | The postman asked me on the way up whether I had lost somebody. I had not told anybody why I was here | T | plant about Dattaram | |
 
-### Anusuya (8)
+### Anusuya (11)
 
 | Id | Statement | | Opens | Broken by |
 |---|---|---|---|---|
@@ -248,27 +268,36 @@ Forty-three, three of them on some paths only. T true, F false. No entry under "
 | `a-school` | School? It has been shut since the roof went last year | T | | |
 | `a-bride` | I saw the girl once. A red sari and a curtain of flowers. They married her to a photograph | T | | |
 | `a-axe` | My husband's axe, his three notches. It went with the fields, eleven years ago | T | `axe` | |
-| `a-monday` | I came on Monday for my bond. I saw them, and I took it, and I told nobody. This was by the basin. (Hands over `pencil`) | T | `book` / `t-paper` / plant about Tony | |
+| `a-monday` | I came on Monday for my bond. I saw them, and I took it, and I told nobody. This was by the basin. (Hands over `pencil`) | T | `book` / `t-paper` / `r-bundle` / plant about Tony | |
 | `a-loft` | Somebody was crying in the loft on Monday. Crying like a bride | T | after `a-monday` | |
-| `a-lantern` | On Sunday the dog barked itself sick at seven. After eight a lantern went up the stone steps, and it never made a sound. Then the hill came down | T | `dog` / `wash` / `prints` | |
-| `a-saw` | I know that lantern. One pane is patched with red. Its owner is to write my fields back to me, and I am to hold my tongue. The name will cost you two fields as well. (Hands over `pencil` if it is not yet held) | T | `telegram` / `event:quiet-1` | |
+| `a-light` | I can see this house from my door. On Sunday a lamp burned here long after these people go to bed. I saw more than that, and I would remember it better with a roof over my head | T | | |
+| `a-lantern` | On Sunday the dog barked itself sick at seven. After eight a lantern went up the stone steps, and it never made a sound. Then the hill came down | T | `dog` / `wash` / `prints` / `lantern` / after `a-light` | |
+| `a-saw` | I know the lantern that went up the steps on Sunday night. One pane is patched with red. Its owner is to write my fields back to me, and I am to hold my tongue. The name will cost you two fields as well. (Hands over `pencil` if it is not yet held) | T | `telegram` / `event:reveal` with `lantern` / `event:quiet-1` | |
+| `a-name` | It is Dattaram's. He has carried it past my door for years. Let the fields go. I will not have anybody else under a sheet for them | T | after `a-saw`, with any one of `book`, `r-told`, `t-lantern`, `d-lantern`, `event:door-warning`, `event:fire-warning` | |
+| `a-promise` (path) | Somebody is to put my paper right as soon as your back is turned, out by the cows. I will not say who. That is part of the price | T | `event:promise`. Closed by `quiet-1` | |
 
-### Dattaram (12)
+### Dattaram (18)
 
 | Id | Statement | | Opens | Broken by |
 |---|---|---|---|---|
-| `d-last` | I was last here on Saturday morning, with the post. On Sunday I was at home | F | | `telegram` / `pencil` / `a-saw` |
+| `d-last` | I was last here on Saturday morning, with the post. On Sunday I was at home | F | | `slip` / `pencil` / `a-saw` / `a-name` |
+| `d-wedding` | I stood at the back at the wedding. They married the girl to a photograph, and she had a curtain of flowers over her face | T | | |
+| `d-lantern` | The one with the red patch is mine. I carry it on every round. I hung it on that nail this morning | T | `lantern` / `a-saw` / `a-name` | |
 | `d-read` | Sumati could not read. I read every letter to her, and wrote down her answers | T | `letters` / `book` / `r-heard` | |
 | `d-stamp` | There is one date stamp in my office, and it has not left my bag since 1978 | T | `letters` / `telegram` | |
-| `d-son` | Their son is in Dubai. He writes every month. I suppose I must write to him now | F | | `packet` / `telegram` / `t-marriage` / `r-visitor` |
+| `d-son` | Their son is in Dubai. He writes home every month | F | | `packet` / `telegram` / `t-marriage` / `r-liar` |
 | `d-vouch` | The teacher asked me the way to the school. A nice girl | F | | `a-school` / `bundle` / `r-name` |
+| `d-word` (path) | Anusuya lost half her roof last night, and is not herself. I will have a quiet word with her, as soon as you have finished with me | T | plant about Anusuya | |
+| `d-worry` (path) | The teacher is a frightened girl, saheb, and a frightened girl will say anything. Let me sit beside her when you ask her | T | plant about Rekha | |
 | `d-lorry` | I saw that lorry driver in Amboli on Sunday, asking for this house | F | | `packet` / `t-road` |
-| `d-bus` | A Bombay woman did ask me the way. She thought better of it. I put her on Monday's bus to Sawantwadi myself | F | `shoes` / `prints` / `t-sister` / `event:lamp` | `t-road` / `t-dead` / `r-visitor` |
-| `d-kind` | Yes, I knew Kaveri. They would have blamed her, so I told her to be somebody else. (Not a change-of-story move) | T | `r-name` / `r-told` / plant about Rekha, after the reveal | |
-| `d-wrote` | I wrote some of the letters. The boy had stopped, and his mother cried so. I never knew that he was dead | F | `letters` | `telegram` / `packet` |
-| `d-sunday` | I came as far as the veranda on Sunday. They were already dead, and I ran | F | `pencil` / `a-saw` | `telegram` |
-| `d-delivered` | The telegram? I gave it to the Bombay woman on Saturday, to take to them. It was her news to break | F | `telegram` | `t-asked` |
-| `d-confess` | **The confession.** See section 12 | T | `telegram`, `letters`, `pencil`, `packet` | |
+| `d-bus` | A woman from Bombay asked me the way. She thought better of it. I put her on Monday's bus to Sawantwadi myself | F | `shoes` / `prints` / `t-sister` / `event:lamp` | `t-road` / `t-dead` / `r-visitor` |
+| `d-kind` | Yes, I knew Kaveri. They would have blamed her, so I told her to be somebody else. (Not a change-of-story move) | T | `event:reveal` | |
+| `d-wrote` | I wrote some of the letters. The boy had stopped, and his mother cried so. I do not know what became of him | F | `letters` | `telegram` / `packet` |
+| `d-sunday` | I came as far as the veranda on Sunday. They were already dead, and I ran | F | `pencil` / `a-saw` / `a-name` | `telegram` / `slip` |
+| `d-delivered` | The telegram? I gave it to a woman from Bombay at five on Saturday, when she asked me the way, to take to them. It was her news to break | F | `telegram` | `slip` (stamped at six) / `t-asked` / `r-liar` |
+| `d-gain` | There was only kindness in those letters. Not one rupee of Vishwas's money ever stayed with me. (It tells the player that money is still missing from the case) | F | `telegram`, `pencil` | `packet` |
+| `d-lamps` (path) | I was not on the veranda when the lamps went out. Everybody was feeling about in the dark. I cannot tell you who stood where | T | `event:trough` | |
+| `d-confess` | **The confession.** See section 12 | T | `telegram`, `pencil`, `packet`, and any one of `letters`, `r-told`, `a-saw`, `a-name` | |
 
 ## 9. The twist
 
@@ -278,9 +307,9 @@ Forty-three, three of them on some paths only. T true, F false. No entry under "
 |---|---|---|
 | 1 | `hearth`, `dog`, `r-cooked` | Whoever stayed knows this house |
 | 2 | `wash` with the barred door | The killer went out by the front. So who barred it behind him? |
-| 3 | `foot` | This is no farm girl, and no five-week bride |
+| 3 | `foot`, after the first interview | This is no farm girl |
 | 4 | `shoes` with `foot` | The one who walked in is lying here |
-| 5 | `bundle` | The bride's own face |
+| 5 | `bundle` | The bride took off her rings and bangles with care, and hid them. She is alive |
 
 **Fires when** the notebook holds `r-name`, or `foot`, `shoes` and `bundle` together. It plays straight after the answer or the look that completes it. If the player holds `bundle` but skipped the foot, showing Rekha the bundle brings `r-name`.
 
@@ -288,7 +317,7 @@ Forty-three, three of them on some paths only. T true, F false. No entry under "
 
 > There was one line of footprints, because she never walked out again.
 >
-> She came out of the forest wet through, and somebody lent her a dry red sari.
+> She came out of the forest, and she was killed in a red sari that was not hers.
 >
 > You have been looking for the stranger who lived in this house for three days, who milked the cows, and knew which shelf the plate went on.
 >
@@ -311,24 +340,28 @@ Every line is certain from either trigger. The visitor's name is left for Rekha 
 
 ## 10. Events
 
+**One morning.** The clock starts at 7:10 and gains ten minutes a question, so nothing here happens in the evening. A round is the time while the inspector's back is turned. The house is shuttered against the rain and burns lamps by day. "Evening" and "night" are kept for Saturday to Tuesday.
+
 Written in the terms of the engine. Lines within "when" and "unless" are alternatives; items within a line must all hold. The order below is the order in the case file.
 
 | Id, kind, at | When | Unless | Public notice |
 |---|---|---|---|
+| `word-1` to `word-8`, change, now | planted, one event for each of the eight pairs | | A gesture, seen as soon as the word is planted, even if evidence then takes the answer. For Dattaram about Anusuya: "At Anusuya's name, Dattaram's hand stops on the strap of his bag. Then he smiles." |
+| `short-sheet`, change, round | round 1 | | "The constable has straightened the sheets in the hall. One of them is too short." |
 | `lamp`, change, now | holds `r-lived`<br>holds `a-loft`<br>round 2<br>questions 6 | | "The constable has filled a lamp and gone up into the loft." |
 | `bin`, change, now | holds `dog`, `r-lived`<br>round 6<br>questions 14 | | "The dog would not leave the husk bin alone, so the constable has emptied it." |
 | `reveal`, reveal, now | holds `r-name`<br>holds `foot`, `shoes`, `bundle` | | "The constable has corrected his list. The bride, Kaveri, is alive: she is the girl who called herself Rekha. The third of the dead is a visitor. He has gone back to the clawed door, and put a hand under the sill." |
 | `vigil`, change, round | event `reveal`, knows tony `r-visitor`<br>since `reveal` 1 | | "Tony has asked to sit with the woman in the red sari. He is holding her foot in both hands." |
-| `quiet-1`, change, round | since `promise` 1, guarded `anusuya`<br>since `promise` 1, guarded `dattaram`<br>since `promise` 1, apart `anusuya`, `dattaram` | event `trough`<br>holds `a-saw` | "The evening passed. Nobody came to put Anusuya's paper right." |
-| `trough`, **death**, harm, round. Dies `anusuya`. Warned by `promise` | since `promise` 1 | event `quiet-1`<br>holds `a-saw`<br>guarded `anusuya`<br>guarded `dattaram`<br>apart `anusuya`, `dattaram` | "The lamps failed for twenty minutes. When they were lit, Anusuya was lying across the cattle trough, struck down with a stone from the yard wall." |
+| `quiet-1`, change, round | since `promise` 1, guarded `anusuya`<br>since `promise` 1, guarded `dattaram`<br>since `promise` 1, apart `anusuya`, `dattaram` | event `trough`<br>holds `a-saw` | "Nobody came to Anusuya about her paper while your back was turned." |
+| `trough`, **death**, harm, round. Dies `anusuya`. Warned by `promise` | since `promise` 1 | event `quiet-1`<br>holds `a-saw`<br>guarded `anusuya`<br>guarded `dattaram`<br>apart `anusuya`, `dattaram` | "The wind blew the kitchen door open and put out every lamp in the house. When they were lit again, Anusuya was lying across the cattle trough, struck down with a stone from the yard wall." |
 | `her-bundle`, change, round | event `trough`, lacks `pencil` | | "The constable has untied Anusuya's bundle." |
-| `promise`, warning, round | knows dattaram `a-lantern`<br>knows dattaram `a-monday`<br>knows dattaram `pencil`<br>planted to `dattaram` about `anusuya`<br>round 5 | holds `a-saw` | "Anusuya is smiling for the first time today. Somebody has promised to put her paper right after dark, and she will not say who. The yard gate that the constable wired shut is open again." |
+| `promise`, warning, round | knows dattaram `a-lantern`<br>knows dattaram `a-monday`<br>knows dattaram `pencil`<br>planted to `dattaram` about `anusuya`<br>round 5 | holds `a-saw`<br>guarded `anusuya`<br>guarded `dattaram`<br>apart `anusuya`, `dattaram` | "Anusuya is smiling for the first time today. Somebody has promised to put her paper right as soon as nobody is looking, and she will not say who." |
 | `quiet-2`, change, round | since `fire-warning` 1, guarded `rekha`<br>since `fire-warning` 1, guarded `dattaram`<br>since `fire-warning` 1, apart `rekha`, `dattaram` | event `fire`<br>holds `letters` | None |
 | `fire`, change, harm, round | since `fire-warning` 1, lacks `letters`, messaged dattaram to rekha<br>since `fire-warning` 1, lacks `letters`, planted to `dattaram` about `rekha`<br>since `fire-warning` 2, lacks `letters` | event `quiet-2`<br>and the three orders above | "Paper has been burnt in the hearth." |
-| `fire-warning`, warning, round | since `reveal` 1, lacks `letters` | | "Kaveri is sitting by the hearth with a lapful of papers. Somebody has told her that they will hang her." |
-| `quiet-3`, change, round | since `door-warning` 1, guarded `rekha`<br>since `door-warning` 1, guarded `tony`<br>since `door-warning` 1, apart `rekha`, `tony` | event `shut-out` | "The evening passed. Nobody touched the cowshed door." |
-| `shut-out`, change, harm, round | since `door-warning` 1 | event `quiet-3`<br>and the three orders above | "Somebody dropped the bar on the cowshed door with Kaveri on the wrong side of it. The constable heard her scratching, low down. There is blood on the wood, and it is hers." |
-| `door-warning`, warning, round | event `reveal`, knows tony `r-barred`<br>event `promise`, since `reveal` 1<br>since `reveal` 3 | | "The bar of the cowshed door has been moved. It drops from the house side now. Kaveri still goes out there alone to milk." |
+| `fire-warning`, warning, round | since `reveal` 1, lacks `letters`<br>event `reveal`, lacks `letters`, planted to `dattaram` about `rekha` | guarded `rekha`<br>guarded `dattaram`<br>apart `rekha`, `dattaram` | "Kaveri is sitting by the hearth with a lapful of papers. Somebody has told her that they will hang her." |
+| `quiet-3`, change, round | since `door-warning` 1, guarded `rekha`<br>since `door-warning` 1, guarded `tony`<br>since `door-warning` 1, apart `rekha`, `tony` | event `shut-out` | "Nobody shut Kaveri in the cowshed. Tony has put the peg back in the bar of its door. He had it in his pocket." |
+| `shut-out`, change, harm, round | since `door-warning` 1 | event `quiet-3`<br>holds `t-peg`<br>and the three orders above | "Somebody dropped the bar on the cowshed door with Kaveri on the wrong side of it. The constable heard her scratching, low down. There is blood on the wood, and it is hers." |
+| `door-warning`, warning, round | event `reveal`, knows tony `r-barred`<br>event `promise`, since `reveal` 1<br>since `reveal` 3 | guarded `tony` | "Somebody has taken out the peg that holds up the bar of the cowshed door. It would drop now at a touch. Kaveri still goes out there alone to see to the cows." |
 
 **What each does**
 
@@ -343,11 +376,15 @@ Written in the terms of the engine. Lines within "when" and "unless" are alterna
 | `fire` | Burnt paper (`letters`, `ashes`) appears. `r-letters` closes |
 | `shut-out` | `t-barred` opens. `r-barred` and `r-told` close: she will not talk about doors again. She has hurt her hands, no more |
 
-- **Notices tell nothing about who is dangerous.** Every prevention that has a notice reads "The evening passed", whether the player guarded the one in danger or the one who meant harm.
+- **Notices.** Every prevention has one notice, the same whether the player guarded the one in danger or the one who meant harm. It speaks of its own danger only, so it stays true beside a death or a harm of the same round.
+- **A constable in the room stops the warning too.** No warning comes in a round in which the person it is about, or the one behind it, was guarded. It is tried again the next round.
+- **The notices do not name the killer.** `quiet-3` names Tony, because it answers the question of the door.
 - **Prevention is permanent.** `quiet-1`, `quiet-2` and `quiet-3` each end their danger.
+- **Everybody can be asked about what has happened.** After `promise` Anusuya has `a-promise`. After `fire-warning` Kaveri has `r-hang`, and after `fire` `r-burnt`. About the bar there are `t-peg` and `r-peg`, and after `shut-out` `t-barred` and `r-shut`. About the lamps, `t-lamps`, `r-lamps` and `d-lamps`. Tony's vigil is `t-dead`.
+- **Asking Tony about the peg is enough.** Once he has owned to it (`t-peg`) he does not do it.
 - **Two ways to save Anusuya.** Stand between them, or get `a-saw` out of her: once the inspector knows which lantern to look for, killing her silences nothing: Tony can say whose it is. The `telegram` opens it, so it cannot come before the reveal unless she has been rescued.
 - **A guard never lies.** Whoever is guarded can neither do harm nor come to it.
-- **Death is never the easier road.** The rescue gives a witness who describes the lantern and hands over the pencil. She does not name its owner: the player has to find it hanging on the veranda, and to ask Tony, who saw it hung there (`t-lantern`). The death gives a corner of paper whose handwriting nobody points out.
+- **Death is never the easier road.** The rescue gives a witness who describes the lantern and hands over the pencil. She will not name its owner at first. The lantern hangs on the veranda and can be shown to anybody: Dattaram calls it his (`d-lantern`), and Tony saw him hang it (`t-lantern`). Once the fields are shown to be nobody's to give, or somebody else is in danger, she names him for nothing (`a-name`). The death gives a corner of paper whose handwriting nobody points out.
 - **One harm a round.** `trough`, `fire` and `shut-out` carry `harm: true`, in that order. If more than one is due, the later ones wait and are tested again next round, so the next order can still prevent them.
 - **At most one death,** and Kaveri cannot be the one. Dattaram left her alone once already.
 - The shut door is Tony's doing. After the twist it looks like the murderer's second attempt, and `t-barred` explains it.
@@ -378,22 +415,20 @@ Written in the terms of the engine. Lines within "when" and "unless" are alterna
 
 ### Planted words, two per game: "X has named you"
 
-`count: 2`, all twelve pairs. Where nothing opens, the reaction is in the words and the person may pass it on.
+`count: 2`, eight pairs. Every one of them is seen at once, by a gesture (`word-1` to `word-8`), and brings an answer, with nothing shown, that cannot be had in any other way at that point. If evidence shown in the same talk takes the answer, the gesture and any danger still come. None is needed to solve the case.
 
-| To | About | Reaction |
+| To | About | What the player sees |
 |---|---|---|
-| Rekha | Dattaram | With `foot` or `shoes` already shown to her, `r-name`; after it, `r-told`. Without them she goes white and says nothing |
-| Rekha | Tony | With `hearth` shown, `r-lived`. Otherwise she says that she has never seen him before |
-| Rekha | Anusuya | The same. Otherwise she says that the old woman hears things |
-| Tony | Rekha | Hurt first, then loud. After the reveal, `t-blames` |
-| Tony | Anusuya | He tells you about the stamped paper (`t-paper`, always open) |
-| Tony | Dattaram | He is baffled: "He has been nothing but nice, sir" |
-| Anusuya | Tony | `a-monday` |
-| Anusuya | Rekha | She laughs, and wonders aloud what a teacher does here in July (`a-school`, always open) |
-| Anusuya | Dattaram | She goes quiet and looks pleased: "Has he. Then his price goes up." |
-| Dattaram | Anusuya | `promise` at the end of the round. The player has put her in danger |
-| Dattaram | Rekha | After the reveal `d-kind`, and `fire` a round sooner. Before it, sad disbelief |
-| Dattaram | Tony | He forgives him at once, and offers `d-lorry` |
+| Rekha | Tony | `r-looked`: he knows the footprints. With `hearth` shown, `r-lived` too |
+| Rekha | Anusuya | `r-bundle`: there is a pencil in her bundle. It also opens `a-monday`. With `hearth` shown, `r-lived` too |
+| Rekha | Dattaram | `r-kindly`: he told her to say little. With `foot` or `shoes` shown, `r-name` and the **reveal**. After the reveal, `r-told` |
+| Tony | Anusuya | `t-whisper`: the first sign of her bargain, and of who is in it |
+| Tony | Dattaram | `t-questions`: he guessed whom Tony was looking for |
+| Anusuya | Tony | `a-monday`, and the `pencil` |
+| Dattaram | Rekha | `d-worry`. **Danger to the letters:** after the reveal `fire-warning` comes at the end of that round, and `fire` a round after it |
+| Dattaram | Anusuya | `d-word`: he will have a quiet word with her. **Danger to her:** `promise` at the end of that round, and `trough` a round after it |
+
+The two dangers give their warning first, and an order can still stop them. The four pairs left out changed nothing that mattered.
 
 ### Pushes
 
@@ -437,7 +472,7 @@ Dattaram is the manipulator. He uses kindness: each lie he passes on is a comfor
 
 | Id | Explanation at the end |
 |---|---|
-| `telegram` | It lay folded in the post office's closing slip for Saturday, stamped at six that evening. So it was still in the office on Saturday night, and somebody carried it here on Sunday. Kaveri never left the farm, and the office has one key |
+| `telegram` | Found in this house with blood on it, folded in the post office's closing slip for Saturday (`slip`), stamped at six. So on Saturday evening it was still in the office, nobody had been given it at five, and it came here after that. Dattaram had said that he was last here on Saturday morning. What Sumati did with it came out later |
 | `letters` | A letter from Dubai carries a Dubai postmark. These carry only Amboli's, and there is one Amboli stamp |
 | `packet` | The company paid 900 a month. The family's book shows 500. The same purple pencil sent Celine's letters back |
 | `pencil` | Its lead bled into the bloody water, so it fell there while the killer washed. The household's own pencil was still tied to the book. This is no. 14, and the post office's slip for Saturday has no. 14 in use |
@@ -451,7 +486,7 @@ None of the six rests on Anusuya alone, and none on Kaveri's word. Five are thin
 | Lost | Substitute |
 |---|---|
 | `a-monday` and `pencil` | `pencil` in her opened bundle, and her old bond in `corner` |
-| `a-lantern`, `a-saw` | `r-heard` (the dog only whined), `wash` (the lantern) |
+| `a-lantern`, `a-saw` | `r-feet` (the dog only whined), `wash` (the lantern) |
 | `a-loft` | `r-lived`, or `bin` by its fallback |
 | `a-school` as a breaker | `bundle`, `t-already`, `r-name` |
 | `a-axe` | `book`, which lists the axe as a pledge |
@@ -459,11 +494,13 @@ None of the six rests on Anusuya alone, and none on Kaveri's word. Five are thin
 
 ### The confession, `d-confess`
 
+He gives way to the three things (`telegram`, `pencil`, `packet`) and one more that is not a paper from his own office: the letters, what he told Kaveri (`r-told`), or Anusuya's word (`a-saw` or `a-name`). Four roads, one of which needs the letters. The three things alone are never enough.
+
 > "I went there to give it to her. Four years late, but I went. She said, 'Read it to me, Dattaram,' the way she always did. So I read it. She did not scream. She only asked me, 'The letters too?' Then he said that he would walk to the police at first light, and I had the axe in my hand. I killed him. I killed Vishwas's wife, who had only stood up. And I went after Sumati in the dark. She tied a rakhi on me for thirty years. Then I put the axe back on its pegs, saheb. I have always put things back. I knew the girl was in the loft. She is the only one who ever loved what I wrote. I could not."
 
 The afterword, on event `trough`, adds:
 
-> Of Anusuya, Dattaram said only this: "She wanted her fields. I had written it out for her very nicely."
+> In the end, Dattaram said one thing about Anusuya: "She wanted her fields. I had written it out for her very nicely."
 
 ## 13. Leads
 
@@ -473,7 +510,7 @@ Before the twist:
 |---|---|---|---|
 | Who has been living in this house? | Somebody put the plate back on the right shelf | Start | `r-name` / `bundle` |
 | Whose feet made the prints? | Find the shoes, then find who they fit | Start | `foot`, `shoes` / `t-sister` / `t-dead` |
-| Who washed at the front of the house? | Not all of what is in that basin is blood, and somebody put a lantern down | `wash` | `wash`, `pencil` |
+| Who washed at the front of the house? | Not all of what is in that basin is blood, and somebody put a lantern down | `wash` | `wash`, `pencil`, `slip` / `d-sunday` / `d-confess` |
 | Whose axe is it? | Three notches mean something to somebody | `axe` | `a-axe` / `book` |
 | What was Anusuya hiding at the fire? | Look for what is missing from the house, and ask her | `t-paper` / `book` | `a-monday` / `corner` |
 | Why does Tony not care to look at the prints? | Bring him what made them | `t-driver` | `t-sister` / `t-dead` |
@@ -483,13 +520,17 @@ After it:
 | Question | Hint | Opens | Closes |
 |---|---|---|---|
 | Who told the visitor the way? | Somebody in Bombay may have heard from her | `event:reveal` | `t-asked` |
-| Where is the son of the house? | Follow the money, not the letters | `event:reveal` | `packet` |
+| Where is the son of the house? | Everybody talks about his letters. Nobody has said that they have seen him | `event:reveal` | `telegram` / `r-liar` / `t-marriage` / `packet` |
+| What had the visitor come to ask? | She did not cross the forest for nothing. Somebody who loved her is here, and has brought what she had on paper | `event:reveal` | `packet` |
+| What did the letter writer stand to lose? | Four years is a long time to be only kind. Ask what Vishwas was still worth, and to whom. The visitor may have wondered too | `telegram`, `pencil` | `packet` |
+| What became of the letters from the son? | He is said to have written every month, and not only to his mother. One person here would have kept every line | `event:reveal` | `letters` |
+| What is still missing against Dattaram? | He has an answer for every paper. He may have none for where the money went, or for a person: somebody he gave advice to, somebody who saw him, somebody who kept what he wrote. Put it in front of him | `d-kind`, `telegram` | `d-confess` |
 | Who wrote to Kaveri? | Look at the envelope before the words | `letters` | `letters`, `d-stamp` / `d-confess` |
 | What did Sumati want at that door? | The marks are low down. So is the sill | `event:reveal` | `telegram` |
-| Who shut Kaveri out? | Ask who had a reason to hate that door | `event:shut-out` | `t-barred` |
-| Who came second that night? | Somebody in this house had ears that night | `event:reveal` | `r-heard` |
+| Who wants that door shut? | Somebody here blames her for something. Ask them about the peg | `event:door-warning` | `t-peg` / `t-barred` / `event:quiet-3` |
+| Who came second that night? | Somebody in this house was awake, and had ears. What was heard may fit one person only | `event:reveal` | `r-heard`, `d-read` / `pencil`, `slip` / `a-saw` with `t-lantern` or `d-lantern` / `a-name` / `d-sunday` / `d-confess` |
 | Who promised Anusuya her fields? | She is bargaining. Find out what she has to sell. If any of it is in writing, every hand has its own shape | `event:promise` | `a-saw` / `corner`, `letters` |
-| Whose lantern is it? | It has been hanging in plain sight since this morning | `a-saw` | `t-lantern` / `d-confess` |
+| Whose lantern is it? | It hangs in plain sight, so nobody should mind being asked | `lantern` | `t-lantern` / `d-lantern` / `a-name` / `d-confess` |
 
 ## 14. The rival theories
 
@@ -584,19 +625,21 @@ Only after the case closes. Each line is shown when its condition holds, in this
 
 | If | Line |
 |---|---|
-| event `trough` | "Anusuya knew whose lantern it was, and thought it was worth two fields. A constable at her side that evening would have been enough." |
+| event `trough` | "Anusuya knew whose lantern it was, and thought it was worth two fields. A constable at her side for ten minutes would have been enough." |
 | event `trough`, planted to `dattaram` about `anusuya` | "You told Dattaram that Anusuya had named him. She had not." |
-| event `quiet-1` | "Nobody came to put Anusuya's paper right, because your constable was in the way. She has not thanked you." |
-| holds `a-saw`, notEvent `trough` | "Anusuya gave you for nothing what she had meant to sell for two fields." |
-| notEvent `promise`, lacks `a-saw` | "Somebody would have promised Anusuya her fields that evening. You did not leave them the time." |
+| event `quiet-1` | "Nobody came to put Anusuya's paper right, because you saw to it that nobody could. She has not thanked you." |
+| holds `a-name`, notEvent `trough` | "Anusuya gave you for nothing what she had meant to sell for two fields." |
+| holds `a-saw`, lacks `a-name`, notEvent `trough` | "Anusuya never did sell that name. Two fields was the price, and nobody had them to give." |
+| notEvent `promise`, lacks `a-saw` | "Somebody would have promised Anusuya her fields before the road was open. You did not leave them the time." |
 | event `fire` | "Kaveri burnt the letters one at a time. He had told her they would hang her. She read each one first." |
-| holds `letters`, notEvent `fire` | "Kaveri still has the letters. She has not decided." |
-| event `reveal`, planted to `rekha` about `dattaram` | "You told Kaveri that Dattaram had named her. He had not. She had no way to know." |
-| Always | "Dattaram stood under the loft hatch for a long time that night. He knew who was up there. She was the only one who had ever loved what he wrote." |
+| holds `letters`, notEvent `fire` | "Kaveri still has the rest of the letters. She has not decided what to do with them." |
+| event `reveal`, planted to `rekha` about `dattaram` | "You told Kaveri that Dattaram had named her. She had no way to know whether it was so." |
+| planted, any of the six other pairs | "You told somebody here that they had been named. They could not check it, and they believed you, because you are the police." |
+| Always | "Dattaram stood under the loft hatch for a long time on Sunday night. He knew who was up there. She was the only one who had ever loved what he wrote." |
 | event `reveal` | "Tony spent a morning asking after a woman who was ten feet away." |
-| holds `t-safe` | "For an hour Tony believed that his sister was on a bus. It was the kindest thing anybody told him, and the cruellest." |
-| event `shut-out` | "Tony has mended the bar on the cowshed door, and taken it off." |
-| event `quiet-3` | "Tony moved that bar. He told your constable so himself, and wept." |
+| holds `t-safe` | "For a while Tony believed that his sister was on a bus. It was the kindest thing anybody told him, and the cruellest." |
+| event `shut-out` | "It was Tony who dropped the bar and shut Kaveri in the cowshed. She had lived for three days beside his dead sister and told nobody, and he was angry. He has taken the bar off since, and burnt it." |
+| event `quiet-3`, or holds `t-peg`; notEvent `shut-out` | "It was Tony who took the peg out of the cowshed bar. He meant to shut Kaveri in there. She had lived for three days beside his dead sister and told nobody, and he was angry. He never did it, and he has put the peg back." |
 | notEvent `reveal` | "Tony left when the road opened, still looking for his sister. The constable ran after him." |
 | Always, last | "Sumati could not read. She pushed the telegram under the door to somebody who could." |
 
@@ -629,7 +672,7 @@ Shot 4 names its source. Shots 5 and 7 stay true after the twist.
 | If every door was barred from inside on Wednesday, how did Kaveri get out? | First draft fault. Now only the front door is said to be barred. She left by the cowshed |
 | Kaveri fed animals for three days and left no prints on the clay | The cowshed is under the same roof. The well is in the rock yard |
 | Three nights, and no smell? | Cool rain, a smoking hearth, incense every evening. The callers noticed a smell at the door, and it is why they broke it |
-| Would a foot still show soft skin on the third day? | It is discoloured, and the text says so. The raw heel and the missing toe rings are what matter |
+| Would a foot still show soft skin on the third day? | It is discoloured, and the text says so. The rubbed heel is what matters |
 | Why does nobody notice the dead woman is not a farm girl? | Face destroyed, right sari, and the only neighbour had seen the bride once. The constable covered them again at once |
 | The killer washed in plain view of the callers | They were in a hurry, and in the half dark. The constable keeps the basin |
 | Why did the bride not call for help? | The telephone died before she came down. No friend is nearer than her mother's village, and a killer was outside. Then shame |
@@ -637,7 +680,7 @@ Shot 4 names its source. Shots 5 and 7 stay true after the twist.
 | Why was the telegram not found on the first search? | It had caught under the sill. The clawed door is described from the start, and the reveal gives the reason to look again |
 | Could Kaveri have done it all? | Not with these things. The telegram was in a locked office on Saturday evening. The lantern and the pencil in the blood came from outside |
 | He might have come, and left them alive | Then his pencil would not have bled into the killer's washing water |
-| Celine might have carried the telegram | She left the office at five. The slip was stamped at six. And she told Tony that the postman was shocked at her news |
+| Celine might have carried the telegram | She told Tony that the postman was shocked at her news (`t-asked`). And she told the family that a telegram must have come to them at the time (`r-liar`): she did not have it. She also left the office an hour before the slip was stamped, but nobody alive can say so except him |
 | Does knowing Kaveri's face give Dattaram away as soon as the twist plays? | It makes him a liar, and `d-kind` gives a decent reason. It fits a second theory, that he is shielding her |
 | Is he too obviously the letter writer? | He no longer volunteers it. `d-read` and `d-stamp` need evidence, his bag says nothing about pencils, and the household's own book is in purple pencil |
 | Why carry a telegram about for four years? | He could not deliver it, and could not burn it. That is the man |
@@ -645,7 +688,7 @@ Shot 4 names its source. Shots 5 and 7 stay true after the twist.
 | Would he leave a signed clue under Anusuya? | No. He takes the paper. Only a torn corner is left, and its handwriting is never pointed out: the player has to compare it |
 | Why kill her once the inspector has the pencil? | It is not the pencil. She is the only one who saw his lantern, and she has not told yet |
 | How could she know a lantern across a ravine, in rain? | One pane is patched with red paper |
-| Does she solve the case alone? | No. She gives a lantern and no name, and not before the reveal unless she was rescued |
+| Does she solve the case alone? | No. She can name the lantern's owner, but not before the reveal unless she was rescued, and it takes two questions. A lantern on the steps is not a killing: the telegram, the pencil and the money are still needed |
 | Kaveri knows who reads for Sumati, so why trust him? | She thought the words were meant for Raghunath, who could read. She does not want to think further, and `letters` or `telegram` makes her (`r-told`) |
 | Why did he leave the telegram on Sumati? | He could not bring himself to turn her over. He came back on Wednesday for it, and Tony saw him keep going to the cowshed |
 | Why lend a stranger a wedding sari? | It was the only dry cloth in the house. `r-visitor` and the damp washing in the loft both say so |
@@ -655,6 +698,7 @@ Shot 4 names its source. Shots 5 and 7 stay true after the twist.
 | A player who stays in one long interview | `lamp` and `bin` also count questions |
 | A player who shows everything to everybody | Shown evidence teaches Dattaram too, and starts `promise` sooner |
 | Everything goes wrong at once for a player who gives no orders | One harm a round, the death first (walk-through E). Each of the others can still be prevented while it waits |
+| The first look already gives the twist away | The signs now build. The first look gives only a used plate, milked cows, and a dog that is quiet for whoever feeds it. The foot comes after the first interview (`short-sheet`), the shoes with `lamp`, the hidden jewellery with `bin`. All three come by themselves on every path |
 | Do messages truly matter, if models stay quiet? | Two pushes make sure that the manipulation starts. `t-safe` comes only from a message. No proof depends on them |
 
 ## 19. Notes for the build

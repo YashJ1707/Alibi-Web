@@ -3,6 +3,7 @@ import type { PlayerView } from '../../../engine/view.ts';
 import { isDead } from '../moments.ts';
 import { Face } from './Face.tsx';
 import { useModal } from './focus.ts';
+import './events.css';
 import { shortName } from './names.ts';
 
 interface Props {

@@ -114,16 +114,22 @@ export function checkState(c: CaseFile, data: unknown): GameState {
     });
     once(added.planted.map((p) => `${p.to}:${p.about}`));
   }
+  // Nobody has been told a name that was never planted.
+  for (const [to, s] of Object.entries(suspects)) {
+    if (Object.keys(s.known).some((id) => id.startsWith('plant:') && !added.planted?.some((p) => p.to === to && `plant:${p.about}` === id))) bad();
+  }
   if (o.overheard !== undefined) {
     const noted = new Set(ids(notebook.claimIds, claimIds));
     added.overheard = once(ids(o.overheard, noted));
   }
-  if (o.dead !== undefined) {
-    // Only somebody a death that has happened was for.
-    const killed = new Set(c.events?.filter((e) => added.fired?.some((f) => f.id === e.id)).flatMap((e) => e.dies ?? []));
-    added.dead = once(ids(o.dead, killed));
-    if (added.dead.length > 1) bad();
-  }
+  // Each plant spends one.
+  const spent = added.planted?.length ?? 0;
+  if ((o.plantsLeft !== undefined || spent) && added.plantsLeft !== (c.plants?.count ?? 0) - spent) bad();
+  // Who is dead follows from what has fired; a save may not say otherwise.
+  const killed = c.events?.filter((e) => added.fired?.some((f) => f.id === e.id)).flatMap((e) => e.dies ?? []) ?? [];
+  const dead = o.dead === undefined ? [] : once(list(o.dead, text));
+  if (killed.length > 1 || (o.dead !== undefined && (dead.length !== killed.length || !dead.every((x) => killed.includes(x))))) bad();
+  if (killed.length) added.dead = killed;
   if (o.order !== undefined) {
     const g = obj(o.order, ['kind', 'suspectIds']);
     const kind = oneOf<GivenOrder['kind']>(g.kind, new Set(c.orders));

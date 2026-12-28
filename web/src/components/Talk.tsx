@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { PlayerView } from '../../../engine/view.ts';
 import { Bust } from '../art/Portrait.tsx';
@@ -52,7 +52,7 @@ interface Props {
 }
 
 /** Openers that give nothing away. */
-const STARTERS = ['How are you holding up this morning?', 'Where were you last night?', 'What did you see or hear?', 'How did you get on with the others?', 'Is there anything you have left out?'];
+const starters = (night?: string) => ['How are you holding up this morning?', night ? `Where were you on ${night}?` : 'Where were you last night?', 'What did you see or hear?', 'How did you get on with the others?', 'Is there anything you have left out?'];
 
 interface VoiceProps {
   line: string | null;
@@ -151,11 +151,12 @@ export function Talk({ view, state, suspect, place, actions, onMouth, voice, can
     ? view.notebook.clues.filter((c) => history.at(-1)!.revealedIds.includes(c.id)) : [];
   // Nothing to read yet: the voice is still being made.
   const waiting = speech.speaking && speech.chars === 0 && times === 0;
-  // A new question or answer is followed again, wherever the player had scrolled to.
-  useEffect(() => { stuck.current = true; }, [history.length, asking]);
+  // A new question, answer or planted word is followed again, wherever the player had scrolled to.
+  const plants = state.planted.length;
+  useEffect(() => { stuck.current = true; }, [history.length, asking, plants]);
   useEffect(() => {
     if (log.current && stuck.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [history.length, asking, state.fresh.length, speech.chars, spoken, through]);
+  }, [history.length, asking, state.fresh.length, speech.chars, spoken, through, plants]);
   // Disabling the box while waiting drops focus; give it back. Phones are left alone, so no keyboard jumps up.
   useEffect(() => {
     if (!busy && window.matchMedia('(pointer: fine)').matches) box.current?.focus({ preventScroll: true });
@@ -185,9 +186,16 @@ export function Talk({ view, state, suspect, place, actions, onMouth, voice, can
     const other = view.suspects.find((s) => s.id === id);
     return other ? shortName(other) : 'someone';
   };
+  const notice = (n: Notice) => <p key={n.id} className={`notice ${n.kind}${toldClass(n) ? ` ${toldClass(n)}` : ''}`}><Told notice={n} /></p>;
   /** What the inspector had said by the time this much had passed. */
   const deeds = (at: number) => planted.filter((p) => p.after === at)
-    .map((p) => <p key={p.about} className="deed">You tell {who} that {nameOf(p.about)} has named them.</p>);
+    .map((p) => (
+      <Fragment key={p.about}>
+        <p className="deed">You tell {who} that {nameOf(p.about)} has named them.</p>
+        {/* While it is new it is shown at the foot of the talk, with the rest of the news. */}
+        {view.notices.filter((n) => p.notices?.includes(n.id) && !state.fresh.some((f) => f.id === n.id)).map(notice)}
+      </Fragment>
+    ));
   const handed = (ids: string[]) => ids.length > 0 && <p className="shown">{who} gave you: {ids.map((id) => itemName(view, id)).join(' / ')}</p>;
   const shown = (ids: string[]) => ids.length > 0 && <p className="shown">You showed: {ids.map((id) => itemName(view, id)).join(' / ')}</p>;
 
@@ -203,7 +211,7 @@ export function Talk({ view, state, suspect, place, actions, onMouth, voice, can
         <div className="nameplate">
           <h2 tabIndex={-1} data-home>{suspect.name}</h2>
           <p className="role">{suspect.role}, {suspect.age}</p>
-          <p className="intro">{suspect.intro}</p>
+          <p className="bio">{suspect.intro}</p>
         </div>
         {given.length > 0 && (
           <div className="given">
@@ -257,7 +265,7 @@ export function Talk({ view, state, suspect, place, actions, onMouth, voice, can
             </div>
           )}
           {deeds(history.length)}
-          {notices.map((n) => <p key={n.id} className={`notice ${n.kind}${toldClass(n) ? ` ${toldClass(n)}` : ''}`}><Told notice={n} /></p>)}
+          {notices.map(notice)}
         </div>
         <div className="sr-only" aria-live="polite">
           {isNew && latest !== null && <p key={history.length}>{who}: {latest}</p>}
@@ -300,7 +308,7 @@ export function Talk({ view, state, suspect, place, actions, onMouth, voice, can
           )}
           {!draft && !busy && !spent && (
             <ul className="starters" aria-label="Ways to begin">
-              {STARTERS.map((text) => (
+              {starters(view.night).map((text) => (
                 <li key={text}><button type="button" onClick={() => { actions.draft(suspect.id, text); box.current?.focus(); }}>{text}</button></li>
               ))}
             </ul>

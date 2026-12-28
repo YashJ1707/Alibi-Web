@@ -69,6 +69,8 @@ export interface PlayerView {
   // Each of these only when the case has it.
   /** Content warning. */
   warning?: string;
+  /** The night in question, when it was not last night. */
+  night?: string;
   /** The orders that may be given as an interview ends. */
   orders?: Order[];
   /** What the player may still tell a suspect, and how many times. */
@@ -136,6 +138,7 @@ export function toPlayerView(c: CaseFile, state: GameState): PlayerView {
   const fired = firedIds(state);
   return {
     ...(c.warning === undefined ? {} : { warning: c.warning }),
+    ...(c.night === undefined ? {} : { night: c.night }),
     ...(c.orders ? { orders: [...c.orders] } : {}),
     ...(c.plants ? { plants: plantsView(c, state) } : {}),
     ...(state.dead?.length ? { dead: [...state.dead] } : {}),

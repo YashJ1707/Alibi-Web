@@ -15,7 +15,7 @@ export const tony: Figure = {
     <g>
       <path d="M4 300 C6 254 28 230 92 212 L120 208 L148 212 C212 230 234 254 236 300Z" fill={KHAKI.base} />
       <path d="M96 204 L120 268 L144 204 Q120 222 96 204Z" fill="#7d4c35" /><path d="M103 238 Q120 252 137 238 L128 262 L120 270 L112 262Z" fill="#e0d8c6" />
-      <path d="M96 200 L84 220 L118 276 L122 262Z M144 200 L157 220 L122 276 L120 262Z" fill={KHAKI.lit} stroke={KHAKI.low} strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M99 202 H141 V214 Q120 240 99 214Z" fill="#6a3f2c" /><path d="M96 200 L84 220 L118 276 L122 262Z M144 200 L157 220 L122 276 L120 262Z" fill={KHAKI.lit} stroke={KHAKI.low} strokeWidth="1.6" strokeLinejoin="round" />
       <path d="M120 274 V300" stroke={KHAKI.low} strokeWidth="2.6" /><circle cx="128" cy="290" r="3.2" fill="#4a3b2a" />
       <path d="M168 220 C216 236 234 256 236 300 H186 C194 270 188 244 168 220Z" fill={SHADE} opacity="0.4" /><path d="M4 300 C6 258 24 236 70 220 C44 246 30 270 28 300Z" fill={LAMP} opacity="0.3" />
       <path d="M160 254 h38 v40 h-38Z M160 254 h38 v12 h-38Z" fill="none" stroke={KHAKI.low} strokeWidth="2.4" /><path d="M40 262 q14 10 10 38 M62 250 q8 18 2 34 M208 262 q-8 14 -4 34" fill="none" stroke={KHAKI.low} strokeWidth="2.2" strokeLinecap="round" />

@@ -161,6 +161,8 @@ export interface CaseFile {
   timeline: { time: string; text: string }[];
   /** Public content warning. */
   warning?: string;
+  /** The night in question, when it was not last night: public, for example "Sunday night". */
+  night?: string;
   orders?: Order[];
   plants?: Plants;
   /** Sent to the browser only once a reveal event has fired. */

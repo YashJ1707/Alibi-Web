@@ -104,10 +104,15 @@ function screen({ state, actions, extra, audio }: Props) {
   if (!state.opened) return <Intro view={view} audio={audio} onOpen={actions.open} onLeave={actions.toMenu} />;
 
   const busy = state.pending !== null;
+  // A death or the reveal is told from the game as it now is.
+  const latest = state.held?.view ?? view;
   const talking = roomOf(state);
   const due = momentDue(state);
   // In a talk, whatever has happened waits for the player to have read the answer.
-  const waiting = !state.readOn && momentsOf(view, state.seen).length > 0;
+  const waiting = !state.readOn && momentsOf(latest, state.seen).length > 0;
+  const moment = due && <MomentScreen view={latest} moment={due} onToll={audio?.onToll} onDone={() => actions.seen(due.key)} />;
+  // The page has just come up with it unseen: nothing that would give it away is drawn behind it.
+  if (state.blind) return <><main className="loading">{!due && <p role="status">Lighting the lamps...</p>}</main>{moment}</>;
   return (
     <>
       <World view={view} state={state} actions={actions} audio={audio} extra={talking ? extra?.(talking) : undefined} waiting={waiting} />
@@ -121,7 +126,7 @@ function screen({ state, actions, extra, audio }: Props) {
         <Accuse view={view} cost={state.wrongAccusationCost} busy={busy} onAccuse={actions.accuse} onCancel={() => actions.accusing(false)} />
       )}
       {state.ordering !== null && <Orders view={view} onConfirm={actions.order} onCancel={actions.cancelOrder} />}
-      {due && <MomentScreen view={view} moment={due} onToll={audio?.onToll} onDone={() => actions.seen(due.key)} />}
+      {moment}
       {state.exiting && <Exit onLeave={actions.toMenu} onStay={() => actions.exiting(false)} />}
     </>
   );

@@ -71,7 +71,7 @@ function Death({ view, suspectId, text, onToll, onDone }: Props & { suspectId: s
   const who = view.suspects.find((s) => s.id === suspectId);
   useEffect(() => { onToll?.(); }, []);
   return (
-    <div ref={ref} className="death" role="alertdialog" aria-modal="true" aria-labelledby="death-title" aria-describedby="death-text" onKeyDown={keys}>
+    <div ref={ref} className="death-screen" role="alertdialog" aria-modal="true" aria-labelledby="death-title" aria-describedby="death-text" onKeyDown={keys}>
       {who && <Face suspect={who} dead />}
       <h2 id="death-title">A death</h2>
       <p id="death-text">{text}</p>

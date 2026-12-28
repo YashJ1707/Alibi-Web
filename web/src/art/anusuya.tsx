@@ -19,7 +19,7 @@ export const anusuya: Figure = {
   ),
   body: (
     <g>
-      <path d="M50 300 C52 258 68 238 102 222 L120 217 L138 222 C172 238 188 258 190 300Z" fill={CHOLI} /><path d="M100 212 Q120 246 140 212 L146 226 Q120 262 94 226Z" fill="#7a4c36" /><path d="M106 226 L112 244 M134 226 L128 244" stroke="#4a291d" strokeWidth="2" opacity="0.7" />
+      <path d="M50 300 C52 258 68 238 102 222 L120 217 L138 222 C172 238 188 258 190 300Z" fill={CHOLI} /><path d="M100 212 Q120 246 140 212 L146 226 Q120 262 94 226Z" fill="#7a4c36" /><path d="M99 202 H141 V214 Q120 240 99 214Z" fill="#623b2b" /><path d="M106 226 L112 244 M134 226 L128 244" stroke="#4a291d" strokeWidth="2" opacity="0.7" />
       <path d="M140 220 C172 236 190 256 192 300 L62 300 C96 284 124 256 140 220Z" fill={SARI.base} />
       <path d="M156 230 C146 262 122 286 100 300 M170 238 C160 266 144 288 126 300 M182 252 C174 272 164 288 154 300 M128 242 L190 280 M112 262 L176 300 M94 280 L128 300" fill="none" stroke={SARI.check} strokeWidth="1.8" opacity="0.7" />
       <path d="M140 220 C124 256 96 284 62 300 L80 300 C110 286 138 258 152 226Z" fill={SARI.check} /><path d="M145 222 C130 256 102 285 70 300" stroke={SARI.low} strokeWidth="2" fill="none" />

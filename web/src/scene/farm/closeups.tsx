@@ -3,7 +3,7 @@ import { Hand } from '../../art/parts.tsx';
 import type { CloseUpArt } from '../art.ts';
 import { WOOD, WOOD_DARK, WOOD_LIT, range } from '../bits.tsx';
 import { Glow, Grain, Scrawl, Sheet, chance } from '../closeups/parts.tsx';
-import { BareFoot, Dark, Drag, FLAME, NIGHT, Planks, Pool, RED_SARI, RUST, Shroud, Soaked, blot } from './parts.tsx';
+import { BareFoot, Dark, Drag, FLAME, NIGHT, Planks, Pool, RUST, SariHem, Shroud, Soaked, blot } from './parts.tsx';
 
 const wide = (y: number, to: number) => `M-80 ${y} H1680 V${to} H-80Z`;
 
@@ -14,9 +14,9 @@ const Floor = ({ y, fill = '#5b443c' }: { y: number; fill?: string }) => (
 
 const sheets: CloseUpArt = {
   areas: {
-    foot: { x: 1210, y: 560, w: 330, h: 290 },
-    incense: { x: 48, y: 420, w: 190, h: 400 },
-    vigil: { x: 1100, y: 104, w: 440, h: 430 },
+    foot: { x: 1086, y: 570, w: 240, h: 280 },
+    incense: { x: 48, y: 440, w: 190, h: 330 },
+    vigil: { x: 950, y: 176, w: 376, h: 358 },
   },
   paint: ({ visible }, id) => (
     <g>
@@ -25,27 +25,29 @@ const sheets: CloseUpArt = {
       <Drag d="M1660 470 Q1400 500 1120 470" w={90} seed={3} /><path d={blot(250, 40, 6)} transform="translate(760 500)" fill={RUST.deep} opacity="0.7" /><path d={blot(330, 44, 9)} transform="translate(700 852)" fill={RUST.deep} opacity="0.7" />
       <path d="M1130 560 q90 -26 190 -8 M1040 590 q60 -10 110 -4 M1150 420 q90 -20 170 -6" stroke="#9c8477" strokeWidth="9" fill="none" opacity="0.35" strokeLinecap="round" />
       {visible.has('vigil') && (
-        <g strokeLinejoin="round" strokeLinecap="round">
+        <g transform="translate(-150 0)" strokeLinejoin="round" strokeLinecap="round">
           {/* A big man on his knees, head down out of the picture. */}
           <path d="M1090 540 Q1310 500 1590 546 Q1440 584 1290 578 Q1140 572 1090 540Z" fill={NIGHT} opacity="0.6" />
           <path d="M1130 536 Q1096 470 1150 412 Q1210 370 1330 384 L1340 540Z M1590 540 Q1620 470 1560 408 Q1500 372 1350 384 L1350 542Z" fill="#3a3a48" /><path d="M1150 500 Q1220 440 1320 440 M1556 500 Q1490 440 1370 440" stroke="#20202b" strokeWidth="6" fill="none" />
           <path d="M1164 -40 Q1120 80 1150 230 Q1156 330 1190 408 H1526 Q1560 320 1560 220 Q1590 80 1540 -40Z" fill="#8d7550" /><path d="M1400 -40 L1372 408 H1526 Q1560 320 1560 220 Q1590 80 1540 -40Z" fill="#5e4c35" /><path d="M1352 -40 V404" stroke="#4a3b2a" strokeWidth="4" /><g fill="#4a3b2a"><circle cx="1364" cy="60" r="6" /><circle cx="1364" cy="170" r="6" /><circle cx="1364" cy="280" r="6" /></g><path d="M1226 70 h90 v84 h-90Z" fill="none" stroke="#5e4c35" strokeWidth="4" />
+          {/* A packet in yellow oilcloth, pushed in between two buttons and sticking out. */}
+          <path d="M1366 172 Q1330 196 1340 286 L1366 292Z" fill="#2e2419" /><g transform="translate(1356 236) rotate(-14)"><path d="M-128 -48 H4 V54 H-122Z" fill={NIGHT} opacity="0.45" transform="translate(4 12)" /><path d="M-132 -52 L6 -56 V52 L-126 54Z" fill="#c39a36" stroke="#5f4714" strokeWidth="5" /><path d="M-132 -52 L-84 -54 L-88 53 L-126 54Z" fill="#e0bd5c" /><path d="M-84 -54 L-88 53 M-84 -2 L4 -6" stroke="#7d5f1c" strokeWidth="5" /><path d="M-74 -42 L-8 -45" stroke="#f0d584" strokeWidth="6" /><path d="M-46 -55 L-48 53" stroke="#6d3a24" strokeWidth="6" /></g><path d="M1352 160 L1366 176 Q1350 236 1364 300 L1392 300 V160Z" fill="#8d7550" /><path d="M1400 -40 L1372 408 H1526 Q1560 320 1560 220 Q1590 80 1540 -40Z" fill="#5e4c35" /><path d="M1364 170 Q1350 236 1364 298" stroke="#4a3b2a" strokeWidth="5" fill="none" />
           {/* The other held out, palm up, with something small and bright in it. */}
           <path d="M1166 40 Q1110 170 1140 300 L1210 320 Q1240 200 1250 130Z" fill="#a08658" /><path d="M1144 284 L1212 306 Q1214 350 1236 376 L1190 416 Q1146 372 1144 284Z" fill="#955f43" />
           <g transform="translate(1212 396)"><path d="M-34 -14 Q-10 -36 24 -28 L70 -22 Q88 -18 82 -8 L108 -10 Q124 -4 108 6 Q124 14 106 20 Q114 32 92 32 L50 40 Q10 50 -22 26Z" fill="#a96d4d" stroke="#5a3122" strokeWidth="4" /><path d="M-6 -24 Q6 -54 34 -48 Q46 -40 30 -28 Q22 -16 10 -14Z" fill="#a96d4d" stroke="#5a3122" strokeWidth="4" /><path d="M60 -6 h22 M58 10 h32 M54 24 h28" stroke="#5a3122" strokeWidth="3" /><path d="M-30 14 q14 16 42 18 M100 -6 l8 2 M100 12 l8 2" stroke="#231c22" strokeWidth="4" fill="none" /><ellipse cx="30" cy="2" rx="17" ry="9" fill="none" stroke="#7d541c" strokeWidth="9" /><ellipse cx="30" cy="0" rx="17" ry="9" fill="none" stroke="#f0c65e" strokeWidth="5.5" /></g>
         </g>
       )}
-      <g transform="translate(270 500) scale(1.72)"><Shroud id={`${id}-one`} light={0.55} stains={[[36, -44, 46, 30], [106, 8, 38, 14]]} /></g>
-      <g transform="translate(560 322)" fill="none" stroke="#1c191d" strokeWidth="7"><ellipse cx="-26" cy="6" rx="24" ry="15" fill="#cfdadb" fillOpacity="0.45" /><ellipse cx="32" cy="8" rx="24" ry="15" fill="#cfdadb" fillOpacity="0.45" /><path d="M-3 4 q6 -8 11 0 M-50 2 L36 -10 M56 4 L-28 -8" strokeWidth="5" /></g>
-      <g transform="translate(330 806) scale(2.06)">
+      <g transform="translate(270 500) scale(1.5)"><Shroud id={`${id}-one`} light={0.55} stains={[[36, -44, 46, 30], [106, 8, 38, 14]]} /></g>
+      <g transform="translate(520 346) scale(0.9)" fill="none" stroke="#1c191d" strokeWidth="7"><ellipse cx="-26" cy="6" rx="24" ry="15" fill="#cfdadb" fillOpacity="0.45" /><ellipse cx="32" cy="8" rx="24" ry="15" fill="#cfdadb" fillOpacity="0.45" /><path d="M-3 4 q6 -8 11 0 M-50 2 L36 -10 M56 4 L-28 -8" strokeWidth="5" /></g>
+      <g transform="translate(240 806) scale(1.85)">
         <Shroud id={`${id}-two`} light={0.6} stains={[[38, -42, 58, 36], [112, 8, 46, 16], [196, -54, 30, 18]]}>
-          <path d="M340 12 Q440 -44 472 -30 L516 2 Q530 24 508 34 Q430 46 340 34Z" fill={RED_SARI.base} /><path d="M472 -28 L514 4 Q526 22 506 31 Q430 42 342 31" stroke={RED_SARI.gold} strokeWidth="7" fill="none" /><path d="M470 -14 L500 8 Q508 18 498 23 Q440 32 380 28" stroke={RED_SARI.gold} strokeWidth="1.8" fill="none" />
-          <g transform="translate(546 14) scale(1.04)"><BareFoot /><path d="M-10 -22 q9 -6 13 3 q-2 9 -11 7Z" fill="#7a2f2a" /></g>
+          <SariHem out={visible.has('foot')} />
+          {visible.has('foot') && <g transform="translate(546 14) scale(1.04)"><BareFoot rubbed /></g>}
         </Shroud>
       </g>
       {/* His other hand, on her foot. */}
-      {visible.has('vigil') && <g strokeLinejoin="round"><path d="M1536 60 Q1590 220 1540 380 Q1510 460 1450 520 L1410 486 Q1470 400 1470 300Z" fill="#6b563b" /><path d="M1456 470 Q1440 530 1450 590 L1500 596 Q1512 540 1506 494Z" fill="#82513a" /><g transform="translate(1476 590) rotate(6) scale(2.7)"><Hand x={0} y={0} side={1} skin="#82513a" /></g></g>}
-      {visible.has('incense') && [[150, 500], [118, 632], [158, 768]].map(([x, y], i) => (
+      {visible.has('vigil') && <g transform="translate(-184 -6)" strokeLinejoin="round"><path d="M1536 60 Q1590 220 1540 380 Q1510 460 1450 520 L1410 486 Q1470 400 1470 300Z" fill="#6b563b" /><path d="M1456 470 Q1440 530 1450 590 L1500 596 Q1512 540 1506 494Z" fill="#82513a" /><g transform="translate(1476 590) rotate(6) scale(2.7)"><Hand x={0} y={0} side={1} skin="#82513a" /></g></g>}
+      {visible.has('incense') && [[146, 532], [110, 728]].map(([x, y], i) => (
         <g key={i}><ellipse cx={x} cy={y! + 6} rx="66" ry="15" fill={NIGHT} opacity="0.5" /><path d={`M${x! - 54} ${y! + 6} q20 -22 34 -34 q20 -14 38 4 q22 16 36 30 q-54 20 -108 0Z`} fill="#b3adaa" /><path d={`M${x! - 20} ${y! - 24} q20 -14 38 4 q-20 4 -30 24Z`} fill="#dcd7d0" /><path d={`M${x! + 6} ${y! - 28} l${10 + i * 6} -62 M${x! - 8} ${y! - 24} l-${8 + i * 5} -44`} stroke="#7a4632" strokeWidth="5" strokeLinecap="round" /><path d={range(9).map((k) => `M${x! - 60 + chance(k + i * 9) * 120} ${y! + 8 + chance(k * 3 + i) * 14} h5`).join(' ')} stroke="#b3adaa" strokeWidth="4" strokeLinecap="round" /></g>
       ))}
       <Dark id={`${id}-dark`} x={780} y={560} r={1060} clear={0.45} o={0.75} />
@@ -91,7 +93,7 @@ const hearth: CloseUpArt = {
 };
 
 const bed: CloseUpArt = {
-  areas: { page: { x: 930, y: 540, w: 420, h: 250 } },
+  areas: { page: { x: 840, y: 540, w: 420, h: 250 } },
   paint: ({ visible, examined }, id) => (
     <g>
       <path d={wide(-60, 330)} fill="#33211e" />
@@ -105,8 +107,8 @@ const bed: CloseUpArt = {
       {/* A pot of water, with a tumbler over its mouth. */}
       <g transform="translate(1440 480) scale(2.3)"><ellipse cx="4" cy="2" rx="46" ry="8" fill={NIGHT} opacity="0.5" /><path d="M-24 0 Q-50 -22 -42 -50 Q-34 -70 -22 -73 V-80 H22 V-73 Q34 -70 42 -50 Q50 -22 24 0Z" fill="#8a4a34" stroke="#3b1d16" strokeWidth="3" /><path d="M-34 -46 q4 -12 14 -16" stroke="#d99a78" strokeWidth="4" fill="none" strokeLinecap="round" /><path d="M-18 -80 h36 l-3 -26 h-30Z" fill="#aab4b2" stroke="#4b5254" strokeWidth="2" /></g>
       {visible.has('page') && (examined.has('page')
-        ? <g><Sheet x={960} y={566} w={350} h={204} turn={-6} fill="#efe6cf"><Scrawl x={34} y={56} w={190} rows={1} gap={30} size={17} seed={4} ink="#5c3a86" weight={4.5} /></Sheet></g>
-        : <g><path d="M1010 700 L1290 640 L1330 746 L1060 786Z" fill="#efe6cf" stroke="#9d9077" strokeWidth="4" /><path d="M930 640 Q1100 600 1290 634 Q1240 676 1140 690 Q1010 712 950 764Z" fill="#7c4a52" stroke="#3b2229" strokeWidth="6" strokeLinejoin="round" /><path d="M960 668 Q1100 632 1250 646" stroke="#b67e88" strokeWidth="6" fill="none" strokeDasharray="20 13" /></g>)}
+        ? <g transform="translate(-90 0)"><Sheet x={960} y={566} w={350} h={204} turn={-6} fill="#efe6cf"><Scrawl x={34} y={56} w={190} rows={1} gap={30} size={17} seed={4} ink="#5c3a86" weight={4.5} /></Sheet></g>
+        : <g transform="translate(-90 0)"><path d="M1010 700 L1290 640 L1330 746 L1060 786Z" fill="#efe6cf" stroke="#9d9077" strokeWidth="4" /><path d="M930 640 Q1100 600 1290 634 Q1240 676 1140 690 Q1010 712 950 764Z" fill="#7c4a52" stroke="#3b2229" strokeWidth="6" strokeLinejoin="round" /><path d="M960 668 Q1100 632 1250 646" stroke="#b67e88" strokeWidth="6" fill="none" strokeDasharray="20 13" /></g>)}
       <Pool id={`${id}-lamp`} x={820} y={420} rx={1000} ry={620} o={0.35} />
       <Dark id={`${id}-dark`} x={840} y={560} r={1080} clear={0.35} o={0.85} />
     </g>

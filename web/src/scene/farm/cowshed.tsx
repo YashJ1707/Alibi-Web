@@ -151,8 +151,6 @@ export const cowshed: Place = {
           {/* The dog, chained to the post. */}
           <path d="M1318 604 Q1350 660 1330 716 Q1322 742 1340 754" stroke="#8c979a" strokeWidth="6" fill="none" strokeDasharray="9 5" strokeLinecap="round" />
           <g transform="translate(1250 806)"><Dog light={light} /></g>
-          {/* Somebody's sandals, kept close. */}
-          <g strokeLinejoin="round"><path d="M1218 816 q28 -9 58 0 q4 8 -4 11 h-50 q-9 -4 -4 -11Z" fill="#7a4a2c" stroke="#33190f" strokeWidth="2.5" /><path d="M1228 815 q8 -13 24 -11 l8 10" stroke="#a5683c" strokeWidth="5" fill="none" /><path d="M1262 826 q28 -9 58 0 q4 8 -4 11 h-50 q-9 -4 -4 -11Z" fill="#7a4a2c" stroke="#33190f" strokeWidth="2.5" /><path d="M1272 825 q8 -13 24 -11 l8 10" stroke="#a5683c" strokeWidth="5" fill="none" /></g>
           {late && <g>{[[380, 650, 1], [742, 690, 1.1], [1036, 690, 0.9], [1204, 852, 1.1]].map(([x, y, s], i) => <g key={x}><WickLamp x={x!} y={y!} s={s!} lit light={0.4} /><Pool id={`${id}-l${i}`} x={x! + 38} y={y! - 60} rx={330} ry={250} o={0.36} /></g>)}</g>}
         </g>
       ),

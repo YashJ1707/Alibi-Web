@@ -66,8 +66,9 @@ button.danger { background: var(--red); border-color: #c4574a; color: #fff4ea; }
 .start-card h2 { margin-top: 1.5rem; }
 .eyebrow { color: var(--haldi); font: italic 1rem var(--serif); }
 .where { font-family: var(--serif); color: var(--quiet); }
-.timeline { margin-bottom: 1.5rem; border-left: 2px solid var(--haldi); }
-.timeline li { display: grid; grid-template-columns: 5.5rem 1fr; gap: 0.6rem; padding: 0.35rem 0 0.35rem 0.8rem; }
+/* The column of times is as wide as the longest of them, whatever the case writes there. */
+.timeline { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 1rem; margin-bottom: 1.5rem; border-left: 2px solid var(--haldi); }
+.timeline li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; padding: 0.35rem 0 0.35rem 0.8rem; }
 .timeline time { color: var(--lamp); font-family: var(--serif); white-space: nowrap; }
 
 .based { color: var(--quiet); font-style: italic; font-size: 0.9rem; }
@@ -220,7 +221,9 @@ dialog.enlarged::backdrop { top: var(--banner, 0px); background: rgba(8, 10, 20,
 .leads .lead-hint { margin: 0.2rem 0 0; padding-left: 0.7rem; border-left: 3px solid var(--haldi); font: 0.92rem/1.5 var(--sans); }
 .leads li.closed { flex-direction: row; align-items: baseline; color: var(--ink-soft); }
 .tick { flex: none; width: 1rem; height: 1rem; fill: none; stroke: #4d7a3a; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.lead-news { position: fixed; left: 0.6rem; top: calc(var(--banner, 0px) + 0.3rem); z-index: 5; max-width: min(24rem, 33vw); pointer-events: none; }
+/* Over the picture, never over the header: the case's title is there. In a talk the name is on the left. */
+.lead-news { position: absolute; left: 0.6rem; top: 0.4rem; z-index: 5; max-width: min(24rem, calc(100% - 1.2rem)); pointer-events: none; }
+.talk .lead-news { left: auto; right: 0.6rem; }
 .lead-news p { display: flex; gap: 0.5rem; align-items: center; margin: 0; padding: 0.25rem 0.8rem; border-radius: 4px; background: var(--paper); color: var(--ink); font: 0.9rem/1.25 var(--serif); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); animation: rise 0.4s ease; }
 .lead-news p > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .lead-news b { font: 600 0.72rem var(--sans); color: var(--ink-soft); margin-right: 0.2rem; }
@@ -392,7 +395,7 @@ input[type="radio"] { accent-color: var(--haldi); width: 1.1rem; height: 1.1rem;
 
   /* The drawing keeps its height and is pushed sideways with a finger. */
   .search { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.15fr) minmax(0, 1fr); gap: 0.5rem; padding: 0.5rem; align-items: stretch; }
-  .search-view { overflow-x: auto; overflow-y: hidden; justify-content: flex-start; align-items: stretch; }
+  .search-view { overflow-x: auto; overscroll-behavior-x: contain; overflow-y: hidden; justify-content: flex-start; align-items: stretch; }
   .search-view > svg { flex: none; height: 100%; max-width: none; }
   .search .card { max-height: 100%; }
   .evidence .thumb { width: 7rem; }
@@ -408,25 +411,29 @@ input[type="radio"] { accent-color: var(--haldi); width: 1.1rem; height: 1.1rem;
   .closeup.top { align-items: flex-start; }
   .closeup.bottom { align-items: flex-end; }
   .card { width: 100%; max-height: 46%; padding: 0.7rem 0.9rem; font-size: 0.9rem; }
+  /* A short card: the words scroll by themselves, so that the button never lies over any of them. */
+  .closeup .card { display: flex; flex-direction: column; overflow: hidden; }
+  .closeup .card > h2 { flex: none; }
+  .closeup .card > div { min-height: 0; overflow-y: auto; margin-bottom: 0.6rem; scrollbar-width: thin; scrollbar-color: #8a7450 transparent; }
+  .closeup .card > button { flex: none; align-self: flex-start; }
   .card h2 { font-size: 1.2rem; }
   .card .evidence { padding: 0.5rem 0.7rem; margin-bottom: 0.6rem; }
   .drag-hint { display: block; }
   .caption { padding: 0.25rem 0.6rem; }
   .caption h2 { display: none; }
-  .lead-news { top: calc(var(--banner, 0px) + 0.15rem); max-width: calc(100vw - 9.6rem); }
+  .talk .lead-news { max-width: 56%; }
   .lead-news p { padding: 0.1rem 0.6rem; font-size: 0.8rem; line-height: 1.15; }
-  .shell:has([aria-label="Voice"]) .lead-news { max-width: calc(100vw - 14rem); }
   .drawer { padding: 0; }
 
   .talk-screen { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 35%) minmax(0, 1fr); gap: 0; padding: 0 0.5rem; }
   .bust svg { margin-left: auto; width: 68%; }
   .nameplate { max-width: 40%; top: 0.5rem; }
   .nameplate h2 { font-size: 1.1rem; }
-  .nameplate .intro { display: none; }
+  .nameplate .bio { display: none; }
   .talk { padding: 0 0 0.5rem; gap: 0.4rem; }
   .log { padding: 0.6rem 0.7rem; }
   .exchange.now .say { font-size: 1.1rem; }
-  .starters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .starters { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
   .starters li { flex: none; }
   .composer { padding: 0.45rem; }
   .composer textarea { max-height: 5rem; }

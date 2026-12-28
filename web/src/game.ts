@@ -5,6 +5,7 @@ import type { Board } from './board/board.ts';
 import { signatures } from './moments.ts';
 import { readRecords, record } from './records.ts';
 import type { Store } from './records.ts';
+import type { GivenOrder } from '../../engine/types.ts';
 import type { Action, Kept, Pending, Planted, Resume } from './state.ts';
 
 const KEY = 'alibi.game';
@@ -65,7 +66,7 @@ interface Saved extends Kept {
   /** Clue ids each thing gave up in this browser. */
   found?: Record<string, string[]>;
   /** An interrogation was being ended: the last notice seen before it, and where it was. */
-  ending?: { since: number; place: string };
+  ending?: { since: number; place: string; order?: GivenOrder };
 }
 
 /** Whatever the browser kept is checked before it is believed. */
@@ -76,8 +77,12 @@ function saved(store: Store): Saved | null {
     const found = Object.entries((data.found ?? {}) as Record<string, unknown>)
       .filter((e): e is [string, string[]] => Array.isArray(e[1]) && e[1].every((x) => typeof x === 'string'));
     const ending = data.ending as Saved['ending'];
+    const given = ending?.order;
+    const order = ['guard', 'apart', 'listen'].includes(given?.kind as string) && Array.isArray(given?.suspectIds)
+      && given.suspectIds.every((x) => typeof x === 'string') ? given : undefined;
     const planted = (Array.isArray(data.planted) ? data.planted as Partial<Planted>[] : [])
-      .filter((x): x is Planted => typeof x?.to === 'string' && typeof x.about === 'string' && typeof x.after === 'number');
+      .filter((x): x is Planted => typeof x?.to === 'string' && typeof x.about === 'string' && typeof x.after === 'number'
+        && (x.notices === undefined || (Array.isArray(x.notices) && x.notices.every((n) => typeof n === 'number'))));
     const seen = (Array.isArray(data.seen) ? data.seen as unknown[] : []).filter((x): x is string => typeof x === 'string');
     const places = Object.entries((data.places ?? {}) as Record<string, unknown>)
       .filter((e): e is [string, string] => typeof e[1] === 'string');
@@ -86,7 +91,7 @@ function saved(store: Store): Saved | null {
       opened: data.opened === true,
       ...(typeof data.at === 'string' ? { at: data.at } : {}),
       ...(found.length ? { found: Object.fromEntries(found) } : {}),
-      ...(typeof ending?.since === 'number' && typeof ending.place === 'string' ? { ending } : {}),
+      ...(typeof ending?.since === 'number' && typeof ending.place === 'string' ? { ending: { since: ending.since, place: ending.place, ...(order ? { order } : {}) } } : {}),
       ...(typeof data.asked === 'string' ? { asked: data.asked } : {}),
       ...(planted.length ? { planted } : {}),
       ...(seen.length ? { seen } : {}),
@@ -166,13 +171,13 @@ async function resume(deps: Deps, old: Saved, first: Answer): Promise<void> {
   }
   const done = () => keep(store, old.id, () => ({ ending: undefined, at: ending.place }));
   if (first.view.activeSuspectId === null) {
-    dispatch({ ...loaded, at: ending.place, since: ending.since });
+    dispatch({ ...loaded, at: ending.place, since: ending.since, order: ending.order });
     done();
     return;
   }
   // The round is still running on the server: wait with the player.
   dispatch(loaded);
-  dispatch({ type: 'pending', pending: { kind: 'end', suspectId: first.view.activeSuspectId, place: ending.place } });
+  dispatch({ type: 'pending', pending: { kind: 'end', suspectId: first.view.activeSuspectId, place: ending.place, order: ending.order } });
   for (let tries = 0; tries < 180; tries++) {
     await new Promise((resolve) => setTimeout(resolve, pollMs));
     const answer = await api.get(old.id);
@@ -288,7 +293,7 @@ export async function act(
 ): Promise<boolean> {
   const { api, dispatch, interludeMs = 1200 } = deps;
   dispatch({ type: 'pending', pending });
-  if (pending.kind === 'end') keep(deps.store, gameId, () => ({ ending: { since: lastNotice, place: pending.place } }));
+  if (pending.kind === 'end') keep(deps.store, gameId, () => ({ ending: { since: lastNotice, place: pending.place, order: pending.order } }));
   const pause = pending.kind === 'end' ? new Promise((resolve) => setTimeout(resolve, interludeMs)) : null;
   try {
     const answer = await call();
@@ -309,6 +314,7 @@ export async function act(
     const answer = await api.get(gameId).catch(() => undefined);
     dispatch({ type: 'failed', message: (err as Error).message, ...(answer ? { answer } : {}) });
     if (answer) record(deps.store, answer.view);
+    if (pending.kind === 'end' && answer?.view.activeSuspectId === null) keep(deps.store, gameId, () => ({ at: pending.place }));
     return false;
   }
 }

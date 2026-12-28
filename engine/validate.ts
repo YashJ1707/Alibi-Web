@@ -25,6 +25,20 @@ const allEvents = (c: CaseFile) => new Set(c.events?.map((e) => e.id));
 const everyProp = (c: CaseFile) => c.places.flatMap((p) => examinable(placeAt(p, allEvents(c), new Set())));
 const eventIds = (c: CaseFile) => [...allEvents(c)].map((id) => `event:${id}`);
 
+/**
+ * Allowed plants that nothing reads: no claim of the one told waits for the word, and no event asks
+ * after it. Messages depend on a plant only through such a claim.
+ */
+function idlePlants(c: CaseFile): string[] {
+  const conditions = (c.events ?? []).flatMap((e) => [...e.when, ...(e.unless ?? [])]);
+  return (c.plants?.pairs ?? []).filter(({ to, about }) => {
+    const word = `plant:${about}`;
+    return !c.claims.some((x) => x.speakerId === to && x.unlock?.some((ids) => ids.includes(word)))
+      && !conditions.some((x) => (x.planted?.to === to && x.planted.about === about)
+        || (x.knows?.suspect === to && x.knows.ids.includes(word)));
+  }).map(({ to, about }) => `planting ${about} on ${to} can have no effect: no statement of theirs and no event depends on it`);
+}
+
 /** A gated claim opens only through a conjunction of ids already held (never msg: or plant:). */
 function isOpen(claim: Claim, reach: ReadonlySet<string>): boolean {
   return !isGated(claim) || claim.unlock!.some((conj) =>
@@ -57,7 +71,7 @@ export function reachableIds(c: CaseFile): Set<string> {
 }
 
 export function validateCase(c: CaseFile, blocks: CastBlocks = readBlocks()): CaseReport {
-  const errors = [...referenceErrors(c), ...castErrors(c.suspects, blocks)];
+  const errors = [...referenceErrors(c), ...castErrors(c.suspects, blocks), ...idlePlants(c)];
   const warnings: string[] = [];
   const reach = reachableIds(c);
   const confessions = c.claims.filter((x) => isConfession(c, x));

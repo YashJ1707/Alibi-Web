@@ -4,7 +4,7 @@ import type { Readable, Writable } from 'node:stream';
 import type { GameSession } from '../agents/game.ts';
 import { GameError } from '../engine/errors.ts';
 import type { PlayerView } from '../engine/view.ts';
-import { afterwordLines, orderUsage, parseOrder, plantHint, revealLines } from './orders.ts';
+import { afterwordLines, orderGiven, orderUsage, parseOrder, plantHint, replacement, revealLines, suspectRef, warningHint } from './orders.ts';
 import { reportLines } from './report.ts';
 
 const HELP = `Commands:
@@ -19,7 +19,11 @@ const HELP = `Commands:
 
 /** Only for a case that has these. */
 const extraHelp = (view: PlayerView) => [
-  ...(view.orders ? [`  done [order]                end it and give one order: ${orderUsage(view.orders)}`] : []),
+  ...(view.orders ? [
+    `  done [order]                end it and give one order: ${orderUsage(view.orders)}`,
+    '                              It covers that once only. "talk" to somebody else ends the',
+    '                              interview with NO order, and time passes at once',
+  ] : []),
   ...(view.plants ? ['  plant <suspect>             tell the one you are questioning that this person has named them'] : []),
 ];
 
@@ -32,12 +36,16 @@ export async function runTerminal(
   let shownNotices = 0;
   let seen = new Set(session.view.notebook.clues.map((c) => c.id));
   let revealed = false;
+  let placeId = session.view.startPlaceId;
 
   const nameOf = (view: PlayerView, id: string) => view.suspects.find((s) => s.id === id)?.name ?? id;
 
   /** New notebook entries and notices since the last call. */
   function report(view: PlayerView) {
-    for (const n of view.notices.slice(shownNotices)) print(`* ${n.kind === 'warning' ? 'WARNING: ' : ''}${n.text}`);
+    const added = view.notices.slice(shownNotices);
+    for (const n of added) print(`* ${n.kind === 'warning' ? 'WARNING: ' : ''}${n.text}`);
+    const hint = added.some((n) => n.kind === 'warning') ? warningHint(view) : null;
+    if (hint) print(hint);
     shownNotices = view.notices.length;
     if (!revealed && view.reveal) {
       revealed = true;
@@ -70,9 +78,14 @@ export async function runTerminal(
   }
 
   async function end(words: string[] = []) {
-    const order = parseOrder(words);
-    if (session.view.activeSuspectId) report(await session.end(order));
-    else if (order) throw new GameError('You asked nothing, so there is no order to give.');
+    const order = parseOrder(session.view, words);
+    if (session.view.activeSuspectId) {
+      const after = await session.end(order);
+      if (order) print(orderGiven(after, order));
+      report(after);
+    } else if (order) {
+      throw new GameError('You asked nothing, so there is no order to give. Ask a question first, then done <order>.');
+    }
     talkingTo = null;
     showing = [];
   }
@@ -95,32 +108,54 @@ export async function runTerminal(
       case 'go': {
         const place = view.places.find((p) => p.id === rest[0]?.toLowerCase());
         if (!place) throw new GameError(`Go to one of: ${view.places.map((p) => p.id).join(', ')}`);
+        placeId = place.id;
         print(place.text);
         print(`You can look at: ${place.props.map((x) => `${x.id}${x.examined ? ' (seen)' : ''}`).join(', ')}`);
         return true;
       }
       case 'look': {
-        const after = session.examine(rest[0]?.toLowerCase() ?? '');
-        print(after.places.flatMap((p) => p.props).find((x) => x.id === rest[0]?.toLowerCase())!.text!);
+        let id = rest[0]?.toLowerCase() ?? '';
+        const inSight = view.places.flatMap((p) => p.props);
+        if (!inSight.some((x) => x.id === id)) {
+          const now = replacement(inSight, id);
+          if (!now) {
+            const here = view.places.find((p) => p.id === placeId)!.props.map((x) => x.id).join(', ');
+            throw new GameError(`There is nothing like that to look at. Where you are you can look at: ${here || 'nothing'}`);
+          }
+          print(`There is no "${id}" to look at now; you look at ${now}.`);
+          id = now;
+        }
+        const after = session.examine(id);
+        print(after.places.flatMap((p) => p.props).find((x) => x.id === id)!.text!);
         report(after);
         return true;
       }
       case 'talk': {
-        const who = view.suspects.find((s) => s.id === rest[0]?.toLowerCase());
+        const who = view.suspects.find((s) => s.id === suspectRef(view, rest.join(' ')));
         if (!who) throw new GameError(`Talk to one of: ${view.suspects.map((s) => s.id).join(', ')}`);
-        if (talkingTo !== who.id) await end();
-        if (session.view.dead?.includes(who.id)) throw new GameError(`${who.name} is dead.`);
+        const isDead = () => !!session.view.dead?.includes(who.id);
+        // Refused before it ends the interview in progress, and again in case that round killed them.
+        if (isDead()) throw new GameError(`${who.name} is dead.`);
+        const left = talkingTo !== who.id ? session.view.activeSuspectId : null;
+        const opening = talkingTo !== who.id;
+        if (opening) await end();
+        if (left && view.orders) {
+          print(`You left ${nameOf(view, left)} with no order, and time has passed. To give one, finish with done <order>.`);
+        }
+        if (isDead()) throw new GameError(`${who.name} is dead.`);
         talkingTo = who.id;
         print(`${who.name} is waiting. Ask your question.`);
         const hint = plantHint(session.view, who.id);
         if (hint) print(hint);
-        if (view.orders) print(`When you finish: done, or done ${orderUsage(view.orders)}`);
+        if (opening && view.orders) print(`When you finish: done, or done ${orderUsage(view.orders)}`);
         return true;
       }
       case 'plant': {
         if (!talkingTo) throw new GameError('You are not interrogating anyone.');
-        report(session.plant(talkingTo, rest[0]?.toLowerCase() ?? ''));
-        print(`You tell ${nameOf(view, talkingTo)} that ${nameOf(view, rest[0]!.toLowerCase())} has named them.`);
+        const about = suspectRef(view, rest.join(' '));
+        const after = session.plant(talkingTo, about);
+        print(`You tell ${nameOf(view, talkingTo)} that ${nameOf(view, about)} has named them.`);
+        report(after);
         return true;
       }
       case 'show': {
@@ -138,7 +173,7 @@ export async function runTerminal(
         print('Interrogation over.');
         return true;
       case 'accuse': {
-        const after = session.accuse(rest[0] ?? '', rest[1] ?? '');
+        const after = session.accuse(suspectRef(view, rest[0]), rest[1] ?? '');
         report(after);
         if (after.status === 'playing') return true;
         ending(after);

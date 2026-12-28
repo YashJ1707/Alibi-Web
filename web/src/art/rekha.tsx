@@ -21,7 +21,7 @@ export const rekha: Figure = {
   body: (
     <g>
       <path d="M44 300 C46 254 62 232 100 217 L120 213 L140 217 C178 232 194 254 196 300Z" fill={BLOUSE} />
-      <path d="M99 210 Q120 240 141 210 L145 220 Q120 252 95 220Z" fill="#b9a98f" />
+      <path d="M99 202 H141 V214 Q120 240 99 214Z" fill="#8d553b" /><path d="M97 212 Q120 246 143 212" fill="none" stroke="#b9a98f" strokeWidth="5" />
       <path d="M142 216 C176 230 196 252 198 300 L58 300 C94 282 124 252 142 216Z" fill={COTTON.base} />
       <path d="M142 216 C124 252 94 282 58 300 L74 300 C106 284 136 254 152 220Z" fill={COTTON.edge} /><path d="M147 218 C130 252 100 283 66 300" fill="none" stroke="#8c4a44" strokeWidth="1.8" />
       <path d="M164 226 C152 258 126 284 104 300 M178 236 C166 264 148 286 130 300 M189 250 C182 270 170 288 160 300" fill="none" stroke={COTTON.low} strokeWidth="2.2" />

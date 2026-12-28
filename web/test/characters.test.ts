@@ -16,7 +16,7 @@ const cacheDir = mkdtempSync(join(tmpdir(), 'alibi-vite-chars-'));
 let vite: ViteDevServer;
 let art: Record<'Portrait' | 'Bust' | 'FullBody', FunctionComponent<object>>;
 
-const suspects = ['meera', 'kusum', 'anand', 'rohit', 'leela', 'dinbai', 'caetano', 'baban', 'edulji'];
+const suspects = ['meera', 'kusum', 'anand', 'rohit', 'leela', 'dinbai', 'caetano', 'baban', 'edulji', 'rekha', 'tony', 'anusuya', 'dattaram'];
 const moods = ['calm', 'nervous', 'angry', 'sad'];
 const mouths = ['rest', 'small', 'wide', 'round'];
 

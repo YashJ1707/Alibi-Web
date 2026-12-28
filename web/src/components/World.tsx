@@ -143,8 +143,9 @@ export function World({ view, state, actions, audio, extra, waiting }: Props) {
           {!suspect && !due && state.afterwards && (
             <section className="panel afterwards">
               <h2>While your back was turned</h2>
+              {state.ordered && <p>{state.ordered}</p>}
               {state.afterwards.length === 0
-                ? <p>The house is quiet. Nobody seems to have spoken to anybody.</p>
+                ? <p>{state.ordered ? 'Nothing else came to your notice.' : 'The house is quiet. Nobody seems to have spoken to anybody.'}</p>
                 : <ul>{bySeverity(state.afterwards).map((n) => <li key={n.id} className={toldClass(n)}><Told notice={n} /></li>)}</ul>}
               <button type="button" onClick={actions.dismissAfterwards}>Carry on</button>
             </section>

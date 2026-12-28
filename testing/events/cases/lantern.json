@@ -67,7 +67,9 @@
     {"id": "watch", "at": "round", "kind": "change", "when": [{"event": "threat", "guarded": "bala"}], "notice": "A constable stays with Bala from now on."},
     {"id": "death", "at": "round", "kind": "death", "dies": "bala", "warnedBy": "threat", "when": [{"event": "threat", "notEvent": "watch"}], "unless": [{"guarded": "bala"}], "notice": "Bala is found dead in the shed."},
     {"id": "ledger", "at": "now", "kind": "reveal", "when": [{"holds": ["C-wick", "C-rope"]}], "notice": "An account book is found on the shelf."},
-    {"id": "sweep", "at": "round", "kind": "change", "when": [{"round": 3}], "notice": "Somebody has swept the lodge room.", "card": {"suspectId": "chitra", "role": "Cook and part owner", "intro": "She owns a share of the lodge."}}
+    {"id": "sweep", "at": "round", "kind": "change", "when": [{"round": 3}], "notice": "Somebody has swept the lodge room.", "card": {"suspectId": "chitra", "role": "Cook and part owner", "intro": "She owns a share of the lodge."}},
+    {"id": "asha-heard", "at": "round", "kind": "change", "when": [{"planted": {"to": "asha", "about": "chitra"}}]},
+    {"id": "dev-heard", "at": "round", "kind": "change", "when": [{"knows": {"suspect": "dev", "ids": ["plant:asha"]}}]}
   ],
   "afterword": [
     {"when": [{"notEvent": "watch"}], "text": "A constable at the shed would have changed the morning."},

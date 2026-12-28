@@ -75,7 +75,7 @@ export function Forest({ id, x = -80, w = 1760, top, foot, light, seed = 1 }: { 
     const r = size * (0.75 + chance(seed + k * 3 + i) * 0.6);
     const cy = foot - h * at - chance(seed + i * 7 + k) * h * 0.12;
     // A lumpy crown, with the trunk going down out of sight.
-    return `M${f(cx - r)} ${f(cy + r * 0.3)} q${f(-r * 0.2)} ${f(-r * 0.6)} ${f(r * 0.4)} ${f(-r * 0.75)} q${f(r * 0.2)} ${f(-r * 0.62)} ${f(r * 0.75)} ${f(-r * 0.4)} q${f(r * 0.65)} ${f(-r * 0.06)} ${f(r * 0.62)} ${f(r * 0.55)} q${f(r * 0.4)} ${f(r * 0.3)} ${f(r * 0.05)} ${f(r * 0.66)} L${f(cx - r)} ${f(cy + r)}Z`;
+    return `M${f(cx - r)} ${f(cy + r * 0.3)} q${f(-r * 0.2)} ${f(-r * 0.6)} ${f(r * 0.4)} ${f(-r * 0.75)} q${f(r * 0.2)} ${f(-r * 0.62)} ${f(r * 0.75)} ${f(-r * 0.4)} q${f(r * 0.65)} ${f(-r * 0.06)} ${f(r * 0.62)} ${f(r * 0.55)} q${f(r * 0.4)} ${f(r * 0.3)} ${f(r * 0.05)} ${f(r * 0.66)} V${f(cy + r * 1.5)} H${f(cx - r)}Z`;
   }).join(' ') + ` M${x} ${f(foot - h * at)} h${w} V${foot} h${-w}Z`;
   const far = mix('#33474b', '#718a87', light);
   const mid = mix('#1e2f32', '#3b5553', light);
@@ -95,6 +95,11 @@ export function Forest({ id, x = -80, w = 1760, top, foot, light, seed = 1 }: { 
       </g>
     </g>
   );
+}
+
+/** Dark leaves hanging in from one side of a picture. `side` is 1 when they grow from the left edge. */
+export function Boughs({ x, side, top = -60, seed = 1, fill = '#0b1517' }: { x: number; side: 1 | -1; top?: number; seed?: number; fill?: string }) {
+  return <g fill={fill}>{range(11).map((i) => { const r = 110 + chance(seed + i * 3) * 70; const y = top + i * ((980 - top) / 10); return <path key={i} d={blot(r, r * 0.8, seed + i * 11, 11)} transform={`translate(${f(x + side * (chance(seed + i) * 70 - 40))} ${f(y)})`} />; })}<path d={`M${x} ${top - 60} h${-side * 900} V1000 h${side * 900}Z`} /></g>;
 }
 
 /** Long straight monsoon rain. */
@@ -173,14 +178,16 @@ export function Drag({ d, w = 60, seed = 1 }: { d: string; w?: number; seed?: nu
 }
 
 /** A bare foot lying heel down with its toes up, the leg coming from the left. The heel is at the origin. */
-export function BareFoot({ skin = '#8a604c', low = '#5f4038' }: { skin?: string; low?: string }) {
+export function BareFoot({ skin = '#8a604c', low = '#5f4038', rubbed = false }: { skin?: string; low?: string; rubbed?: boolean }) {
   return (
     <g strokeLinejoin="round">
       <path d="M-74 -34 Q-36 -30 -10 -32 Q2 -34 6 -52 Q8 -74 16 -86 Q24 -94 32 -84 Q40 -58 36 -28 Q34 -4 20 2 Q6 8 -8 2 Q-40 -2 -74 0Z" fill={skin} />
       <path d="M36 -28 Q34 -4 20 2 Q6 8 -8 2 Q-40 -2 -74 0 V-10 Q-34 -12 -8 -8 Q14 -4 22 -22 Q28 -50 26 -80 L32 -84 Q40 -58 36 -28Z" fill={low} opacity="0.75" />
       {/* Toes, seen from the side. */}
       <path d="M8 -74 q0 -20 12 -20 q12 0 13 14 q0 10 -10 11 q-12 1 -15 -5Z" fill={skin} stroke={low} strokeWidth="1.6" /><path d="M9 -66 q-8 -4 -5 -12 q4 -7 9 -4 M8 -58 q-8 -2 -6 -10 q3 -6 7 -4" fill={skin} stroke={low} strokeWidth="1.6" /><path d="M15 -90 q6 -4 11 1 l-2 7 q-5 -2 -9 0Z" fill="#b69482" />
-      <path d="M-14 -20 q8 -6 12 2" stroke={low} strokeWidth="2" fill="none" />
+      {rubbed
+        ? <g strokeLinecap="round" transform="translate(4 5)"><path d="M-17 -19 q3 -10 14 -10 q11 1 11 11 q-3 10 -14 9 q-11 -1 -11 -10Z" fill="#7b5a48" /><path d="M-12 -19 q3 -6 9 -5 q6 2 5 7 q-4 5 -9 4 q-6 -1 -5 -6Z" fill="#94735d" /><path d="M-24 -13 l5 -3 M-23 -8 l6 -3 M-18 -5 l5 -3 M10 -25 l5 -3 M11 -20 l6 -3" stroke="#64463a" strokeWidth="1.4" /></g>
+        : <path d="M-14 -20 q8 -6 12 2" stroke={low} strokeWidth="2" fill="none" />}
     </g>
   );
 }
@@ -216,6 +223,11 @@ export function Soaked({ x, y, rx, ry, seed = 1 }: { x: number; y: number; rx: n
     </g>
   );
 }
+
+/** The red sari where it shows at the end of a sheet: a tucked edge of it, or, once the sheet is found too short, its hem. */
+export const SariHem = ({ out }: { out: boolean }) => (out
+  ? <g><path d="M340 12 Q440 -44 472 -30 L516 2 Q530 24 508 34 Q430 46 340 34Z" fill={RED_SARI.base} /><path d="M472 -28 L514 4 Q526 22 506 31 Q430 42 342 31" stroke={RED_SARI.gold} strokeWidth="7" fill="none" /><path d="M470 -14 L500 8 Q508 18 498 23 Q440 32 380 28" stroke={RED_SARI.gold} strokeWidth="1.8" fill="none" /></g>
+  : <g><path d="M206 16 Q300 60 452 34 L462 14Z" fill={RED_SARI.base} /><path d="M212 28 Q306 56 450 32" stroke={RED_SARI.gold} strokeWidth="6" fill="none" /></g>);
 
 const DRAPE = 'M-40 14 Q-30 -22 -14 -46 Q6 -84 44 -84 Q74 -82 88 -60 Q108 -84 160 -92 Q214 -92 262 -74 Q300 -62 336 -72 Q366 -78 392 -58 Q404 -88 426 -90 Q446 -86 456 -48 Q468 -10 492 14 Q470 32 436 24 Q402 14 370 28 Q330 40 292 24 Q252 14 214 30 Q172 40 132 24 Q92 14 52 28 Q4 36 -40 14Z';
 /** Somebody lying on their back under a sheet, 450 long, head at the left. The floor is at y = 0. */

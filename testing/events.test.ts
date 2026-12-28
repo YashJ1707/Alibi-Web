@@ -1,6 +1,6 @@
 // Events, orders, planted words and pushes, on the lantern case.
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable, Writable } from 'node:stream';
@@ -10,7 +10,9 @@ import { FakeLlmClient } from '../agents/fake.ts';
 import type { FakeScript } from '../agents/fake.ts';
 import { GameSession } from '../agents/game.ts';
 import { secretProblem } from '../agents/lineCheck.ts';
+import { referenceErrors } from '../engine/caseFile.ts';
 import { buildMessageInput, buildReplyInput, buildSystemPrompt, messageSchema } from '../agents/prompts.ts';
+import { replacement, suspectRef } from '../cli/orders.ts';
 import { runTerminal } from '../cli/terminal.ts';
 import { turn as cliTurn } from '../cli/turn.ts';
 import { conditionHolds } from '../engine/events.ts';
@@ -18,10 +20,11 @@ import * as game from '../engine/game.ts';
 import { listCases } from '../engine/loader.ts';
 import { legalMoves, messageOptions, validateMessage } from '../engine/rules.ts';
 import { checkState } from '../engine/save.ts';
-import type { CaseFile, Condition, GameState, GivenOrder, Message } from '../engine/types.ts';
+import type { CaseEvent, CaseFile, Condition, GameState, GivenOrder, Message } from '../engine/types.ts';
 import { validateCase } from '../engine/validate.ts';
 import { toPlayerView } from '../engine/view.ts';
 import { createApp } from '../server/app.ts';
+import type { VoiceService } from '../voice/service.ts';
 import { createApi } from '../web/src/api.ts';
 import { EVENT_CASES, FIXTURE_CASES, FIXTURE_CAST, fixtureBlocks, lanternCase, rawLantern } from './fixture.ts';
 import { offered, turn } from './support.ts';
@@ -455,14 +458,18 @@ test('a reply or message with a secret word is sent back, with nothing about why
         ? { line: 'Meet at the mooring.', move: 'share', claimIds: ['D-walk'], to: 'asha' }
         : { line: '', move: 'withhold', claimIds: [], to: '' };
     }
-    return { line: 'I was at the Mooring.', move: 'withhold', claimIds: [] };
+    // "Again?" gets a clean answer, so that a question is charged and a round follows.
+    return { line: input.inspectorSays === 'Again?' ? 'I saw nothing.' : 'I was at the Mooring.', move: 'withhold', claimIds: [] };
   };
   const client = new FakeLlmClient(say);
   const s = new GameSession({ caseFile: c, client, logger: () => {} });
   await s.talk('dev', 'Where were you?');
   assert.ok(!s.view.transcripts.dev![0]!.line.includes('Mooring'));
   assert.match(JSON.parse(client.requests[1]!.input).yourLastReplyWasRejected, /^do not say "mooring"\. Answer again/);
+  await s.talk('dev', 'Again?');
   await s.end();
+  assert.equal(s.snapshot().round, 1);
+  assert.equal(client.requests.filter((r) => r.suspectId === 'dev' && JSON.parse(r.input).task === 'message').length, 2);
   assert.equal(s.snapshot().suspects.dev!.messages.some((m) => m.from === 'dev'), false);
   // Once the rope is noted, it may be said.
   const open = new GameSession({ caseFile: c, client: new FakeLlmClient(say), logger: () => {} });
@@ -533,17 +540,21 @@ test('the server takes orders and plants, and refuses a body of the wrong shape'
   await api.talk(view.gameId, 'dev', 'Well?', [], guard('bala'));
   const ended = await api.end(view.gameId, listen('asha', 'dev'));
   assert.ok(ended.view.notices.some((n) => n.kind === 'overheard'));
-  const post = async (action: string, body: unknown) => (await fetch(`${base}/api/games/${view.gameId}/${action}`, {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
-  })).status;
+  const post = async (action: string, body: unknown) => {
+    const res = await fetch(`${base}/api/games/${view.gameId}/${action}`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+    });
+    return [res.status, ((await res.json()) as { error?: string }).error];
+  };
   for (const order of [null, 'guard', {}, { kind: 'guard' }, { kind: 'shoot', suspectIds: ['dev'] },
     { kind: 'guard', suspectIds: [] }, { kind: 'guard', suspectIds: [1] }, { kind: 'guard', suspectIds: ['dev'], extra: 1 },
     { kind: 'apart', suspectIds: ['a', 'b', 'c'] }]) {
-    assert.equal(await post('end', { order }), 400, JSON.stringify(order));
-    assert.equal(await post('talk', { suspectId: 'dev', text: 'x', order }), 400, JSON.stringify(order));
+    // Refused for its shape, not by the game.
+    assert.deepEqual(await post('end', { order }), [400, 'order is wrong.'], JSON.stringify(order));
+    assert.deepEqual(await post('talk', { suspectId: 'dev', text: 'x', order }), [400, 'order is wrong.'], JSON.stringify(order));
   }
   for (const body of [{}, { suspectId: 'chitra' }, { suspectId: 'chitra', about: 5 }, { suspectId: 'chitra', about: 'chitra' }]) {
-    assert.equal(await post('plant', body), 400, JSON.stringify(body));
+    assert.equal((await post('plant', body))[0], 400, JSON.stringify(body));
   }
 });
 
@@ -563,7 +574,7 @@ test('the turn-by-turn game plants, orders and shows warnings, reveal and afterw
     });
     return { code, text: out.join('\n') };
   };
-  assert.match((await run('new', 'lantern', '--fake')).text, /Content warning: A violent[\s\S]*one order: guard/);
+  assert.match((await run('new', 'lantern', '--fake')).text, /Content warning: A violent[\s\S]*one order, good for that once only: guard/);
   assert.match((await run('examine', 'drawer')).text, /WARNING: The note is meant for Bala/);
   assert.match((await run('plant', 'chitra', 'dev')).text, /Chitra Paul that Dev Nair has named them/);
   assert.match((await run('end', 'guard', 'bala')).text, /no order to give/);
@@ -672,7 +683,8 @@ const faults: [string, (c: CaseFile) => void, RegExp][] = [
   }, /proof C-rope cannot be reached .* before anything is taken away/],
   ['a proof behind a planted word', (c) => { claim(c, 'C-oven').unlock = [['plant:dev']]; c.places[1]!.props[0]!.clueIds = [];
     claim(c, 'C-oven').reveals = ['C-rope']; }, /proof C-rope cannot be reached/],
-  ['a reveal that cannot be reached', (c) => { event(c, 'ledger').when = [{ guarded: 'dev' }]; }, /the reveal cannot be reached/],
+  ['a reveal that cannot be reached', (c) => { Object.assign(event(c, 'ledger'), { at: 'round', when: [{ guarded: 'dev' }] }); },
+    /the reveal cannot be reached/],
   ['a reveal with no event', (c) => { c.events = c.events!.filter((e) => e.id !== 'ledger');
     delete prop(c, 'shelf').onEvent; claim(c, 'B-late').unlock = []; }, /the reveal cannot be reached/],
   ['a lead that must close and cannot', (c) => { c.leads[1]!.closes = [['C-stub']]; }, /lead l-note cannot be closed[^:]*fired: sweep/],
@@ -746,6 +758,21 @@ test('one harm a round: the other waits, is tried again, and the next order can 
   // An ordinary event is not held back by a harm.
   const plain = twoHarms((x) => { delete event(x, 'fire').harm; });
   assert.ok(fired(round(plain, round(plain, look(plain, fresh(plain), 'drawer')))).includes('fire'));
+});
+
+test('an order holds for one evening: guarded the evening before is not guarded this one', () => {
+  // Without the event by which one guard stops the death for good.
+  const c = changed((x) => {
+    x.events = x.events!.filter((e) => e.id !== 'watch');
+    delete x.afterword;
+    Object.assign(event(x, 'death'), { when: [{ event: 'threat' }] });
+  });
+  const warned = round(c, look(c, fresh(c), 'drawer'));
+  const guarded = round(c, warned, guard('bala'));
+  assert.equal(guarded.dead, undefined);
+  const after = round(c, guarded);
+  assert.equal(after.order, undefined);
+  assert.deepEqual(after.dead, ['bala']);
 });
 
 test('a harm fired during an interview holds back the death of the round that ends it', () => {
@@ -886,4 +913,470 @@ test('a guarded phrase is matched on whole words, however it is spaced', () => {
   for (const line of ['the old jettys', 'bathe old jetty', 'the oldjetty', 'the old, jetty']) {
     assert.equal(secretProblem(line, secrets, () => false), null, line);
   }
+});
+
+// --- What validate-case once let through ----------------------------------------
+
+const finds = (name: string, change: (c: CaseFile) => void, wanted: RegExp) => test(`validate-case finds ${name}`, () => {
+  const found = errors(change);
+  assert.ok(found.some((e) => wanted.test(e)), found.join('\n'));
+});
+
+const also = (c: CaseFile, id: string) => {
+  c.solution.proofIds.push(id);
+  c.solution.explain.push({ id, text: `about ${id}` });
+  c.leads[0]!.closes[0]!.push(id);
+};
+const add = (c: CaseFile, id: string, more: Partial<CaseEvent> = {}) =>
+  c.events!.push({ id, at: 'round', kind: 'change', when: [{ round: 1 }], ...more });
+/** D-fear, opened by news that takes nothing else away, takes over from D-book. */
+const overtake = (c: CaseFile) => {
+  add(c, 'news');
+  Object.assign(claim(c, 'D-fear'), { unlock: [['event:news']], replaces: ['D-book'] });
+};
+
+finds('a proof that an event-opened statement overtakes', (c) => { overtake(c); also(c, 'D-book'); },
+  /proof D-book cannot be reached[^,]*fired: news/);
+finds('the only breaker of a lie being overtaken', (c) => { overtake(c); claim(c, 'C-asleep').brokenBy = ['D-book']; },
+  /lie C-asleep has no reachable breaker[^,]*fired: news/);
+finds('what sits behind an event that another blocks', (c) => {
+  add(c, 'early', { at: 'now', when: [{ holds: ['C-note'] }] });
+  add(c, 'late', { unless: [{ event: 'early' }] });
+  prop(c, 'boat').onEvent = 'late';
+}, /proof C-rope cannot be reached[^,]*fired: early/);
+finds('an unless that lacks what can never be had', (c) => {
+  c.clues.push({ id: 'C-never', name: 'Nothing', text: 'Nowhere to be found.' });
+  add(c, 'late', { unless: [{ lacks: ['C-never'] }] });
+  prop(c, 'boat').onEvent = 'late';
+}, /proof C-rope cannot be reached/);
+finds('the questions it takes to show somebody something', (c) => {
+  c.limits.questions = 1;
+  add(c, 'shown', { when: [{ knows: { suspect: 'dev', ids: ['C-note'] } }] });
+  add(c, 'again', { when: [{ knows: { suspect: 'chitra', ids: ['C-note'] } }] });
+  prop(c, 'boat').onEvent = 'shown';
+  prop(c, 'lamp').onEvent = 'again';
+}, /cannot all be had within 1 questions/);
+
+/** The death with no lasting prevention to fall back on. */
+const bare = (c: CaseFile, unless: Condition[]) => {
+  c.events = c.events!.filter((e) => e.id !== 'watch');
+  delete c.afterword;
+  Object.assign(event(c, 'death'), { when: [{ event: 'threat' }], unless });
+};
+finds('a guard that comes too late to prevent', (c) => bare(c, [{ guarded: 'bala', round: 99 }]), /no order can prevent death/);
+finds('a guard that only counts before the warning', (c) => bare(c, [{ guarded: 'bala', notEvent: 'threat' }]), /no order can prevent death/);
+finds('a second trigger that nothing stops', (c) => {
+  delete event(c, 'death').unless;
+  event(c, 'death').when.push({ round: 1 });
+}, /no order can prevent death/);
+finds('a death warning that says nothing', (c) => { delete event(c, 'threat').notice; }, /warning threat has no notice/);
+finds('a stopper listed after the death it would stop', (c) => {
+  delete event(c, 'death').unless;
+  const [watch] = c.events!.splice(c.events!.findIndex((e) => e.id === 'watch'), 1);
+  c.events!.splice(c.events!.findIndex((e) => e.id === 'death') + 1, 0, watch!);
+}, /no order can prevent death/);
+test('a condition cannot ask for a guard and a separation at once', () => {
+  for (const change of [
+    (c: CaseFile) => { event(c, 'death').unless = [{ guarded: 'bala', apart: ['dev', 'asha'] }]; },
+    (c: CaseFile) => { c.afterword = [{ when: [{ guarded: 'bala', apart: ['dev', 'asha'] }], text: 'x' }]; },
+  ]) {
+    assert.ok(referenceErrors(changed(change)).some((e) => /both guarded and apart/.test(e)));
+  }
+});
+for (const field of ['when', 'unless'] as const) {
+  finds(`an order read at "now", in ${field}`, (c) => { event(c, 'threat')[field] = [{ guarded: 'dev' }]; }, /reads an order/);
+}
+
+test('a death stopped for good through an earlier event needs no unless of its own', () => {
+  assert.deepEqual(errors((c) => { delete event(c, 'death').unless; }), []);
+});
+
+test('a lead that can only open on a blocked event has nothing to close', () => {
+  const blocked = (opens: string[][] | undefined) => errors((c) => {
+    add(c, 'early', { at: 'now', when: [{ holds: ['C-note'] }], unless: [{ event: 'late' }] });
+    add(c, 'late', { unless: [{ event: 'early' }] });
+    c.claims.find((x) => x.id === 'D-book')!.unlock = [['event:late']];
+    c.leads.push({ id: 'l-late', question: 'q', hint: 'h', closes: [['D-book']], ...(opens ? { opens } : {}) });
+  }).filter((e) => /l-late/.test(e));
+  assert.deepEqual(blocked([['event:late']]), []);
+  assert.ok(blocked(undefined).length, 'open from the start, it must close');
+  assert.ok(blocked([['event:late'], ['C-note']]).length, 'another way in, so it must close');
+});
+
+test('a lead is excused only when the blocker cannot come too late', () => {
+  const excused = (early: Partial<CaseEvent>, late: Partial<CaseEvent> = {}, after = false) => !errors((c) => {
+    const events: [string, Partial<CaseEvent>][] = [['early', early], ['late', { ...late, unless: [{ event: 'early' }] }]];
+    for (const [id, more] of after ? events.reverse() : events) add(c, id, more);
+    prop(c, 'boat').untilEvent = 'early';
+    c.leads.push({ id: 'l-late', question: 'q', hint: 'h', closes: [['C-rope']], opens: [['event:late']] });
+  }).some((e) => /l-late/.test(e));
+  assert.ok(!excused({ when: [{ round: 3 }] }), 'late fires first, and the lead is left open');
+  assert.ok(excused({ when: [{ round: 1 }] }, { when: [{ round: 3 }] }));
+  assert.ok(excused({ when: [{ holds: ['C-note'] }] }, { when: [{ holds: ['C-note', 'C-wick'] }] }));
+  assert.ok(!excused({ when: [{ round: 1 }] }, { when: [{ round: 3 }] }, true), 'listed after, in the same pass');
+  assert.ok(!excused({ when: [{ round: 1 }] }, { at: 'now' }), 'a look comes before the round');
+  assert.ok(!excused({ when: [{ round: 1 }], harm: true }), 'a harm may be made to wait');
+});
+
+finds('what only two events together take away', (c) => {
+  add(c, 'tide');
+  prop(c, 'bin').clueIds.push('C-rope');
+  prop(c, 'boat').untilEvent = 'tide';
+}, /proof C-rope cannot be reached[^:]*fired: (sweep, tide|tide, sweep)/);
+finds('a claim closed by an event that takes nothing else', (c) => { claim(c, 'A-jetty').closedBy = 'ledger'; },
+  /confession cannot be reached[^,]*fired: ledger/);
+finds('a wait longer than the game', (c) => {
+  add(c, 'ages', { when: [{ since: { event: 'threat', rounds: 30 } }] });
+  prop(c, 'boat').onEvent = 'ages';
+}, /cannot all be had within 20 questions/);
+finds('a prop after one that never appears', (c) => {
+  c.places[1]!.props.unshift({ id: 'tarp', name: 'Tarpaulin', text: 'Stiff.', clueIds: [], onEvent: 'watch' });
+  prop(c, 'boat').after = 'tarp';
+}, /proof C-rope cannot be reached/);
+finds('an event its unless prevents', (c) => {
+  add(c, 'late', { unless: [{ holds: ['C-note'] }] });
+  prop(c, 'boat').onEvent = 'late';
+}, /proof C-rope cannot be reached/);
+finds('a gate that takes a second question to show', (c) => {
+  c.limits.questions = 1;
+  claim(c, 'D-book').unlock = [['C-note', 'C-wick', 'C-rope', 'C-stub']];
+  also(c, 'D-book');
+}, /cannot all be had within 1 questions/);
+finds('a confession over the question limit', (c) => { c.limits.questions = 0; }, /confession cannot be had within 0/);
+
+// --- What no test noticed --------------------------------------------------------
+
+test('a turn lost to a fault leaves the planted word to press', async () => {
+  const s = new GameSession({ caseFile: lanternCase(), client: new FakeLlmClient(() => new Error('down')), logger: () => {} });
+  s.plant('chitra', 'dev');
+  await s.talk('chitra', 'Well?');
+  assert.equal(s.snapshot().planted![0]!.fresh, true);
+});
+
+test('a story left behind by an event is not passed on, though it was told', () => {
+  const c = byEvent();
+  const told = turn(c, fresh(c), 'chitra', [], ['C-asleep']);
+  const passes = (s: GameState) => messageOptions(c, s, 'chitra').some((o) => o.moves.some((m) => m.claimIds.includes('C-asleep')));
+  assert.ok(passes(told));
+  assert.ok(!passes(look(c, told, 'drawer')));
+});
+
+test('an overheard change of story is still a change of story when its speaker tells it', () => {
+  const c = byEvent();
+  const state = round(c, look(c, fresh(c), 'drawer'), listen('chitra', 'dev'), [sent('chitra', 'dev', 'C-steps')]);
+  assert.ok(offered(c, state, 'chitra').change_story!.includes('C-steps'));
+});
+
+test('an overheard statement does not change a face, or count as told in a prompt', () => {
+  const c = lanternCase();
+  const heard = round(c, turn(c, fresh(c), 'chitra', [], ['C-asleep']), listen('chitra', 'dev'), [sent('chitra', 'dev', 'C-steps')]);
+  assert.equal(toPlayerView(c, heard).suspects.find((s) => s.id === 'chitra')!.mood, 'calm');
+  const only = round(c, fresh(c), listen('chitra', 'dev'), [sent('chitra', 'dev', 'C-oven')]);
+  const q = game.beginQuestion(c, only, 'chitra', []);
+  assert.ok(!('yourStoryNow' in buildReplyInput(c, q.state, 'chitra', { question: 'x', shownIds: [], options: q.options })));
+});
+
+test('a pair naming or telling the dead is no longer offered', () => {
+  const c = changed((x) => { x.plants!.pairs.push({ to: 'dev', about: 'bala' }, { to: 'bala', about: 'dev' }); });
+  const pairs = toPlayerView(c, round(c, round(c, look(c, fresh(c), 'drawer')))).plants!.pairs;
+  assert.ok(pairs.length && !pairs.some((p) => p.to === 'bala' || p.about === 'bala'));
+});
+
+test('what is inside a prop that has gone is gone with it', () => {
+  const c = changed((x) => {
+    Object.assign(prop(x, 'bin'), { inside: [{ id: 'peel', name: 'Peel', text: 'Orange.', clueIds: [] }] });
+  });
+  const seen = (s: GameState) => toPlayerView(c, s).places[0]!.props.map((p) => p.id);
+  const state = look(c, fresh(c), 'bin');
+  assert.ok(seen(state).includes('peel'));
+  const after = round(c, round(c, round(c, state)));
+  assert.ok(!seen(after).includes('peel'));
+  assert.throws(() => game.examine(c, after, 'peel'), /nothing like that/);
+});
+
+test('nothing can be planted while a suspect is answering', async () => {
+  const s = new GameSession({ caseFile: lanternCase(), client: new FakeLlmClient(), logger: () => {} });
+  const answering = s.talk('dev', 'Well?');
+  assert.throws(() => s.plant('chitra', 'dev'), /Wait/);
+  await answering;
+});
+
+test('the server gives no voice to somebody the round has killed', async (t) => {
+  const spoken: string[] = [];
+  const voice = { ready: true, say: (ref: { suspectId: string }) => spoken.push(ref.suspectId) } as unknown as VoiceService;
+  const server = createApp({ client: new FakeLlmClient(), logger: () => {}, casesDir: EVENT_CASES, castDir: FIXTURE_CAST, voice });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const api = createApi((url, init) => fetch(base + url, init));
+  const { view } = await api.create('lantern');
+  await api.examine(view.gameId, 'drawer');
+  await api.talk(view.gameId, 'bala', 'Well?', []);
+  await api.end(view.gameId);
+  await api.talk(view.gameId, 'asha', 'Well?', []);
+  spoken.length = 0;
+  const after = await api.talk(view.gameId, 'bala', 'And?', []);
+  assert.deepEqual(after.view.dead, ['bala']);
+  assert.deepEqual(spoken, []);
+});
+
+test('a round happens, and its events fire, even when nobody could be reached', async () => {
+  const c = changed((x) => { event(x, 'sweep').when = [{ round: 1 }]; });
+  const client = new FakeLlmClient((_request, input) => (input.task === 'message' ? new Error('down') : undefined));
+  const s = new GameSession({ caseFile: c, client, logger: () => {} });
+  await s.talk('dev', 'Well?');
+  await s.end();
+  assert.deepEqual(fired(s.snapshot()), ['sweep']);
+});
+
+test('a save cannot say who is dead, or how many words are left, against what happened', () => {
+  const c = lanternCase();
+  const good = played();
+  for (const extra of [{ dead: [] }, { plantsLeft: 1 }, { planted: [] }]) {
+    assert.throws(() => checkState(c, { ...structuredClone(good), ...extra }), /damaged/, JSON.stringify(extra));
+  }
+  for (const field of ['dead', 'plantsLeft'] as const) {
+    const without = structuredClone(good);
+    delete without[field];
+    if (field === 'dead') assert.deepEqual(checkState(c, without).dead, ['bala']);
+    else assert.throws(() => checkState(c, without), /damaged/);
+  }
+  const two = changed((x) => { add(x, 'second', { kind: 'death', dies: 'dev' }); });
+  const both = { ...good, dead: ['bala', 'dev'], fired: [...good.fired!, { id: 'second', round: 1 }] };
+  assert.throws(() => checkState(two, structuredClone(both)), /damaged/);
+});
+
+test('a save cannot have somebody know a word that was never planted', () => {
+  const c = lanternCase();
+  const state = fresh(c);
+  state.suspects.dev!.known['plant:asha'] = { via: 'planted' };
+  assert.throws(() => checkState(c, structuredClone(state)), /damaged/);
+  state.plantsLeft = c.plants!.count - 1;
+  state.planted = [{ to: 'chitra', about: 'dev' }];
+  assert.throws(() => checkState(c, structuredClone(state)), /damaged/, 'planted on somebody else');
+  state.planted = [{ to: 'dev', about: 'asha' }];
+  assert.deepEqual(checkState(c, structuredClone(state)), state);
+});
+
+test('a curly apostrophe is the same as a straight one', () => {
+  for (const [word, line] of [['keeper\'s boat', 'The keeper’s boat.'], ['keeper’s boat', 'The keeper\'s boat.']] as const) {
+    assert.equal(secretProblem(line, [{ words: [word], allow: [] }], () => false), `do not say "${word}"`);
+  }
+});
+
+test('both terminals refuse the dead without ending the interview, and the turn game takes an order with talk', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'alibi-turn-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const out: string[] = [];
+  const run = async (...argv: string[]) => {
+    out.length = 0;
+    await cliTurn(argv, { dir, casesDir: EVENT_CASES, castDir: FIXTURE_CAST, print: (x) => out.push(x), logger: () => {} });
+    return out.join('\n');
+  };
+  await run('new', 'lantern', '--fake');
+  await run('talk', 'asha', 'Well?');
+  assert.match(await run('end', '--order', 'guard bala'), /--order goes with talk/);
+  assert.match(await run('talk', 'dev', 'Well?', '--order', 'shoot bala'), /guard, apart or listen/);
+  await run('talk', 'dev', 'Well?', '--order', 'guard bala');
+  assert.match(await run('end'), /finished questioning Dev/);
+  assert.equal(JSON.parse(readFileSync(join(dir, 'default.json'), 'utf8')).state.round, 2);
+
+  const c = lanternCase();
+  const dead = round(c, round(c, look(c, fresh(c), 'drawer')));
+  const s = new GameSession({ caseFile: c, client: new FakeLlmClient(), logger: () => {}, state: turn(c, dead, 'dev', []) });
+  let text = '';
+  const output = new Writable({ write: (chunk, _encoding, done) => { text += String(chunk); done(); } });
+  await runTerminal(s, Readable.from(['talk bala\n']), output);
+  assert.match(text, /Bala Sen is dead/);
+  assert.equal(s.view.activeSuspectId, 'dev');
+});
+
+test('a case whose night was not last night says which, to suspects and player alike', () => {
+  const c = lanternCase();
+  const later = changed((x) => { x.night = 'Sunday night'; });
+  assert.ok(buildSystemPrompt(c, 'dev').includes('All you know of yesterday evening and last night is in your claim notes'));
+  assert.equal(buildSystemPrompt(later, 'dev'),
+    buildSystemPrompt(c, 'dev').replace('yesterday evening and last night', 'Sunday night and since'));
+  assert.equal(toPlayerView(later, fresh(later)).night, 'Sunday night');
+  assert.ok(!('night' in toPlayerView(c, fresh(c))));
+});
+
+test('night is read as the other short texts are', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'alibi-case-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const loads = (night: unknown) => {
+    writeFileSync(join(dir, 'lantern.json'), JSON.stringify({ ...rawLantern(), night }));
+    return listCases(dir, () => {}, FIXTURE_CAST).length;
+  };
+  assert.equal(loads('Sunday night'), 1);
+  for (const night of ['', ' ', 5, null]) assert.equal(loads(night), 0, String(night));
+});
+
+test('both terminals say what was ordered, until when, and that the evening passes before the next question', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'alibi-turn-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const out: string[] = [];
+  const run = async (...argv: string[]) => {
+    out.length = 0;
+    await cliTurn(argv, { dir, casesDir: EVENT_CASES, castDir: FIXTURE_CAST, print: (x) => out.push(x), logger: () => {} });
+    return out.join('\n');
+  };
+  await run('new', 'lantern', '--fake');
+  assert.match(await run('talk', 'asha', 'Well?', '--order', 'guard bala'), /no interview is open[\s\S]*end guard bala/);
+  assert.match(await run('end', 'guard', 'bala'), /no interview is open/);
+  await run('talk', 'asha', 'Well?');
+  assert.match(await run('talk', 'asha', 'And?', '--order', 'guard bala'), /still with Asha Rane/);
+  assert.match(await run('talk', 'dev', 'Well?', '--order', 'guard bala'),
+    /constable sat with Bala Sen while your back was turned\.[^\n]*new order[\s\S]*passed BEFORE your question to Dev Nair[\s\S]*Dev Nair:/);
+  assert.match(await run('talk', 'asha', 'Well?'), /you gave no order for it/);
+  assert.match(await run('end', 'apart', 'asha', 'dev'), /Asha Rane and Dev Nair were kept apart while your back was turned\.[^\n]*new order/);
+
+  const s = new GameSession({ caseFile: lanternCase(), client: new FakeLlmClient(), logger: () => {} });
+  let text = '';
+  const output = new Writable({ write: (chunk, _encoding, done) => { text += String(chunk); done(); } });
+  await runTerminal(s, Readable.from(['talk asha\nWell?\ntalk dev\nWell?\ndone listen asha bala\n']), output);
+  assert.match(text, /You left Asha Rane with no order/);
+  assert.match(text, /listened to Asha Rane and Bala Sen while your back was turned\.[^\n]*new order/);
+});
+
+test('a warning is followed by one line, and how to order is said once an interview', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'alibi-turn-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const out: string[] = [];
+  const run = async (...argv: string[]) => {
+    out.length = 0;
+    await cliTurn(argv, { dir, casesDir: EVENT_CASES, castDir: FIXTURE_CAST, print: (x) => out.push(x), logger: () => {} });
+    return out.join('\n');
+  };
+  const drawerIn = lanternCase().places.find((p) => p.props.some((x) => x.id === 'drawer'))!.id;
+  await run('new', 'lantern', '--fake');
+  assert.match(await run('talk', 'asha', 'Well?'), /To give an order as you finish/);
+  assert.doesNotMatch(await run('talk', 'asha', 'And?'), /To give an order|time passes first/);
+  await run('go', drawerIn);
+  assert.match(await run('examine', 'drawer'), /WARNING: [^\n]*\nIf you go to somebody else now, time passes first\./);
+  assert.doesNotMatch(await run('talk', 'asha', 'So?'), /time passes first/, 'the warning is not new');
+
+  const s = new GameSession({ caseFile: lanternCase(), client: new FakeLlmClient(), logger: () => {} });
+  let text = '';
+  const output = new Writable({ write: (chunk, _encoding, done) => { text += String(chunk); done(); } });
+  await runTerminal(s, Readable.from(['look drawer\ntalk asha\nWell?\ntalk asha\n']), output);
+  assert.match(text, /WARNING: [^\n]*\nTo give an order about it/);
+  assert.equal(text.match(/When you finish: done/g)!.length, 1);
+});
+
+test('validate-case refuses a plant that nothing depends on', () => {
+  const idle = (change: (c: CaseFile) => void) => errors(change).filter((e) => /can have no effect/.test(e));
+  const drop = (c: CaseFile, ...ids: string[]) => { c.events = c.events!.filter((e) => !ids.includes(e.id)); };
+  assert.deepEqual(idle(() => {}), []);
+  assert.match(idle((c) => drop(c, 'asha-heard'))[0]!, /planting chitra on asha/);
+  assert.match(idle((c) => drop(c, 'dev-heard'))[0]!, /planting asha on dev/);
+  assert.match(idle((c) => { claim(c, 'C-loan').unlock = [['C-note']]; })[0]!, /planting dev on chitra/);
+  // A statement of somebody else does not count, and nor does a remark after the end.
+  assert.equal(idle((c) => { claim(c, 'C-loan').speakerId = 'asha'; }).length, 1);
+  assert.equal(idle((c) => {
+    drop(c, 'asha-heard');
+    c.afterword = [{ when: [{ planted: { to: 'asha', about: 'chitra' } }], text: 'x' }];
+  }).length, 1);
+  // Either side of an event's conditions will do.
+  assert.deepEqual(idle((c) => {
+    drop(c, 'asha-heard');
+    event(c, 'sweep').unless = [{ planted: { to: 'asha', about: 'chitra' } }];
+  }), []);
+});
+
+test('a plant refused for an open interview says how to do it', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'alibi-turn-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const out: string[] = [];
+  const run = async (...argv: string[]) => {
+    out.length = 0;
+    const code = await cliTurn(argv, { dir, casesDir: EVENT_CASES, castDir: FIXTURE_CAST, print: (x) => out.push(x), logger: () => {} });
+    return { code, text: out.join('\n') };
+  };
+  assert.match((await run('help')).text, /with no\s+interview open, or during one with that same suspect/);
+  await run('new', 'lantern', '--fake');
+  await run('talk', 'asha', 'Well?');
+  const refused = await run('plant', 'chitra', 'dev');
+  assert.equal(refused.code, 1);
+  assert.match(refused.text, /still questioning Asha Rane[\s\S]*Type "end" \(or "end <order>"\), then "plant chitra dev"/);
+  await run('end');
+  assert.equal((await run('plant', 'chitra', 'dev')).code, 0);
+});
+
+test('a planted statement passed over for evidence comes out at the next question without any', () => {
+  const c = lanternCase();
+  const before = fresh(c);
+  before.notebook.clueIds.push('C-ash');
+  const planted = game.plant(c, before, 'chitra', 'dev');
+  const shown = turn(c, planted, 'chitra', ['C-ash'], ['C-steps']);
+  assert.ok(offered(c, shown, 'chitra').share!.includes('C-loan'), 'still on offer');
+  assert.equal(shown.planted![0]!.fresh, true);
+  // In a later interview too.
+  for (const state of [shown, round(c, shown)]) {
+    const q = game.beginQuestion(c, state, 'chitra', []);
+    assert.deepEqual(q.options, [{ move: 'share', claimIds: ['C-loan'] }]);
+    const answered = game.applyReply(c, q.state, 'chitra', 'q', [], { line: 'ok', move: 'share', claimIds: ['C-loan'] });
+    assert.equal(answered.planted![0]!.fresh, undefined);
+  }
+});
+
+test('only an answer a planted word takes is asked to answer the question too', () => {
+  const c = lanternCase();
+  const before = fresh(c);
+  before.notebook.clueIds.push('C-ash');
+  const now = (state: GameState, shownIds: string[]) => {
+    const q = game.beginQuestion(c, state, 'chitra', shownIds);
+    return String(buildReplyInput(c, q.state, 'chitra', { question: 'Well?', shownIds, options: q.options }).now);
+  };
+  const asked = /answer what the inspector actually asked too/;
+  const planted = game.plant(c, before, 'chitra', 'dev');
+  assert.match(now(planted, []), asked);
+  assert.doesNotMatch(now(planted, ['C-ash']), asked);
+  assert.doesNotMatch(now(before, ['C-ash']), asked);
+  assert.doesNotMatch(now(before, []), asked);
+});
+
+test('an event at "now" that reads a planted word fires as it is planted, and both ways of seeing it say so', async () => {
+  const c = changed((x) => {
+    add(x, 'heard', { at: 'now', when: [{ planted: { to: 'chitra', about: 'dev' } }], notice: 'A pot is dropped.' });
+    add(x, 'known', { at: 'now', when: [{ knows: { suspect: 'chitra', ids: ['plant:dev'] } }], notice: 'A door slams.' });
+  });
+  const state = game.plant(c, fresh(c), 'chitra', 'dev');
+  assert.deepEqual(state.fired, [{ id: 'heard', round: 1 }, { id: 'known', round: 1 }]);
+  assert.deepEqual(toPlayerView(c, state).notices.map((n) => n.text), ['A pot is dropped.', 'A door slams.']);
+
+  const s = new GameSession({ caseFile: c, client: new FakeLlmClient(), logger: () => {} });
+  let text = '';
+  const output = new Writable({ write: (chunk, _encoding, done) => { text += String(chunk); done(); } });
+  await runTerminal(s, Readable.from(['talk chitra\nplant dev\n']), output);
+  assert.match(text, /has named them\.\n\* A pot is dropped\./);
+});
+
+test('a suspect may be typed by the name on their card, and a replaced thing by its old id', () => {
+  const view = toPlayerView(lanternCase(), fresh());
+  assert.equal(suspectRef(view, 'Asha'), 'asha');
+  assert.equal(suspectRef(view, 'asha rane'), 'asha');
+  assert.equal(suspectRef(view, 'nobody'), 'nobody');
+  const renamed = structuredClone(view);
+  renamed.suspects.find((s) => s.id === 'chitra')!.name = 'Meena Rao';
+  assert.equal(suspectRef(renamed, 'meena'), 'chitra');
+  assert.equal(suspectRef(view, 'meena'), 'meena', 'not a name shown yet');
+  assert.equal(replacement([{ id: 'bin-empty' }, { id: 'boat' }], 'bin'), 'bin-empty');
+  assert.equal(replacement([{ id: 'bin-empty' }, { id: 'bin-lid' }], 'bin'), undefined);
+  assert.equal(replacement([{ id: 'binder' }], 'bin'), undefined);
+});
+
+test('the turn game takes a name, follows a replaced thing and lists what is there', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'alibi-turn-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const out: string[] = [];
+  const run = async (...argv: string[]) => {
+    out.length = 0;
+    await cliTurn(argv, { dir, casesDir: EVENT_CASES, castDir: FIXTURE_CAST, print: (x) => out.push(x), logger: () => {} });
+    return out.join('\n');
+  };
+  await run('new', 'lantern', '--fake');
+  assert.match(await run('talk', 'Asha', 'Well?'), /Asha Rane:/);
+  assert.match(await run('plant', 'Chitra', 'Dev'), /still questioning Asha Rane/);
+  assert.match(await run('examine', 'nothing-here'), /nothing like that to look at\. Here you can examine: \S/);
 });

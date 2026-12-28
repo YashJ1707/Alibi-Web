@@ -1,5 +1,5 @@
 // What validate-case adds for events. Every combination of the events that take something away is
-// walked, with no message ever sent and nothing done but looking and showing. Those events count as
+// walked (a death, a claim closed or overtaken, a prop removed, another event blocked), with no message ever sent and nothing done but looking and showing. Those events count as
 // having fired from the start, which is the worst time for them; leaving one out of a combination
 // stands for the latest.
 import { propList } from './props.ts';
@@ -43,14 +43,51 @@ export function examinable(place: Place) {
   return all.filter((x) => examined.has(x.prop.id)).map((x) => x.prop);
 }
 
+const isEvent = (id: string) => id.startsWith('event:');
+/** The ways into a claim that, through an event, overtake the claims it replaces. */
+const overtaking = (claim: Claim) => (claim.replaces?.length ? claim.unlock?.filter((ids) => ids.some(isEvent)) ?? [] : []);
+
 /** For each prop, the events it or what holds it waits for. */
 const waiting = (c: CaseFile) => new Map(c.places.flatMap(propList)
   .map(({ prop, parent }) => [prop.id, [prop.onEvent, parent?.onEvent].filter((id) => id !== undefined)]));
+
+/** Whether the condition asks for this event to have fired and nothing else. */
+const only = (x: Condition, id: string) => x.event === id && Object.keys(x).length === 1;
+
+/** Whether y cannot hold unless x does. */
+const implies = (y: Condition, x: Condition) => Object.entries(x).every(([field, wanted]) => {
+  if (field === 'round' || field === 'questions') return y[field] !== undefined && y[field] >= (wanted as number);
+  if (field === 'holds' || field === 'lacks') return (wanted as string[]).every((id) => y[field]?.includes(id));
+  if (field === 'knows') return y.knows?.suspect === x.knows!.suspect && x.knows!.ids.every((id) => y.knows!.ids.includes(id));
+  if (field === 'since') return y.since?.event === x.since!.event && y.since.rounds >= x.since!.rounds;
+  return JSON.stringify(y[field as keyof Condition]) === JSON.stringify(wanted);
+});
+
+/** Whether the first is always evaluated, and fires, no later than the second could. */
+function comesFirst(c: CaseFile, first: CaseEvent, then: CaseEvent): boolean {
+  const events = c.events!;
+  return !first.harm && first.kind !== 'death' && !first.unless?.length
+    && events.indexOf(first) < events.indexOf(then) && (first.at === 'now' || then.at === 'round')
+    && then.when.every((y) => first.when.some((x) => implies(y, x)));
+}
+
+/**
+ * Whether the blocker having fired means the event never does: not merely from now on, but because
+ * it cannot have got in first.
+ */
+function rulesOut(c: CaseFile, blocker: CaseEvent, event: CaseEvent): boolean {
+  return !!event.unless?.some((x) => only(x, blocker.id))
+    && (!!blocker.unless?.some((x) => only(x, event.id)) || blocker.when.every((x) => x.notEvent === event.id)
+      || comesFirst(c, blocker, event));
+}
 
 /** What can be had by looking and showing once the events in taken have fired. */
 function solve(c: CaseFile, taken: ReadonlySet<string>, waits: ReadonlyMap<string, string[]>) {
   const events = c.events ?? [];
   const harms = events.filter((e) => e.harm || e.kind === 'death');
+  // Gone once the events that open the newer story have fired, whatever else it takes to say that.
+  const overtaken = new Set(c.claims.flatMap((x) => (
+    overtaking(x).some((ids) => ids.filter(isEvent).every((id) => taken.has(id.slice(6)))) ? x.replaces! : [])));
   const dead = new Set(events.filter((e) => taken.has(e.id)).flatMap((e) => e.dies ?? []));
   const have = new Map<string, Cost>(c.startClueIds.map((id) => [id, FREE]));
   /** Events whose additions are to be had: those taken, and those the player can bring about. */
@@ -73,7 +110,7 @@ function solve(c: CaseFile, taken: ReadonlySet<string>, waits: ReadonlyMap<strin
 
   /** What it costs to say a claim, or undefined when it cannot be said. */
   function say(claim: Claim): Cost | undefined {
-    if (dead.has(claim.speakerId) || (claim.closedBy !== undefined && taken.has(claim.closedBy))) return undefined;
+    if (overtaken.has(claim.id) || dead.has(claim.speakerId) || (claim.closedBy !== undefined && taken.has(claim.closedBy))) return undefined;
     const gated = !!claim.unlock?.length;
     const opened = cheapest((gated ? claim.unlock! : [[]]).flatMap((ids) => {
       const cost = way(ids, claim);
@@ -103,14 +140,20 @@ function solve(c: CaseFile, taken: ReadonlySet<string>, waits: ReadonlyMap<strin
       ...(x.since ? [happened.get(x.since.event)] : []),
     ];
     if (!costs.every((y) => y !== undefined)) return undefined;
-    const sum = both(costs as Cost[]);
+    // Showing somebody something takes a question, and more than MAX_SHOWN things take another.
+    const shows = [...Array(Math.ceil((x.knows?.ids.length ?? 0) / MAX_SHOWN))].map((_, i) => `show:${x.knows!.suspect}#${i}`);
+    const sum = both([...(costs as Cost[]), { asks: new Set(shows), floor: 0 }]);
     const since = x.since ? size(happened.get(x.since.event)!) + x.since.rounds : 0;
     return { asks: sum.asks, floor: Math.max(sum.floor, rounds, since) };
   }
 
-  /** Whether the player can see to it that a preventing condition does not hold. */
-  const avoidable = (x: Condition) => !!(x.lacks || x.messaged || x.planted || x.guarded !== undefined || x.apart)
-    || (x.event !== undefined && !taken.has(x.event)) || (x.since !== undefined && !taken.has(x.since.event));
+  /** What it costs the player to see that a preventing condition does not hold, or undefined when they cannot. */
+  function avoid(x: Condition): Cost | undefined {
+    if (x.messaged || x.planted || x.guarded !== undefined || x.apart) return FREE;
+    if ((x.event !== undefined && !taken.has(x.event)) || (x.since && !taken.has(x.since.event))) return FREE;
+    // By getting hold of any one of them.
+    return cheapest(x.lacks?.flatMap((id) => have.get(id) ?? []) ?? []);
+  }
 
   /** The props in reach change only when another event is added. */
   let props: ReturnType<typeof examinable> = [];
@@ -135,24 +178,63 @@ function solve(c: CaseFile, taken: ReadonlySet<string>, waits: ReadonlyMap<strin
       claim.reveals?.forEach((id) => better(have, id, cost));
     }
     for (const event of events) {
-      if (event.unless && !event.unless.every(avoidable)) continue;
-      const cost = cheapest(event.when.flatMap((x) => bring(x) ?? []));
+      const avoided = (event.unless ?? []).map(avoid);
+      const trigger = cheapest(event.when.flatMap((x) => bring(x) ?? []));
+      const cost = trigger && avoided.every((x) => x !== undefined) ? both([trigger, ...(avoided as Cost[])]) : undefined;
       // A harm another harm can make wait is counted as a round late.
       const late = !!cost && harms.length > 1 && harms.includes(event);
       better(happened, event.id, late ? { asks: cost.asks, floor: size(cost) + 1 } : cost);
     }
   }
-  return { have, happened, dead, say, element };
+  /** Never to happen here: one of those taken rules it out, or it waits for one that is so. */
+  const blocked = new Set<string>();
+  const stopped = (id: string | undefined) => id !== undefined && blocked.has(id);
+  for (let more = true; more;) {
+    more = false;
+    for (const event of events) {
+      if (taken.has(event.id) || blocked.has(event.id)) continue;
+      const prevented = events.some((other) => taken.has(other.id) && rulesOut(c, other, event));
+      if (prevented || event.when.every((x) => stopped(x.event) || stopped(x.since?.event))) {
+        blocked.add(event.id);
+        more = true;
+      }
+    }
+  }
+  return { have, happened, dead, overtaken, blocked, say, element };
 }
 
 const excludes = (a: CaseEvent, b: CaseEvent) => !!a.unless?.some((x) => x.event === b.id) || a.when.every((x) => x.notEvent === b.id);
 const byOrder = (x: Condition) => x.guarded !== undefined || x.apart !== undefined;
 
+/**
+ * Whether an order, given when this trigger of the death comes due, really stops it: directly, and
+ * so again each round, or through an earlier event in the file that stops it for good.
+ */
+function preventable(c: CaseFile, death: CaseEvent, trigger: Condition): boolean {
+  const events = c.events!;
+  const fired = new Set([trigger.event, trigger.since?.event, death.warnedBy]);
+  /** Asks for an order and for nothing that need not already be so when the trigger is. */
+  const inTime = (x: Condition) => byOrder(x) && Object.entries(x).every(([field]) => field === 'guarded' || field === 'apart'
+    || (field === 'event' && fired.has(x.event))
+    || (field === 'round' && x.round! <= (trigger.round ?? 0))
+    || (field === 'since' && ((x.since!.event === trigger.since?.event && x.since!.rounds <= trigger.since.rounds)
+      || (x.since!.event === death.warnedBy && x.since!.rounds <= 1))));
+  if (death.unless?.some(inTime)) return true;
+  const lasting = [...(death.unless ?? []).filter((x) => Object.keys(x).length === 1).map((x) => x.event), trigger.notEvent];
+  return lasting.some((id) => {
+    const at = events.findIndex((e) => e.id === id);
+    const stopper = events[at];
+    return !!stopper && !stopper.harm && stopper.kind !== 'death' && at < events.indexOf(death) && stopper.when.some(inTime)
+      // Nothing may hold it back that would not hold the death back too.
+      && (stopper.unless ?? []).every((x) => x.event === death.id
+        || death.unless?.some((y) => JSON.stringify(x) === JSON.stringify(y)));
+  });
+}
+
 /** Deaths that are badly made, whatever the combination. */
 function deathErrors(c: CaseFile): string[] {
   const errors: string[] = [];
   const events = c.events ?? [];
-  const named = (id: string | undefined) => events.find((e) => e.id === id);
   const deaths = events.filter((e) => e.kind === 'death');
   for (const e of events) {
     if (e.kind !== 'death' && e.dies !== undefined) errors.push(`event ${e.id} has dies but is not a death`);
@@ -161,14 +243,10 @@ function deathErrors(c: CaseFile): string[] {
     if (e.dies === undefined) errors.push(`death ${e.id} names nobody who dies`);
     if (e.dies === c.solution.culpritId) errors.push(`death ${e.id} is of the culprit`);
     if (e.at !== 'round') errors.push(`death ${e.id} must be at "round"`);
-    if (named(e.warnedBy)?.kind !== 'warning') errors.push(`death ${e.id} has no warnedBy naming a warning event`);
-    // Prevented by an order directly, or for good by an event that an order sets off.
-    const stops = [
-      ...(e.unless ?? []),
-      ...(e.unless ?? []).flatMap((x) => named(x.event)?.when ?? []),
-      ...e.when.flatMap((x) => named(x.notEvent)?.when ?? []),
-    ];
-    if (!stops.some(byOrder)) errors.push(`no order can prevent death ${e.id}`);
+    const warning = events.find((x) => x.id === e.warnedBy);
+    if (warning?.kind !== 'warning') errors.push(`death ${e.id} has no warnedBy naming a warning event`);
+    else if (warning.notice === undefined) errors.push(`death ${e.id}: its warning ${warning.id} has no notice`);
+    if (!e.when.every((trigger) => preventable(c, e, trigger))) errors.push(`no order can prevent death ${e.id} in time`);
   }
   deaths.forEach((a, i) => deaths.slice(i + 1)
     .filter((b) => !excludes(a, b) && !excludes(b, a))
@@ -187,9 +265,18 @@ export function eventErrors(c: CaseFile): string[] {
   const events = c.events ?? [];
   const errors = deathErrors(c);
   if (!events.length && !c.reveal) return errors;
-  const taking = events.filter((e) => e.dies !== undefined
+  const props = c.places.flatMap(propList);
+  /** Whether anything is had through this event, so that blocking it loses something. */
+  const gives = (e: CaseEvent) => e.kind === 'reveal'
+    || props.some((x) => x.prop.onEvent === e.id)
+    || [...c.claims.flatMap((x) => x.unlock ?? []), ...c.leads.flatMap((x) => [...(x.opens ?? []), ...x.closes])]
+      .some((ids) => ids.includes(`event:${e.id}`))
+    || events.some((other) => other.when.some((x) => x.event === e.id || x.since?.event === e.id));
+  const blockers = new Set(events.filter(gives).flatMap((e) => (e.unless ?? []).flatMap((x) => [x.event, x.since?.event])));
+  const takes = new Set(c.claims.flatMap((x) => overtaking(x).flat().filter(isEvent).map((id) => id.slice(6))));
+  const taking = events.filter((e) => e.dies !== undefined || takes.has(e.id) || blockers.has(e.id)
     || c.claims.some((x) => x.closedBy === e.id)
-    || c.places.flatMap(propList).some((x) => x.prop.untilEvent === e.id)).map((e) => e.id);
+    || props.some((x) => x.prop.untilEvent === e.id)).map((e) => e.id);
   if (taking.length > MAX_TAKING) {
     return [...errors, `${taking.length} events take something away, too many to check (at most ${MAX_TAKING})`];
   }
@@ -222,6 +309,8 @@ export function eventErrors(c: CaseFile): string[] {
     if (confession && !confessed) report('the confession cannot be reached by looking and showing');
     const atEnd = new Set(confessed ? [confession.id, ...(confession.reveals ?? [])] : []);
     for (const lead of c.leads) {
+      // One that can never open here has nothing to close.
+      if (lead.opens?.every((ids) => ids.some((id) => isEvent(id) && world.blocked.has(id.slice(6))))) continue;
       const cost = cheapest(lead.closes.flatMap((ids) => {
         const costs = ids.map((id) => (atEnd.has(id) ? FREE : world.element(id)));
         return costs.every((x) => x !== undefined) ? [both(costs as Cost[])] : [];
@@ -235,7 +324,7 @@ export function eventErrors(c: CaseFile): string[] {
     if (confessed && size(both([confessed, reveal])) > limit) report(`the confession cannot be had within ${limit} questions`);
 
     for (const claim of c.claims) {
-      if (claim.truth || !claim.brokenBy?.length || world.dead.has(claim.speakerId)) continue;
+      if (claim.truth || !claim.brokenBy?.length || world.dead.has(claim.speakerId) || world.overtaken.has(claim.id)) continue;
       if (claim.closedBy !== undefined && taken.has(claim.closedBy)) continue;
       if (!claim.brokenBy.some((id) => world.have.has(id))) report(`lie ${claim.id} has no reachable breaker`);
     }

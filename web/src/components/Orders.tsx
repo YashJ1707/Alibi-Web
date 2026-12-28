@@ -41,6 +41,7 @@ export function Orders({ view, onConfirm, onCancel }: Props) {
   return (
     <dialog ref={dialog} className="accuse orders" aria-labelledby="orders-title" onKeyDown={keys} onCancel={(e) => { e.preventDefault(); onCancel(); }}>
       <h2 id="orders-title">Before you go: an order for the constable</h2>
+      <p>This covers only what happens as you leave. Next time needs a new order.</p>
       <div className="choices" role="group" aria-label="The order">
         {kinds.map((k, i) => (
           <button key={k} type="button" className="choice" data-autofocus={i === 0 || undefined} aria-pressed={kind === k}

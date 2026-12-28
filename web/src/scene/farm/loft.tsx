@@ -26,7 +26,7 @@ export const loft: Place = {
     hatch: { x: 506, y: 400, w: 262, h: 456 },
     bed: { x: 56, y: 560, w: 400, h: 292 },
     washing: { x: 512, y: 208, w: 560, h: 222 },
-    rail: { x: 1140, y: 320, w: 400, h: 380 },
+    rail: { x: 1082, y: 320, w: 396, h: 364 },
   },
   exits: { hall: { x: 792, y: 690, w: 320, h: 166 } },
   paint(day, id, now) {
@@ -81,11 +81,13 @@ export const loft: Place = {
               {/* Smoke coming up between the boards, and the bamboo hung over it. */}
               <filter id={`${id}-soft`} x="-0.4" y="-0.1" width="1.8" height="1.2"><feGaussianBlur stdDeviation="14" /></filter>
               <path filter={`url(#${id}-soft)`} d="M1240 690 Q1200 560 1270 440 Q1320 340 1250 220 H1440 Q1480 340 1420 450 Q1380 560 1430 690Z" fill="#b5aba6" opacity="0.2" />
+              <g transform="translate(-62 -8)">
               <path d="M1176 180 V348 M1500 240 V348" stroke="#a89a78" strokeWidth="4" /><path d="M1136 350 H1548" stroke="#a5834e" strokeWidth="14" strokeLinecap="round" /><path d="M1136 346 H1548" stroke="#d3b478" strokeWidth="3" /><path d="M1210 343 v14 M1330 343 v14 M1450 343 v14" stroke="#5a4326" strokeWidth="4" />
               {/* A blouse with a collar and a pleated skirt. */}
               <path d="M1184 352 L1206 342 H1282 L1306 352 L1326 410 L1296 420 L1290 398 L1294 478 Q1246 490 1198 478 L1200 398 L1194 420 L1164 410Z" fill="#d8cbb2" stroke="#8d7c66" strokeWidth="3" strokeLinejoin="round" /><path d="M1222 342 L1244 372 L1266 342 L1280 360 L1244 384 L1208 360Z" fill="#ece2cc" stroke="#8d7c66" strokeWidth="2.5" /><path d="M1244 384 V482 M1216 420 q-4 30 0 56 M1272 420 q4 30 0 56" stroke="#8d7c66" strokeWidth="2.5" fill="none" opacity="0.7" /><g fill="#7a4a48"><circle cx="1250" cy="402" r="3" /><circle cx="1250" cy="426" r="3" /><circle cx="1250" cy="450" r="3" /></g>
               <path d="M1364 344 H1488 L1520 530 Q1428 552 1334 530Z" fill="#33405c" stroke="#1b2236" strokeWidth="3" strokeLinejoin="round" /><path d="M1360 342 H1492 V360 H1360Z" fill="#465473" /><path d={range(8).map((i) => `M${1374 + i * 15} 360 L${1350 + i * 22.5} 536`).join(' ')} stroke="#1b2236" strokeWidth="3.5" /><path d={range(8).map((i) => `M${1378 + i * 15} 360 L${1356 + i * 22.5} 536`).join(' ')} stroke="#6174a0" strokeWidth="1.8" opacity="0.6" />
               <g transform="translate(1330 664) scale(0.92)"><ellipse cx="4" cy="16" rx="64" ry="9" fill={NIGHT} opacity="0.5" /><Shoe /></g><g transform="translate(1432 676) scale(0.92)"><ellipse cx="4" cy="16" rx="64" ry="9" fill={NIGHT} opacity="0.5" /><Shoe /></g>
+              </g>
 
               {/* Rice in sacks, stacked to make a wall. */}
               {[[430, 634, 0], [548, 640, 1], [660, 632, 2], [488, 560, 3], [606, 562, 4], [548, 492, 5]].map(([x, y, i]) => (

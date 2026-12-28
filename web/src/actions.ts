@@ -24,7 +24,8 @@ export function createActions(deps: Deps, get: () => UiState): Actions {
   };
   /** Asks the server about a thing the first time; looking again is only reading. */
   const examine = (view: PlayerView, propId: string) => {
-    if (view.places.some((p) => p.props.some((x) => x.id === propId && x.examined))) return;
+    // What has been looked at may be further on than what is shown.
+    if ((get().held?.view ?? view).places.some((p) => p.props.some((x) => x.id === propId && x.examined))) return;
     const had = new Set(view.notebook.clues.map((c) => c.id));
     run((id) => [{ kind: 'examine', propId }, async () => {
       const answer = await api.examine(id, propId);
@@ -33,7 +34,7 @@ export function createActions(deps: Deps, get: () => UiState): Actions {
       return answer;
     }]);
   };
-  const end = (place: string, order?: GivenOrder) => run((id) => [{ kind: 'end', suspectId: get().view!.activeSuspectId!, place }, async () => {
+  const end = (place: string, order?: GivenOrder) => run((id) => [{ kind: 'end', suspectId: get().view!.activeSuspectId!, place, ...(order ? { order } : {}) }, async () => {
     const answer = await api.end(id, order);
     keepAsked(store, id, undefined);
     return answer;
@@ -124,8 +125,10 @@ export function createActions(deps: Deps, get: () => UiState): Actions {
     },
     cancelOrder: () => dispatch({ type: 'ordering', place: null }),
     plant: (suspectId, about) => run((id) => [{ kind: 'plant', suspectId, about }, async () => {
+      const last = get().view!.notices.at(-1)?.id ?? 0;
       const answer = await api.plant(id, suspectId, about);
-      keepPlanted(store, id, { to: suspectId, about, after: answer.view.transcripts[suspectId]?.length ?? 0 });
+      const notices = answer.view.notices.filter((n) => n.id > last).map((n) => n.id);
+      keepPlanted(store, id, { to: suspectId, about, after: answer.view.transcripts[suspectId]?.length ?? 0, ...(notices.length ? { notices } : {}) });
       return answer;
     }]),
     readOn: () => dispatch({ type: 'readOn' }),

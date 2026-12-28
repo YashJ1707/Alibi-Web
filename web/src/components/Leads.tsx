@@ -41,7 +41,7 @@ export function Leads({ leads, onClose }: { leads: Lead[]; onClose: () => void }
 
 export const NEWS_MS = 7000;
 
-/** A small slip over the title, saying that a question came up or was answered. One at a time, each for a while. */
+/** A small slip below the header, saying that a question came up or was answered. One at a time, each for a while. */
 export function LeadNews({ news, onRead }: { news: News[]; onRead: () => void }) {
   const first = news[0];
   const key = first && `${first.id}${first.closed}`;

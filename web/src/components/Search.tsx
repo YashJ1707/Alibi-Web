@@ -9,6 +9,7 @@ import type { UiState } from '../state.ts';
 import { Finds } from './Evidence.tsx';
 import { useModal } from './focus.ts';
 import { openingTail, propsWithin } from './rules.ts';
+import '../scene/scene.css';
 
 interface Props {
   view: PlayerView;

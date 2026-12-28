@@ -1,8 +1,11 @@
+import { createElement } from 'react';
+import { CanvasJeep } from '../../finale/farm-jeep.tsx';
 import type { CaseArt } from '../art.ts';
 import { farmCloseups } from '../farm/closeups.tsx';
 import { cowshed } from '../farm/cowshed.tsx';
 import { hall } from '../farm/hall.tsx';
 import { loft } from '../farm/loft.tsx';
+import { Cover, FarmRoad, HearthPicture, JobPicture, PeoplePicture, PlacePicture, PrintsPicture, RevealPicture, RoadPicture, VictimPicture } from '../farm/pictures.tsx';
 import { veranda } from '../farm/veranda.tsx';
 import type { Spot } from '../types.ts';
 
@@ -17,6 +20,21 @@ export const art: CaseArt = {
     anusuya: { spot: at(705, 812), company: [at(790, 804), at(875, 796), at(960, 788)] },
   },
   closeups: farmCloseups,
-  cover: () => null,
-  intro: {},
+  cover: (id) => createElement(Cover, { id }),
+  intro: {
+    place: (id) => createElement(PlacePicture, { id }),
+    road: (id) => createElement(RoadPicture, { id }),
+    victim: (id) => createElement(VictimPicture, { id }),
+    prints: (id) => createElement(PrintsPicture, { id }),
+    hearth: (id) => createElement(HearthPicture, { id }),
+    people: (id) => createElement(PeoplePicture, { id }),
+    job: (id) => createElement(JobPicture, { id }),
+  },
+  reveal: { reveal: (id) => createElement(RevealPicture, { id }) },
+  floors: [
+    { name: 'Under the roof', places: ['loft'] },
+    { name: 'Ground floor', places: ['veranda', 'hall', 'cowshed'] },
+  ],
+  arrest: { outside: (id) => createElement(FarmRoad, { id }), car: (parts) => createElement(CanvasJeep, parts), uniform: 'modern', rain: true },
+  ambience: 'rain',
 };

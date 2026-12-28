@@ -59,6 +59,7 @@ Open once `opens` is met by the notebook (absent: from the start), closed once `
 - Error: not exactly one confession.
 - Error: anything but a lead's `closes` that needs the confession.
 - Error: no proof is a clue (physical evidence).
+- Error: an allowed plant pair `{to, about}` that nothing depends on: no claim of `to` has `plant:<about>` in its gate, and no event condition reads it (`planted` with that pair, or `knows` for `to`). An `afterword` condition does not count.
 - Error: a proof that no lead's `closes` mentions.
 - Error: a lead that cannot be opened or closed by looking and showing.
 - Error: unknown cast ids, exits, homes, `after` targets; places that cannot be walked to from the start.
@@ -71,20 +72,22 @@ Every field below is optional. A case without them plays exactly as before. The 
 | Top level | Meaning |
 |---|---|
 | `warning?: string` | Content warning. Public, also in the case list. |
+| `night?: string` | The night in question, for example "Sunday night", when it was not last night. Public: the view carries it, and suspects are told that what they know is of that night and since. |
 | `orders?: ['guard' \| 'apart' \| 'listen']` | What may be ordered as an interview ends. |
 | `plants?: {count, pairs: [{to, about}]}` | Who may be told that whom has named them, and how often. |
 | `reveal?: {art, text: [string]}` | Sent to the browser only once a `reveal` event has fired. |
 | `events?: [event]` | Below. |
 | `afterword?: [{when?: [condition], text}]` | The road not taken. Sent only when the game is over; without `when`, always. |
 | `messages?: 'statements'` | A recipient's prompt gets the move and the text of what was passed, never the sender's words. With no ids, only that they spoke. The words are still written and logged. |
-| `secretWords?: [{words, allow}]` | A reply or message holding one of the words or phrases (whole words, any case, any spacing) is rejected unless an `allow` id is in the notebook, carried by that very line, or (`event:<id>`) has fired. The model is told only `do not say "<word>"`. |
+| `secretWords?: [{words, allow}]` | A reply or message holding one of the words or phrases (whole words, any case, any spacing, straight and curly apostrophes alike) is rejected unless an `allow` id is in the notebook, carried by that very line, or (`event:<id>`) has fired. The model is told only `do not say "<word>"`. |
 | `pushes?: [{from, to, claimIds, until?}]` | While possible, the sender's only message is to share one of those claims with `to`: no `withhold`. Possible means the claim can be passed to them, the two are not kept apart, both live, and fewer than `until` rounds have ended. The first possible push wins. If the call fails twice, no message. |
 
 `place.after?: [{event, text}]` replaces the description; the last to fire wins. `prop.onEvent` appears once that event has fired; `prop.untilEvent` disappears then (a clue already held is kept). `claim.closedBy` can no longer be said for the first time once that event has fired. A claim's `unlock` also takes `event:<id>` and `plant:<suspectId>` (a claim an event completes may be said; one a planted word completes must be). A claim opened through `event:` needs no old story to have been told before it can replace it, and from then on the claims it `replaces` are no longer offered or counted in the speaker's story. A lead's gates also take `event:<id>`.
 
 ### Events
 `{id, at, when: [condition], unless?: [condition], notice?, kind, dies?, warnedBy?, harm?: true, card?: {suspectId, name?, role?, intro?}}`
-- `at`: `now` is checked after any new look or any charged answer, and at a round's end; `round` only at a round's end. One pass in file order, so a later event sees an earlier one.
+- `at`: `now` is checked after any new look, any planted word or any charged answer, and at a round's end; `round` only at a round's end. One pass in file order, so a later event sees an earlier one. An `at: now` event may not read `guarded` or `apart`: it is refused at load. Nor may one condition ask for both `guarded` and `apart`: there is one order a round.
+- A round's events fire even when every model call for its messages failed: the round did happen.
 - `when`: any one condition is enough. `unless`: any one prevents it, this time. Each event fires at most once, and none after the game is over.
 - `kind`: `change`, `warning`, `death` or `reveal`. `notice` is public: it goes to the player and into every suspect's later prompts.
 - A death names `dies`, is `at: round`, and names in `warnedBy` a `warning` event that fired in an earlier round. An event fired during an interview belongs to the round that interview ends in. At most one death a game, never the culprit.
@@ -114,4 +117,8 @@ One at most, for the round it is given with. An interview with no charged questi
 A free action, which opens the interview as a question would. The one told gets the fixed item "The inspector says that <name> has named you." in this and every later prompt. Until they next answer, it presses like something just shown.
 
 ### validate-case, for these
-Errors: unknown ids, pairs and events; a gate or condition on an order or plant the case does not offer; events that wait for each other in a circle (`event`, `since`, `warnedBy`); a death of the culprit, not at `round`, or with no warning; two deaths neither of which rules the other out (`unless: {event}` or `notEvent`); a death that no `unless` reading an order, directly or through an event, can prevent. Then every combination of the events that take something away (a death, `closedBy`, `untilEvent`) is walked, with them fired from the start and no messages, orders or plants: each proof, a reveal event, each lead's `closes` and the confession must be had by looking and showing, within the question limit, and each lie that can still be told by someone living must have a breaker. At most 14 such events.
+Errors: unknown ids, pairs and events; a gate or condition on an order or plant the case does not offer; events that wait for each other in a circle (`event`, `since`, `warnedBy`); a death of the culprit, not at `round`, or whose warning is missing or has no `notice`; two deaths neither of which rules the other out (`unless: {event}` or `notEvent`).
+
+A death must be preventable against every one of its `when` triggers. Either an `unless` asks for an order (`guarded` or `apart`) and for nothing that need not already be so when the trigger is (so no later `round`, no `notEvent`, `holds` or the like), or an earlier event in the file, not itself a harm, is set off by such a condition and stops the death for good (`unless: {event}` alone, or the trigger's `notEvent`), with no `unless` of its own that would not also stop the death.
+
+Then every combination of the events that take something away is walked, with them fired from the start and no messages, orders or plants. An event takes something away if it kills, closes a claim, removes a prop, opens a claim that `replaces` another (the replaced ones are then gone), or appears in the `unless` of an event that gives something. In each, every proof, a reveal event, each lead's `closes` (unless the lead can never open there: every way in needs an event that one of those fired rules out. That is so when the event has `unless: {event: X}` alone and either `X` cannot fire after it, having the same lone `unless` or `notEvent` the other way, or `X` is bound to fire first: listed earlier, no harm, no `unless`, `at: now` if the event is, and set off by whatever sets the event off) and the confession must be had by looking and showing within the question limit (a `knows` condition costs a question), and each lie still told by someone living must have a breaker. An `unless: lacks` can be avoided only if one of the ids can be had. At most 14 such events.

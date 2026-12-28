@@ -2,7 +2,7 @@
 import { GameError } from './errors.ts';
 import { cardOf, firedIds, isApart, isDead, runEvents } from './events.ts';
 import { propList, visibleProps } from './props.ts';
-import { isConfession, isTold, legalMoves, MAX_SHOWN, satisfied, suspectState } from './rules.ts';
+import { isConfession, isSayable, isTold, legalMoves, MAX_SHOWN, satisfied, suspectState } from './rules.ts';
 import type { CaseFile, Claim, GameState, GivenOrder, Message, MoveOption, Notice, Reply, Source, Suspect } from './types.ts';
 
 export function newGame(c: CaseFile, gameId: string): GameState {
@@ -120,9 +120,24 @@ export function beginQuestion(
   return { state: next, options: legalMoves(c, next, suspectId, [...shownIds, ...freshPlants(next, suspectId)]) };
 }
 
-/** What this suspect has been told since they last answered: it presses like something just shown. */
+/** What this suspect has been told and not yet answered: it presses like something just shown. */
 export function freshPlants(state: GameState, suspectId: string): string[] {
   return (state.planted ?? []).filter((p) => p.fresh && p.to === suspectId).map((p) => `plant:${p.about}`);
+}
+
+/**
+ * After an answer, a planted word presses no more, unless something else took the answer and a
+ * statement it opens is still waiting to be told.
+ */
+function spendPlants(c: CaseFile, state: GameState, suspectId: string, said: string[]) {
+  for (const p of state.planted ?? []) {
+    if (p.to !== suspectId || !p.fresh) continue;
+    const word = `plant:${p.about}`;
+    const opens = c.claims.filter((x) => x.speakerId === suspectId && x.unlock?.some((ids) => ids.includes(word)));
+    const waiting = !opens.some((x) => said.includes(x.id))
+      && opens.some((x) => !isTold(state, x.id) && isSayable(c, state, x, [word]));
+    if (!waiting) delete p.fresh;
+  }
 }
 
 /**
@@ -146,6 +161,7 @@ export function plant(c: CaseFile, state: GameState, to: string, about: string):
   suspectState(next, to).known[`plant:${about}`] ??= { via: 'planted' };
   (next.planted ??= []).push({ to, about, fresh: true });
   next.plantsLeft = left - 1;
+  happen(c, next, false);
   return next;
 }
 
@@ -233,7 +249,7 @@ export function applyReply(
   if (charge) {
     next.questionsLeft -= 1;
     if (next.active) next.active.asked += 1;
-    for (const p of next.planted ?? []) if (p.to === suspectId) delete p.fresh;
+    spendPlants(c, next, suspectId, reply.claimIds);
   }
   // The case is over: there is no interrogation to end and no message round to run.
   if (confessed) {

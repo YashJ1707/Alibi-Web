@@ -13,7 +13,7 @@ import { GameError } from '../engine/errors.ts';
 import { loadCase } from '../engine/loader.ts';
 import { checkState } from '../engine/save.ts';
 import type { PlayerView } from '../engine/view.ts';
-import { afterwordLines, orderUsage, parseOrder, plantHint, revealLines } from './orders.ts';
+import { afterwordLines, orderGiven, orderUsage, parseOrder, plantHint, replacement, revealLines, suspectRef, warningHint } from './orders.ts';
 import { reportLines } from './report.ts';
 
 const SAVE_DIR = fileURLToPath(new URL('../state/turns', import.meta.url));
@@ -33,7 +33,14 @@ const HELP = `node cli/turn.ts <command> [--save <name>] [--fake]
   help
 Only in some cases:
   end [guard <suspect> | apart <a> <b> | listen <a> <b>]   end with one order
-  plant <suspect> <other>            tell a suspect that the other has named them`;
+  talk <other> <question> --order "guard <suspect>"
+                                     ends the open interview with that order. Time passes
+                                     FIRST, then your question is put to <other>
+  An order covers only what happens while you are away that once. Next time you leave
+  somebody, give a new one, or nothing is ordered.
+  plant <suspect> <other>            tell a suspect that the other has named them. Do it with no
+                                     interview open, or during one with that same suspect. If you
+                                     are with somebody else, "end" first`;
 
 /** A refusal from this program itself; safe to print. */
 class Refused extends Error {}
@@ -49,15 +56,16 @@ export interface TurnOptions {
   logger?: Logger;
 }
 
-interface Args { words: string[]; save: string; show: string[]; fake: boolean }
+interface Args { words: string[]; save: string; show: string[]; order: string[]; fake: boolean }
 
 function parse(argv: string[]): Args {
-  const out: Args = { words: [], save: 'default', show: [], fake: false };
+  const out: Args = { words: [], save: 'default', show: [], order: [], fake: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
     if (arg === '--fake') out.fake = true;
     else if (arg === '--save') out.save = argv[++i] ?? '';
     else if (arg === '--show') out.show = (argv[++i] ?? '').split(/[\s,]+/).filter(Boolean);
+    else if (arg === '--order') out.order = (argv[++i] ?? '').split(/[\s,]+/).filter(Boolean);
     else if (arg.startsWith('--')) throw new Refused(`Unknown option ${arg}. Try help.`);
     else out.words.push(arg);
   }
@@ -127,6 +135,7 @@ type Print = (text: string) => void;
 
 const place = (view: PlayerView, id: string) => view.places.find((p) => p.id === id)!;
 const nameOf = (view: PlayerView, id: string) => view.suspects.find((s) => s.id === id)?.name ?? id;
+const HOW_TO_ORDER = 'To give an order as you finish: end <order>, or --order "<order>" on your talk to somebody else.';
 
 function clue(print: Print, c: PlayerView['notebook']['clues'][number]) {
   print(`[${c.id}] ${c.name}: ${c.text}`);
@@ -151,7 +160,10 @@ function ending(print: Print, view: PlayerView) {
 
 /** What the last action changed: notices, notebook entries and leads. */
 function changes(print: Print, before: PlayerView, after: PlayerView) {
-  for (const n of after.notices.slice(before.notices.length)) print(`* ${n.kind === 'warning' ? 'WARNING: ' : ''}${n.text}`);
+  const added = after.notices.slice(before.notices.length);
+  for (const n of added) print(`* ${n.kind === 'warning' ? 'WARNING: ' : ''}${n.text}`);
+  const hint = added.some((n) => n.kind === 'warning') ? warningHint(after) : null;
+  if (hint) print(hint);
   if (!before.reveal) revealLines(after).forEach(print);
   const had = new Set([...before.notebook.clues, ...before.notebook.claims].map((x) => x.id));
   for (const c of after.notebook.clues) if (!had.has(c.id)) clue(print, c);
@@ -194,15 +206,18 @@ function opening(print: Print, view: PlayerView) {
   print(`Questions: ${view.questionsLeft}. Accusations: ${view.accusationsLeft}.`);
   for (const c of view.notebook.clues) clue(print, c);
   for (const lead of view.leads) print(`Lead [${lead.id}]: ${lead.question}`);
-  if (view.orders) print(`As you end an interview you may give one order: ${orderUsage(view.orders)}`);
+  if (view.orders) {
+    print(`As you end an interview you may give one order, good for that once only: ${orderUsage(view.orders)}`);
+  }
   if (view.plants) print(`You may tell a suspect that another has named them: plant <suspect> <other> (${view.plants.left} times).`);
 }
 
 /** Runs one command. Returns false when the game has changed nothing worth saving. */
-async function play(game: Game, command: string, rest: string[], show: string[], print: Print): Promise<boolean> {
+async function play(game: Game, command: string, rest: string[], { show, order }: Args, print: Print): Promise<boolean> {
   const { session } = game;
   const before = session.view;
   if (show.length && command !== 'talk') throw new Refused('--show goes with talk.');
+  if (order.length && command !== 'talk') throw new Refused('--order goes with talk; to end without talking, put it after end.');
   switch (command) {
     case 'look':
       look(print, before, game.placeId);
@@ -215,10 +230,16 @@ async function play(game: Game, command: string, rest: string[], show: string[],
       return true;
     }
     case 'examine': {
-      const id = rest[0] ?? '';
-      const here = place(before, game.placeId).props.some((x) => x.id === id);
-      if (!here && before.places.some((p) => p.props.some((x) => x.id === id))) {
-        throw new Refused('That is not here. Go there first.');
+      let id = rest[0] ?? '';
+      const inSight = place(before, game.placeId).props;
+      if (!inSight.some((x) => x.id === id)) {
+        if (before.places.some((p) => p.props.some((x) => x.id === id))) throw new Refused('That is not here. Go there first.');
+        const now = replacement(inSight, id);
+        if (!now) {
+          throw new Refused(`There is nothing like that to look at. Here you can examine: ${inSight.map((x) => x.id).join(', ') || 'nothing'}`);
+        }
+        print(`There is no "${id}" to look at now; you examine ${now}.`);
+        id = now;
       }
       // Anything not on view here is refused by the engine, hidden or made up alike.
       const after = session.examine(id);
@@ -229,13 +250,24 @@ async function play(game: Game, command: string, rest: string[], show: string[],
       return true;
     }
     case 'talk': {
-      const who = before.suspects.find((s) => s.id === rest[0]);
+      const who = before.suspects.find((s) => s.id === suspectRef(before, rest[0]));
       if (!who) throw new Refused(`Talk to one of: ${before.suspects.map((s) => s.id).join(', ')}`);
-      const after = await session.talk(who.id, rest.slice(1).join(' '), show);
+      const given = parseOrder(before, order);
+      if (given && (!before.activeSuspectId || before.activeSuspectId === who.id)) {
+        throw new Refused(`An order is given as you finish with somebody, and ${before.activeSuspectId
+          ? `you are still with ${who.name}` : 'no interview is open'}. Question somebody, then either "end ${order.join(' ')}" `
+          + `or talk to somebody else with --order "${order.join(' ')}".`);
+      }
+      const after = await session.talk(who.id, rest.slice(1).join(' '), show, given);
       game.placeId = who.home;
       const left = before.activeSuspectId;
       if (left && left !== who.id) {
         print(`That ended your questioning of ${nameOf(before, left)}; the household have had their chance to talk among themselves.`);
+        if (given) print(orderGiven(after, given));
+        if (before.orders) {
+          print(`Time passed BEFORE your question to ${who.name} was put${given ? '' : ', and you gave no order for it'}. `
+            + 'Anything marked * below may have happened then.');
+        }
       }
       if (after.dead?.includes(who.id)) {
         changes(print, before, after);
@@ -254,18 +286,33 @@ async function play(game: Game, command: string, rest: string[], show: string[],
       }
       print(`Questions left: ${after.questionsLeft}`);
       questioning(print, after);
+      if (after.orders && left !== who.id) print(HOW_TO_ORDER);
       return true;
     }
     case 'plant': {
-      const after = session.plant(rest[0] ?? '', rest[1] ?? '');
-      game.placeId = after.suspects.find((s) => s.id === rest[0])!.home;
-      print(`You tell ${nameOf(after, rest[0]!)} that ${nameOf(after, rest[1]!)} has named them.`);
-      const more = plantHint(after, rest[0]!);
+      const [to = '', about = ''] = rest.map((x) => suspectRef(before, x));
+      const open = before.activeSuspectId;
+      if (open && open !== to && before.plants?.pairs.some((p) => p.to === to && p.about === about)) {
+        throw new Refused(`Nothing was said: you are still questioning ${nameOf(before, open)}, and you can tell ${nameOf(before, to)} `
+          + `this only with no interview open. Type "end"${before.orders ? ' (or "end <order>")' : ''}, then "plant ${to} ${about}".`);
+      }
+      const after = session.plant(to, about);
+      game.placeId = after.suspects.find((s) => s.id === to)!.home;
+      print(`You tell ${nameOf(after, to)} that ${nameOf(after, about)} has named them.`);
+      changes(print, before, after);
+      const more = plantHint(after, to);
       if (more) print(more);
+      if (after.orders && !before.activeSuspectId) print(HOW_TO_ORDER);
       return true;
     }
     case 'end': {
-      const after = await session.end(parseOrder(rest));
+      const given = parseOrder(before, rest);
+      if (given && !before.activeSuspectId) {
+        throw new Refused('An order is given as you finish with somebody, and no interview is open. Question somebody first, '
+          + `then "end ${rest.join(' ')}".`);
+      }
+      const after = await session.end(given);
+      if (given) print(orderGiven(after, given));
       print(`You have finished questioning ${nameOf(before, before.activeSuspectId!)}. The household can now talk among themselves.`);
       changes(print, before, after);
       return true;
@@ -295,7 +342,7 @@ async function play(game: Game, command: string, rest: string[], show: string[],
       return false;
     }
     case 'accuse': {
-      const after = session.accuse(rest[0] ?? '', rest[1] ?? '');
+      const after = session.accuse(suspectRef(before, rest[0]), rest[1] ?? '');
       changes(print, before, after);
       ending(print, after);
       return true;
@@ -328,7 +375,7 @@ export async function turn(argv: string[], options: TurnOptions = {}): Promise<n
       return 0;
     }
     const game = load(path, args, options);
-    if (await play(game, command, rest, args.show, print)) store(dir, path, game);
+    if (await play(game, command, rest, args, print)) store(dir, path, game);
     return 0;
   } catch (err) {
     if (!(err instanceof Refused) && !(err instanceof GameError)) throw err;
