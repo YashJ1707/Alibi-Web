@@ -1,13 +1,14 @@
 // One running game. The CLI and the server drive the engine through this.
 import { randomUUID } from 'node:crypto';
 import { GameError } from '../engine/errors.ts';
+import { hasFired, isDead } from '../engine/events.ts';
 import * as engine from '../engine/game.ts';
 import { messageOptions, validateMessage, validateReply } from '../engine/rules.ts';
 import type { Checked } from '../engine/rules.ts';
-import type { CaseFile, GameState, Message, MoveOption, Reply } from '../engine/types.ts';
+import type { CaseFile, GameState, GivenOrder, Message, MoveOption, Reply } from '../engine/types.ts';
 import { toPlayerView } from '../engine/view.ts';
 import type { PlayerView } from '../engine/view.ts';
-import { fallbackLine, lineProblem, tidyLine } from './lineCheck.ts';
+import { fallbackLine, lineProblem, secretProblem, tidyLine } from './lineCheck.ts';
 import type { LlmClient, LlmRequest } from './llm.ts';
 import { fileLogger } from './log.ts';
 import type { CallLog, Logger } from './log.ts';
@@ -67,8 +68,18 @@ export class GameSession {
     return this.view;
   }
 
-  /** Asks one question. Talking to someone new first ends the current interrogation. */
-  async talk(suspectId: string, text: string, showIds: string[] = []): Promise<PlayerView> {
+  /** Tells a suspect that another has named them. Not a question. */
+  plant(suspectId: string, about: string): PlayerView {
+    this.assertIdle();
+    this.state = engine.plant(this.caseFile, this.state, suspectId, about);
+    return this.view;
+  }
+
+  /**
+   * Asks one question. Talking to someone new first ends the current interrogation, with order if
+   * one is given. If the round that follows kills the one to be asked, nothing is asked.
+   */
+  async talk(suspectId: string, text: string, showIds: string[] = [], order?: GivenOrder): Promise<PlayerView> {
     return this.exclusive(async () => {
       const question = text.trim();
       if (!question || question.length > MAX_QUESTION) {
@@ -78,7 +89,10 @@ export class GameSession {
       if (active && active !== suspectId) {
         // Refuse a bad request before it ends the interrogation in progress.
         engine.beginQuestion(this.caseFile, { ...this.state, active: null }, suspectId, showIds);
-        await this.closeInterrogation();
+        await this.closeInterrogation(order);
+        if (isDead(this.state, suspectId)) return this.view;
+      } else if (order) {
+        throw new GameError('An order is given as you finish with somebody.');
       }
       const turn = engine.beginQuestion(this.caseFile, this.state, suspectId, showIds);
       const input = buildReplyInput(this.caseFile, turn.state, suspectId, { question, shownIds: showIds, options: turn.options });
@@ -101,28 +115,33 @@ export class GameSession {
   }
 
   /** Ends the interrogation and runs the one message round it earns. */
-  async end(): Promise<PlayerView> {
+  async end(order?: GivenOrder): Promise<PlayerView> {
     return this.exclusive(async () => {
-      await this.closeInterrogation();
+      await this.closeInterrogation(order);
       return this.view;
     });
   }
 
-  private async closeInterrogation(): Promise<void> {
+  private async closeInterrogation(order?: GivenOrder): Promise<void> {
     const closed = engine.endInterrogation(this.state);
     const interviewed = closed.interviewed;
     if (!interviewed) {
+      if (order) throw new GameError('You asked nothing, so there is no order to give.');
       this.state = closed.state;
       return;
     }
-    const before = closed.state;
+    const before = engine.applyOrder(this.caseFile, closed.state, order);
     // All suspects decide at once, from the same state.
     const results = await Promise.all(this.caseFile.suspects.map(async (s) => {
       const options = messageOptions(this.caseFile, before, s.id);
       if (!options.length) return { id: s.id, asked: null };
       const input = buildMessageInput(this.caseFile, before, s.id, interviewed, options);
-      const asked = await this.ask<Message | null>('message', s.id, input, messageSchema(options),
-        (raw) => validateMessage(this.caseFile, options, raw));
+      const asked = await this.ask<Message | null>('message', s.id, input, messageSchema(options), (raw) => {
+        const checked = validateMessage(this.caseFile, options, raw);
+        if (!checked.ok || !checked.value) return checked;
+        const reason = this.tellsTooMuch(before, checked.value.line, checked.value.claimIds);
+        return reason ? { ok: false, reason } : checked;
+      });
       return { id: s.id, asked };
     }));
     const messages = results.flatMap((r) => (r.asked?.value ? [{ ...r.asked.value, from: r.id }] : []));
@@ -148,9 +167,15 @@ export class GameSession {
       // A line that carries a claim is left exactly as the model wrote it.
       const line = checked.value.claimIds.length ? checked.value.line : tidyLine(checked.value.line, question, names);
       const carried = this.caseFile.claims.filter((x) => checked.value.claimIds.includes(x.id)).map((x) => x.text);
-      const reason = lineProblem(line, { ...context, carried });
+      const reason = lineProblem(line, { ...context, carried }) ?? this.tellsTooMuch(state, line, checked.value.claimIds);
       return reason ? { ok: false, reason } : { ok: true, value: { ...checked.value, line } };
     };
+  }
+
+  private tellsTooMuch(state: GameState, line: string, carried: string[]): string | null {
+    const open = new Set([...state.notebook.clueIds, ...state.notebook.claimIds, ...carried]);
+    return secretProblem(line, this.caseFile.secretWords ?? [],
+      (id) => (id.startsWith('event:') ? hasFired(state, id.slice('event:'.length)) : open.has(id)));
   }
 
   /** One call, retried once. */
@@ -190,7 +215,7 @@ export class GameSession {
   }
 
   private name(suspectId: string): string {
-    return engine.shortName(this.caseFile.suspects.find((s) => s.id === suspectId)!);
+    return engine.calledNow(this.caseFile, this.state, this.caseFile.suspects.find((s) => s.id === suspectId)!);
   }
 
   private assertIdle() {

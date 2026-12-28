@@ -1,7 +1,7 @@
 // Checks a saved game against its case before it is played on. A save is a file on disk, so
 // nothing in it is taken on trust: exact fields, and only ids the case has.
 import { propList } from './props.ts';
-import type { CaseFile, Exchange, GameState, MessageRecord, Notice, Source, SuspectState } from './types.ts';
+import type { CaseFile, Exchange, GameState, GivenOrder, MessageRecord, Notice, Source, SuspectState } from './types.ts';
 
 type Obj = Record<string, unknown>;
 
@@ -31,7 +31,9 @@ export function checkState(c: CaseFile, data: unknown): GameState {
   const itemIds = new Set([...clueIds, ...claimIds]);
   const suspectIds = new Set(c.suspects.map((x) => x.id));
   const propIds = new Set(c.places.flatMap((p) => propList(p).map((x) => x.prop.id)));
-  const knownIds = new Set([...itemIds, ...c.suspects.map((s) => `msg:${s.id}`)]);
+  const pairs = c.plants?.pairs ?? [];
+  const knownIds = new Set([...itemIds, ...c.suspects.map((s) => `msg:${s.id}`), ...pairs.map((p) => `plant:${p.about}`)]);
+  const eventIds = new Set(c.events?.map((e) => e.id));
   const ids = (v: unknown, allowed: Set<string>) => list(v, (x) => oneOf<string>(x, allowed));
   const moves = ['protect', 'accuse', 'share', 'withhold', 'change_story'] as const;
 
@@ -42,7 +44,7 @@ export function checkState(c: CaseFile, data: unknown): GameState {
       return { via, afterSpeakingTo: oneOf<string>(o.afterSpeakingTo, suspectIds) };
     }
     obj(v, ['via']);
-    return { via: oneOf(via, ['shown', 'said'] as const) };
+    return { via: oneOf(via, ['shown', 'said', 'planted'] as const) };
   };
   const exchange = (v: unknown): Exchange => {
     const o = obj(v, ['question', 'shownIds', 'line', 'move', 'claimIds', 'revealedIds']);
@@ -60,7 +62,11 @@ export function checkState(c: CaseFile, data: unknown): GameState {
   };
   const notice = (v: unknown): Notice => {
     const o = obj(v, ['id', 'kind', 'text'], ['seen']);
-    const out: Notice = { id: int(o.id), kind: oneOf(o.kind, ['broken', 'story', 'confession', 'seen', 'silent', 'verdict'] as const), text: text(o.text) };
+    const out: Notice = {
+      id: int(o.id),
+      kind: oneOf(o.kind, ['broken', 'story', 'confession', 'seen', 'silent', 'verdict', 'event', 'warning', 'death', 'overheard'] as const),
+      text: text(o.text),
+    };
     if (o.seen !== undefined) {
       const s = obj(o.seen, ['round', 'from', 'to']);
       out.seen = { round: int(s.round), from: oneOf<string>(s.from, suspectIds), to: oneOf<string>(s.to, suspectIds) };
@@ -71,7 +77,7 @@ export function checkState(c: CaseFile, data: unknown): GameState {
   const o = obj(data, [
     'gameId', 'caseId', 'status', 'questionsLeft', 'accusationsLeft', 'notebook', 'examined', 'broken', 'retired',
     'wronglyAccused', 'active', 'round', 'notices', 'suspects',
-  ]);
+  ], ['fired', 'plantsLeft', 'planted', 'overheard', 'dead', 'order']);
   const notebook = obj(o.notebook, ['clueIds', 'claimIds']);
   let active: GameState['active'] = null;
   if (o.active !== null) {
@@ -89,7 +95,45 @@ export function checkState(c: CaseFile, data: unknown): GameState {
     }];
   }));
   if (o.caseId !== c.id) bad();
+  const once = (keys: string[]) => (new Set(keys).size === keys.length ? keys : bad());
+  const added: Partial<GameState> = {};
+  if (o.fired !== undefined) {
+    added.fired = list(o.fired, (v) => {
+      const f = obj(v, ['id', 'round']);
+      return { id: oneOf<string>(f.id, eventIds), round: int(f.round, int(o.round) + 1) };
+    });
+    once(added.fired.map((f) => f.id));
+  }
+  if (o.plantsLeft !== undefined) added.plantsLeft = int(o.plantsLeft, c.plants ? c.plants.count : bad());
+  if (o.planted !== undefined) {
+    added.planted = list(o.planted, (v) => {
+      const p = obj(v, ['to', 'about'], ['fresh']);
+      if (!pairs.some((x) => x.to === p.to && x.about === p.about)) bad();
+      if (p.fresh !== undefined && p.fresh !== true) bad();
+      return { to: text(p.to), about: text(p.about), ...(p.fresh ? { fresh: true } : {}) };
+    });
+    once(added.planted.map((p) => `${p.to}:${p.about}`));
+  }
+  if (o.overheard !== undefined) {
+    const noted = new Set(ids(notebook.claimIds, claimIds));
+    added.overheard = once(ids(o.overheard, noted));
+  }
+  if (o.dead !== undefined) {
+    // Only somebody a death that has happened was for.
+    const killed = new Set(c.events?.filter((e) => added.fired?.some((f) => f.id === e.id)).flatMap((e) => e.dies ?? []));
+    added.dead = once(ids(o.dead, killed));
+    if (added.dead.length > 1) bad();
+  }
+  if (o.order !== undefined) {
+    const g = obj(o.order, ['kind', 'suspectIds']);
+    const kind = oneOf<GivenOrder['kind']>(g.kind, new Set(c.orders));
+    const named = once(ids(g.suspectIds, suspectIds));
+    if (named.length !== (kind === 'guard' ? 1 : 2)) bad();
+    added.order = { kind, suspectIds: named };
+  }
+
   return {
+    ...added,
     gameId: text(o.gameId),
     caseId: c.id,
     status: oneOf(o.status, ['playing', 'solved', 'failed'] as const),

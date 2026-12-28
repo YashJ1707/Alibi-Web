@@ -5,14 +5,18 @@ import type { Mood } from '../../../engine/view.ts';
 import type { Mouth } from '../speaking.ts';
 import './characters.css';
 import { Face } from './Face.tsx';
+import { anusuya, anusuyaStanding } from './anusuya.tsx';
 import { baban, babanStanding } from './baban.tsx';
 import { caetano, caetanoStanding } from './caetano.tsx';
 import { CuffedArms } from './Cuffs.tsx';
+import { dattaram, dattaramStanding } from './dattaram.tsx';
 import { dinbai, dinbaiStanding } from './dinbai.tsx';
 import { edulji, eduljiStanding } from './edulji.tsx';
 import { leela, leelaStanding } from './leela.tsx';
 import { Foot, Hand, LAMP, ROSE, SHADE } from './parts.tsx';
 import type { Figure, Standing } from './parts.tsx';
+import { rekha, rekhaStanding } from './rekha.tsx';
+import { tony, tonyStanding } from './tony.tsx';
 
 const meera: Figure = {
   skin: '#c98d66',
@@ -201,7 +205,7 @@ const rohit: Figure = {
   ),
 };
 
-const FIGURES: Record<string, Figure> = { meera, kusum, anand, rohit, leela, dinbai, caetano, baban, edulji };
+const FIGURES: Record<string, Figure> = { meera, kusum, anand, rohit, leela, dinbai, caetano, baban, edulji, rekha, tony, anusuya, dattaram };
 
 const HEAD_SCALE = 0.56;
 
@@ -211,6 +215,10 @@ const STANDING: Record<string, Standing> = {
   caetano: caetanoStanding,
   baban: babanStanding,
   edulji: eduljiStanding,
+  rekha: rekhaStanding,
+  tony: tonyStanding,
+  anusuya: anusuyaStanding,
+  dattaram: dattaramStanding,
   // Knee-length kurta and churidar.
   meera: {
     crown: 34,

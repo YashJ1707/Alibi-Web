@@ -1,6 +1,7 @@
 // Hand-written runtime validation of the case file shape and its references.
 import type {
-  CaseDraft, CastRecipe, Claim, ClaimMove, Clue, Exhibit, ExhibitKind, Gate, IntroPanel, Lead, Place, Prop, SuspectFile,
+  CaseDraft, CaseEvent, CastRecipe, Claim, ClaimMove, Clue, Condition, EventKind, Exhibit, ExhibitKind, Gate, IntroPanel,
+  Lead, Order, Place, Prop, SuspectFile,
 } from './types.ts';
 import { propList } from './props.ts';
 
@@ -8,6 +9,8 @@ type Obj = Record<string, unknown>;
 
 const CLAIM_MOVES: ClaimMove[] = ['protect', 'accuse', 'share', 'change_story'];
 const EXHIBIT_KINDS: ExhibitKind[] = ['photo', 'phone', 'receipt', 'document', 'diary', 'object'];
+const ORDERS: Order[] = ['guard', 'apart', 'listen'];
+const EVENT_KINDS: EventKind[] = ['change', 'warning', 'death', 'reveal'];
 
 export function fail(path: string, expected: string): never {
   throw new Error(`Case file: ${path} must be ${expected}`);
@@ -38,24 +41,100 @@ function list<T>(v: unknown, path: string, item: (x: unknown, p: string) => T): 
 const strings = (v: unknown, path: string): string[] => list(v, path, str);
 
 const gate = (v: unknown, path: string): Gate => list(v, path, strings);
+function oneOf<T extends string>(v: unknown, path: string, allowed: readonly T[]): T {
+  const value = str(v, path) as T;
+  if (!allowed.includes(value)) fail(path, `one of ${allowed.join(', ')}`);
+  return value;
+}
+/** The field read with item when it is there, else nothing to spread. */
+function opt<K extends string, T>(o: Obj, key: K, path: string, item: (x: unknown, p: string) => T): { [P in K]?: T } {
+  return (o[key] === undefined ? {} : { [key]: item(o[key], path ? `${path}.${key}` : key) }) as { [P in K]?: T };
+}
+
+function condition(v: unknown, path: string): Condition {
+  const o = obj(v, path, [
+    'round', 'questions', 'holds', 'lacks', 'knows', 'messaged', 'planted', 'event', 'notEvent', 'since', 'guarded', 'apart',
+  ]);
+  if (!Object.keys(o).length) fail(path, 'a condition with at least one field');
+  return {
+    ...opt(o, 'round', path, num),
+    ...opt(o, 'questions', path, num),
+    ...opt(o, 'holds', path, strings),
+    ...opt(o, 'lacks', path, strings),
+    ...opt(o, 'knows', path, (x, p) => {
+      const k = obj(x, p, ['suspect', 'ids']);
+      return { suspect: str(k.suspect, `${p}.suspect`), ids: strings(k.ids, `${p}.ids`) };
+    }),
+    ...opt(o, 'messaged', path, (x, p) => {
+      const m = obj(x, p, ['from', 'to']);
+      return { from: str(m.from, `${p}.from`), to: str(m.to, `${p}.to`) };
+    }),
+    ...opt(o, 'planted', path, pairing),
+    ...opt(o, 'event', path, str),
+    ...opt(o, 'notEvent', path, str),
+    ...opt(o, 'since', path, (x, p) => {
+      const s = obj(x, p, ['event', 'rounds']);
+      const rounds = num(s.rounds, `${p}.rounds`);
+      if (rounds < 1) fail(`${p}.rounds`, 'at least 1');
+      return { event: str(s.event, `${p}.event`), rounds };
+    }),
+    ...opt(o, 'guarded', path, str),
+    ...opt(o, 'apart', path, (x, p): [string, string] => {
+      const two = strings(x, p);
+      if (two.length !== 2 || two[0] === two[1]) fail(p, 'two different suspect ids');
+      return [two[0]!, two[1]!];
+    }),
+  };
+}
+const conditions = (v: unknown, path: string): Condition[] => list(v, path, condition);
+
+function pairing(v: unknown, path: string): { to: string; about: string } {
+  const o = obj(v, path, ['to', 'about']);
+  return { to: str(o.to, `${path}.to`), about: str(o.about, `${path}.about`) };
+}
+
+function caseEvent(v: unknown, path: string): CaseEvent {
+  const o = obj(v, path, ['id', 'at', 'when', 'unless', 'notice', 'kind', 'dies', 'warnedBy', 'card', 'harm']);
+  return {
+    id: str(o.id, `${path}.id`),
+    at: oneOf(o.at, `${path}.at`, ['now', 'round'] as const),
+    when: conditions(o.when, `${path}.when`),
+    ...opt(o, 'unless', path, conditions),
+    ...opt(o, 'notice', path, str),
+    kind: oneOf(o.kind, `${path}.kind`, EVENT_KINDS),
+    ...opt(o, 'dies', path, str),
+    ...opt(o, 'warnedBy', path, str),
+    ...opt(o, 'harm', path, (x, p): true => (x === true ? true : fail(p, 'true, or left out'))),
+    ...opt(o, 'card', path, (x, p) => {
+      const k = obj(x, p, ['suspectId', 'name', 'role', 'intro']);
+      return { suspectId: str(k.suspectId, `${p}.suspectId`), ...opt(k, 'name', p, str), ...opt(k, 'role', p, str), ...opt(k, 'intro', p, str) };
+    }),
+  };
+}
 
 function prop(v: unknown, path: string, nested = false): Prop {
   // One level only: a prop inside another may not hold props itself.
-  const o = obj(v, path, ['id', 'name', 'text', 'clueIds', 'after', ...(nested ? [] : ['inside'])]);
+  const o = obj(v, path, ['id', 'name', 'text', 'clueIds', 'after', 'onEvent', 'untilEvent', ...(nested ? [] : ['inside'])]);
   const out: Prop = {
     id: str(o.id, `${path}.id`), name: str(o.name, `${path}.name`), text: str(o.text, `${path}.text`),
     clueIds: strings(o.clueIds, `${path}.clueIds`),
   };
   if (o.inside !== undefined) out.inside = list(o.inside, `${path}.inside`, (x, p) => prop(x, p, true));
   if (o.after !== undefined) out.after = str(o.after, `${path}.after`);
+  if (o.onEvent !== undefined) out.onEvent = str(o.onEvent, `${path}.onEvent`);
+  if (o.untilEvent !== undefined) out.untilEvent = str(o.untilEvent, `${path}.untilEvent`);
   return out;
 }
 
 function place(v: unknown, path: string): Place {
-  const o = obj(v, path, ['id', 'name', 'text', 'exits', 'props']);
+  const o = obj(v, path, ['id', 'name', 'text', 'exits', 'props', 'after']);
   return {
     id: str(o.id, `${path}.id`), name: str(o.name, `${path}.name`), text: str(o.text, `${path}.text`),
     exits: strings(o.exits, `${path}.exits`), props: list(o.props, `${path}.props`, (x, p) => prop(x, p)),
+    ...opt(o, 'after', path, (x, p) => list(x, p, (y, q) => {
+      const a = obj(y, q, ['event', 'text']);
+      return { event: str(a.event, `${q}.event`), text: str(a.text, `${q}.text`) };
+    })),
   };
 }
 
@@ -131,7 +210,7 @@ function lead(v: unknown, path: string): Lead {
 }
 
 function claim(v: unknown, path: string): Claim {
-  const o = obj(v, path, ['id', 'speakerId', 'text', 'truth', 'moves', 'targetId', 'unlock', 'replaces', 'brokenBy', 'reveals']);
+  const o = obj(v, path, ['id', 'speakerId', 'text', 'truth', 'moves', 'targetId', 'unlock', 'replaces', 'brokenBy', 'reveals', 'closedBy']);
   if (typeof o.truth !== 'boolean') fail(`${path}.truth`, 'a boolean');
   const moves = list(o.moves, `${path}.moves`, (m, p) => {
     const move = str(m, p) as ClaimMove;
@@ -150,6 +229,7 @@ function claim(v: unknown, path: string): Claim {
   if (o.replaces !== undefined) out.replaces = strings(o.replaces, `${path}.replaces`);
   if (o.brokenBy !== undefined) out.brokenBy = strings(o.brokenBy, `${path}.brokenBy`);
   if (o.reveals !== undefined) out.reveals = strings(o.reveals, `${path}.reveals`);
+  if (o.closedBy !== undefined) out.closedBy = str(o.closedBy, `${path}.closedBy`);
   return out;
 }
 
@@ -157,11 +237,39 @@ export function parseCase(data: unknown): CaseDraft {
   const o = obj(data, 'root', [
     'id', 'title', 'tagline', 'basedOn', 'brief', 'intro', 'common', 'limits', 'motives', 'clues', 'startPlaceId',
     'startClueIds', 'places', 'suspects', 'claims', 'leads', 'timeline', 'solution',
+    'warning', 'orders', 'plants', 'reveal', 'events', 'afterword', 'messages', 'secretWords', 'pushes',
   ]);
   const brief = obj(o.brief, 'brief', ['where', 'when', 'text', 'startTime']);
   const limits = obj(o.limits, 'limits', ['questions', 'accusations', 'wrongAccusationCost']);
   const solution = obj(o.solution, 'solution', ['culpritId', 'motiveId', 'proofIds', 'explain']);
   return {
+    ...opt(o, 'warning', '', str),
+    ...opt(o, 'orders', '', (x, p) => list(x, p, (y, q) => oneOf(y, q, ORDERS))),
+    ...opt(o, 'plants', '', (x, p) => {
+      const q = obj(x, p, ['count', 'pairs']);
+      return { count: num(q.count, `${p}.count`), pairs: list(q.pairs, `${p}.pairs`, pairing) };
+    }),
+    ...opt(o, 'reveal', '', (x, p) => {
+      const r = obj(x, p, ['art', 'text']);
+      return { art: str(r.art, `${p}.art`), text: strings(r.text, `${p}.text`) };
+    }),
+    ...opt(o, 'events', '', (x, p) => list(x, p, caseEvent)),
+    ...opt(o, 'afterword', '', (x, p) => list(x, p, (y, q) => {
+      const a = obj(y, q, ['when', 'text']);
+      return { ...opt(a, 'when', q, conditions), text: str(a.text, `${q}.text`) };
+    })),
+    ...opt(o, 'messages', '', (x, p) => oneOf(x, p, ['statements'] as const)),
+    ...opt(o, 'secretWords', '', (x, p) => list(x, p, (y, q) => {
+      const s = obj(y, q, ['words', 'allow']);
+      return { words: strings(s.words, `${q}.words`), allow: strings(s.allow, `${q}.allow`) };
+    })),
+    ...opt(o, 'pushes', '', (x, p) => list(x, p, (y, q) => {
+      const u = obj(y, q, ['from', 'to', 'claimIds', 'until']);
+      return {
+        from: str(u.from, `${q}.from`), to: str(u.to, `${q}.to`), claimIds: strings(u.claimIds, `${q}.claimIds`),
+        ...opt(u, 'until', q, num),
+      };
+    })),
     id: str(o.id, 'id'),
     title: str(o.title, 'title'),
     tagline: str(o.tagline, 'tagline'),
@@ -229,6 +337,62 @@ export function referenceErrors(c: CaseDraft): string[] {
     ids.filter((id) => !set.has(id)).forEach((id) => errors.push(`${where} refers to unknown id "${id}"`));
   };
   const known = new Set([...clueIds, ...claimIds]);
+  const eventIds = new Set(c.events?.map((x) => x.id));
+  const pairs = c.plants?.pairs ?? [];
+  unique(c.events?.map((x) => x.id) ?? [], 'event');
+
+  /** An id in a gate or a condition, which may stand for a message, an event or a planted word. */
+  const needKnown = (id: string, where: string, prefixes: string[], heldBy?: string) => {
+    if (prefixes.includes('msg:') && id.startsWith('msg:')) need(suspectIds, [id.slice(4)], where);
+    else if (prefixes.includes('event:') && id.startsWith('event:')) need(eventIds, [id.slice(6)], where);
+    else if (prefixes.includes('plant:') && id.startsWith('plant:')) {
+      if (!pairs.some((p) => p.about === id.slice(6) && p.to === heldBy)) {
+        errors.push(`${where} refers to "${id}", which nobody can plant with ${heldBy}`);
+      }
+    } else need(known, [id], where);
+  };
+  const needPair = (p: { to: string; about: string }, where: string) => {
+    if (!pairs.some((x) => x.to === p.to && x.about === p.about)) errors.push(`${where} refers to a pair not in plants (${p.to}, ${p.about})`);
+  };
+  const needConditions = (list: Condition[] | undefined, where: string) => {
+    for (const x of list ?? []) {
+      need(known, [...(x.holds ?? []), ...(x.lacks ?? [])], where);
+      if (x.knows) {
+        need(suspectIds, [x.knows.suspect], where);
+        x.knows.ids.forEach((id) => needKnown(id, where, ['msg:', 'plant:'], x.knows!.suspect));
+      }
+      if (x.messaged) need(suspectIds, [x.messaged.from, x.messaged.to], where);
+      if (x.planted) needPair(x.planted, where);
+      need(eventIds, [x.event, x.notEvent, x.since?.event].filter((id) => id !== undefined), where);
+      need(suspectIds, [...(x.guarded === undefined ? [] : [x.guarded]), ...(x.apart ?? [])], where);
+      if (x.guarded !== undefined && !c.orders?.includes('guard')) errors.push(`${where} reads a guard, which orders does not offer`);
+      if (x.apart && !c.orders?.includes('apart')) errors.push(`${where} reads apart, which orders does not offer`);
+    }
+  };
+
+  for (const p of pairs) {
+    need(suspectIds, [p.to, p.about], 'plants');
+    if (p.to === p.about) errors.push(`plants tells ${p.to} about themselves`);
+  }
+  unique(pairs.map((p) => `${p.to}/${p.about}`), 'plant pair');
+  for (const e of c.events ?? []) {
+    const where = `event ${e.id}`;
+    needConditions(e.when, where);
+    needConditions(e.unless, where);
+    if (e.dies !== undefined) need(suspectIds, [e.dies], `${where} dies`);
+    if (e.warnedBy !== undefined) need(eventIds, [e.warnedBy], `${where} warnedBy`);
+    if (e.card) need(suspectIds, [e.card.suspectId], `${where} card`);
+  }
+  for (const id of circular(c)) errors.push(`event ${id} depends on itself, through other events`);
+  c.afterword?.forEach((x, i) => needConditions(x.when, `afterword[${i}]`));
+  c.secretWords?.forEach((x, i) => x.allow.forEach((id) => needKnown(id, `secretWords[${i}] allow`, ['event:'])));
+  c.pushes?.forEach((x, i) => {
+    const where = `pushes[${i}]`;
+    need(suspectIds, [x.from, x.to], where);
+    need(known, x.claimIds, where);
+    const sender = c.suspects.find((s) => s.id === x.from);
+    if (sender && !sender.canMessage.includes(x.to)) errors.push(`${where}: ${x.from} cannot message ${x.to}`);
+  });
 
   need(clueIds, c.startClueIds, 'startClueIds');
   for (const p of c.places) {
@@ -237,11 +401,13 @@ export function referenceErrors(c: CaseDraft): string[] {
     if (p.exits.includes(p.id)) errors.push(`place ${p.id} has an exit to itself`);
     for (const { prop: x, siblings } of propList(p)) {
       need(clueIds, x.clueIds, `prop ${x.id}`);
+      need(eventIds, [x.onEvent, x.untilEvent].filter((id) => id !== undefined), `prop ${x.id}`);
       if (x.after !== undefined && (x.after === x.id || !siblings.some((s) => s.id === x.after))) {
         errors.push(`prop ${x.id} is after "${x.after}", which is not a prop beside it`);
       }
     }
   }
+  for (const p of c.places) need(eventIds, p.after?.map((x) => x.event) ?? [], `place ${p.id} after`);
   need(placeIds, [c.startPlaceId], 'startPlaceId');
   if (c.intro.length < 3 || c.intro.length > 8) errors.push('intro needs 3 to 8 panels');
   c.intro.forEach((x) => need(suspectIds, x.suspectIds ?? [], `intro panel ${x.id}`));
@@ -249,7 +415,7 @@ export function referenceErrors(c: CaseDraft): string[] {
     for (const [field, value] of [['opens', x.opens], ['closes', x.closes]] as const) {
       if (value === undefined) continue;
       if (!value.length || value.some((conj) => !conj.length)) errors.push(`lead ${x.id} ${field} is empty or has an empty conjunction`);
-      need(known, value.flat(), `lead ${x.id} ${field}`);
+      value.flat().forEach((id) => needKnown(id, `lead ${x.id} ${field}`, ['event:']));
     }
   }
   c.suspects.forEach((s) => {
@@ -269,11 +435,9 @@ export function referenceErrors(c: CaseDraft): string[] {
     if (!x.truth && !x.brokenBy?.length) errors.push(`${where} is a lie with no brokenBy (unbreakable)`);
     for (const conj of x.unlock ?? []) {
       if (conj.length === 0) errors.push(`${where} unlock has an empty conjunction`);
-      for (const id of conj) {
-        if (id.startsWith('msg:')) need(suspectIds, [id.slice(4)], `${where} unlock`);
-        else need(known, [id], `${where} unlock`);
-      }
+      for (const id of conj) needKnown(id, `${where} unlock`, ['msg:', 'event:', 'plant:'], x.speakerId);
     }
+    if (x.closedBy !== undefined) need(eventIds, [x.closedBy], `${where} closedBy`);
     need(claimIds, x.replaces ?? [], `${where} replaces`);
     for (const id of x.replaces ?? []) {
       const old = c.claims.find((y) => y.id === id);
@@ -295,4 +459,22 @@ export function referenceErrors(c: CaseDraft): string[] {
   explained.filter((id) => !c.solution.proofIds.includes(id)).forEach((id) => errors.push(`solution.explain has "${id}", which is not a proof`));
   c.solution.proofIds.filter((id) => !explained.includes(id)).forEach((id) => errors.push(`solution.explain does not cover proof ${id}`));
   return errors;
+}
+
+/** The events that wait, through others, for themselves. notEvent and unless wait for nothing. */
+function circular(c: CaseDraft): string[] {
+  const waits = new Map((c.events ?? []).map((e) => [e.id, [
+    ...e.when.flatMap((x) => [x.event, x.since?.event]), e.warnedBy,
+  ].filter((id) => id !== undefined)]));
+  return [...waits.keys()].filter((start) => {
+    const seen = new Set<string>();
+    const next = [...waits.get(start)!];
+    while (next.length) {
+      const id = next.pop()!;
+      if (id === start) return true;
+      if (!seen.has(id)) next.push(...(waits.get(id) ?? []));
+      seen.add(id);
+    }
+    return false;
+  });
 }

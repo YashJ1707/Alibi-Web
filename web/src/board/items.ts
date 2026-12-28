@@ -14,6 +14,7 @@ export interface Item {
   suspect?: Suspect;
   clue?: Notebook['clues'][number];
   claim?: Notebook['claims'][number];
+  dead?: true;
 }
 
 export function itemsOf(view: PlayerView): Item[] {
@@ -21,7 +22,7 @@ export function itemsOf(view: PlayerView): Item[] {
   const victim = view.intro.find((p) => p.id === 'victim') ?? view.intro[0];
   return [
     ...(victim ? [{ id: 'v:victim', kind: 'victim' as const, title: victim.title, text: victim.text }] : []),
-    ...view.suspects.map((s) => ({ id: `p:${s.id}`, kind: 'suspect' as const, title: s.name, text: `${s.role}, ${s.age}. ${s.intro}`, suspect: s })),
+    ...view.suspects.map((s) => ({ id: `p:${s.id}`, kind: 'suspect' as const, title: s.name, text: `${s.role}, ${s.age}. ${s.intro}`, suspect: s, ...(view.dead?.includes(s.id) ? { dead: true as const } : {}) })),
     ...view.notebook.clues.map((c) => ({ id: `c:${c.id}`, kind: 'clue' as const, title: c.name, text: c.text, clue: c })),
     ...view.notebook.claims.map((c) => {
       const speaker = view.suspects.find((s) => s.id === c.speakerId);

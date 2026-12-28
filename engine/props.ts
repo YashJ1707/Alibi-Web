@@ -17,8 +17,13 @@ export function propList(place: Place): ListedProp[] {
   ]);
 }
 
-/** Visible once the prop it is inside and the one it comes after have both been examined. */
-export function visibleProps(place: Place, examined: ReadonlySet<string>): ListedProp[] {
+/**
+ * Visible once the prop it is inside and the one it comes after have both been examined, and while
+ * the events it waits for and lasts until allow (fired: event ids).
+ */
+export function visibleProps(place: Place, examined: ReadonlySet<string>, fired: ReadonlySet<string> = new Set()): ListedProp[] {
+  const absent = (p: Prop) => (p.onEvent !== undefined && !fired.has(p.onEvent)) || (p.untilEvent !== undefined && fired.has(p.untilEvent));
   return propList(place)
-    .filter(({ prop, parent }) => (!parent || examined.has(parent.id)) && (!prop.after || examined.has(prop.after)));
+    .filter(({ prop, parent }) => !absent(prop) && (!parent || (examined.has(parent.id) && !absent(parent)))
+      && (!prop.after || examined.has(prop.after)));
 }

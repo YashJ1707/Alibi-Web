@@ -14,6 +14,8 @@ export interface Sound {
   sting: () => void;
   /** Under the confession's stamp. */
   chord: () => void;
+  /** Low and long, for a death and for the reveal. */
+  toll: () => void;
   // The closing scene's, by the names it asks for them.
   signature: () => void;
   stamp: () => void;
@@ -212,6 +214,10 @@ export function createSound(store: () => Pick<Storage, 'getItem' | 'setItem'> = 
       // Low and minor, and slow to die away.
       for (const [freq, gain] of [[73.4, 0.12], [110, 0.08], [174.6, 0.05]] as const) hit(0, 1.8, gain, freq, 'triangle');
       hit(0, 0.2, 0.14, 500, 'noise');
+    },
+    toll() {
+      for (const [freq, gain] of [[55, 0.18], [58.3, 0.08], [110, 0.05]] as const) hit(0, 2.4, gain, freq, 'sine');
+      hit(0, 0.3, 0.07, 240, 'noise');
     },
     signature() {
       [0, 0.13, 0.24, 0.4].forEach((at) => hit(at, 0.1, 0.035, 2600, 'noise'));

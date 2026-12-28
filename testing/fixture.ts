@@ -29,3 +29,9 @@ export function fixtureSession(script?: FakeScript) {
   const s = new GameSession({ caseFile, client, logger: (e) => logs.push(e), gameId: 'test-game' });
   return { s, client, logs, caseFile };
 }
+
+/** The case for events, orders, plants and pushes. Uses the fixture's cast blocks. */
+export const EVENT_CASES = fileURLToPath(new URL('./events/cases', import.meta.url));
+export const lanternCase = (): CaseFile => loadCase('lantern', EVENT_CASES, FIXTURE_CAST);
+export const rawLantern = (): Record<string, unknown> =>
+  JSON.parse(readFileSync(new URL('./events/cases/lantern.json', import.meta.url), 'utf8')) as Record<string, unknown>;

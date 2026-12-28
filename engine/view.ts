@@ -1,11 +1,12 @@
 // The only object that may be sent to a browser. Built field by field: never spread a case object.
+import { afterwordFor, cardOf, firedIds, isDead, placeText, revealFired } from './events.ts';
 import { openLeads } from './leads.ts';
 import type { OpenLead } from './leads.ts';
 import { visibleProps } from './props.ts';
 import { detectiveReport, howSolved } from './report.ts';
 import type { How, Report } from './report.ts';
 import { isConfession, isWithdrawn, MAX_SHOWN } from './rules.ts';
-import type { CaseFile, Clue, Exhibit, GameState, IntroPanel, Notice, Status } from './types.ts';
+import type { CaseFile, Clue, Exhibit, GameState, IntroPanel, Notice, Order, Status } from './types.ts';
 
 export type { How, Rank, Report } from './report.ts';
 
@@ -40,11 +41,13 @@ export interface PlayerView {
   /** How many things may be shown with one question. */
   maxShown: number;
   motives: { id: string; label: string }[];
-  suspects: { id: string; name: string; age: number; role: string; intro: string; mood: Mood; home: string; look: string }[];
+  /** changed: an event has altered this card. */
+  suspects: { id: string; name: string; age: number; role: string; intro: string; mood: Mood; home: string; look: string; changed?: true }[];
   places: { id: string; name: string; text: string; exits: string[]; props: { id: string; name: string; examined: boolean; text: string | null; within?: string }[] }[];
   notebook: {
     clues: { id: string; name: string; text: string; exhibit?: Exhibit }[];
-    claims: { id: string; speakerId: string; text: string; brokenShown: boolean; retired: boolean }[];
+    /** overheard: passed between suspects, not yet told to you by its speaker. */
+    claims: { id: string; speakerId: string; text: string; brokenShown: boolean; retired: boolean; overheard?: true }[];
   };
   transcripts: Record<string, { question: string; shownIds: string[]; line: string; revealedIds: string[] }[]>;
   /** Only leads that have opened. */
@@ -60,7 +63,20 @@ export interface PlayerView {
     report: Report;
     timeline: { time: string; text: string }[];
     explain: Explained[];
+    /** The road not taken. Only for a case that has one. */
+    afterword?: string[];
   } | null;
+  // Each of these only when the case has it.
+  /** Content warning. */
+  warning?: string;
+  /** The orders that may be given as an interview ends. */
+  orders?: Order[];
+  /** What the player may still tell a suspect, and how many times. */
+  plants?: { left: number; pairs: { to: string; about: string }[] };
+  /** Suspect ids. */
+  dead?: string[];
+  /** Only once it has happened. */
+  reveal?: { art: string; text: string[] };
 }
 
 const DEFAULT_START = '06:40';
@@ -76,7 +92,8 @@ function explained(c: CaseFile, state: GameState, { id, text }: { id: string; te
 
 /** Derived only from things the player has already seen. */
 function mood(c: CaseFile, state: GameState, suspectId: string): Mood {
-  const said = c.claims.filter((x) => x.speakerId === suspectId && state.notebook.claimIds.includes(x.id));
+  const said = c.claims.filter((x) => x.speakerId === suspectId && state.notebook.claimIds.includes(x.id)
+    && !state.overheard?.includes(x.id));
   // Above all else: a culprit first accused for the wrong reason may still confess.
   if (said.some((x) => isConfession(c, x))) return 'sad';
   if (state.wronglyAccused.includes(suspectId)) return 'angry';
@@ -108,8 +125,21 @@ function panelView(x: IntroPanel): IntroPanel {
   };
 }
 
+/** Pairs the player can still use: both living, not yet said. */
+function plantsView(c: CaseFile, state: GameState) {
+  const pairs = c.plants!.pairs.filter((p) => !isDead(state, p.to) && !isDead(state, p.about)
+    && !state.planted?.some((x) => x.to === p.to && x.about === p.about));
+  return { left: state.plantsLeft ?? c.plants!.count, pairs: pairs.map((p) => ({ to: p.to, about: p.about })) };
+}
+
 export function toPlayerView(c: CaseFile, state: GameState): PlayerView {
+  const fired = firedIds(state);
   return {
+    ...(c.warning === undefined ? {} : { warning: c.warning }),
+    ...(c.orders ? { orders: [...c.orders] } : {}),
+    ...(c.plants ? { plants: plantsView(c, state) } : {}),
+    ...(state.dead?.length ? { dead: [...state.dead] } : {}),
+    ...(c.reveal && revealFired(c, state) ? { reveal: { art: c.reveal.art, text: [...c.reveal.text] } } : {}),
     gameId: state.gameId,
     caseId: c.id,
     title: c.title,
@@ -124,13 +154,16 @@ export function toPlayerView(c: CaseFile, state: GameState): PlayerView {
     accusationsLeft: state.accusationsLeft,
     maxShown: MAX_SHOWN,
     motives: c.motives.map((m) => ({ id: m.id, label: m.label })),
-    suspects: c.suspects.map((s) => ({
-      id: s.id, name: s.name, age: s.age, role: s.role, intro: s.intro, mood: mood(c, state, s.id),
-      home: s.home, look: s.look,
-    })),
+    suspects: c.suspects.map((s) => {
+      const card = cardOf(c, state, s);
+      return {
+        id: s.id, name: card.name, age: s.age, role: card.role, intro: card.intro, mood: mood(c, state, s.id),
+        home: s.home, look: s.look, ...(card.changed ? { changed: true as const } : {}),
+      };
+    }),
     places: c.places.map((p) => ({
-      id: p.id, name: p.name, text: p.text, exits: [...p.exits],
-      props: visibleProps(p, new Set(state.examined)).map(({ prop: x, parent }) => {
+      id: p.id, name: p.name, text: placeText(state, p), exits: [...p.exits],
+      props: visibleProps(p, new Set(state.examined), fired).map(({ prop: x, parent }) => {
         const examined = state.examined.includes(x.id);
         return { id: x.id, name: x.name, examined, text: examined ? x.text : null, ...(parent ? { within: parent.id } : {}) };
       }),
@@ -144,6 +177,7 @@ export function toPlayerView(c: CaseFile, state: GameState): PlayerView {
         return {
           id: claim.id, speakerId: claim.speakerId, text: claim.text,
           brokenShown: state.broken.includes(id), retired: isWithdrawn(c, state, id),
+          ...(state.overheard?.includes(id) ? { overheard: true as const } : {}),
         };
       }),
     },
@@ -151,7 +185,7 @@ export function toPlayerView(c: CaseFile, state: GameState): PlayerView {
       s.id,
       state.suspects[s.id]!.history.map((h) => ({ question: h.question, shownIds: [...h.shownIds], line: h.line, revealedIds: [...h.revealedIds] })),
     ])),
-    leads: openLeads(c, state.notebook),
+    leads: openLeads(c, state.notebook, state.fired),
     notices: state.notices.map((n) => ({
       id: n.id, kind: n.kind, text: n.text,
       ...(n.seen ? { seen: { round: n.seen.round, from: n.seen.from, to: n.seen.to } } : {}),
@@ -163,6 +197,7 @@ export function toPlayerView(c: CaseFile, state: GameState): PlayerView {
       report: detectiveReport(c, state),
       timeline: c.timeline.map((t) => ({ time: t.time, text: t.text })),
       explain: c.solution.explain.map((e) => explained(c, state, e)),
+      ...(c.afterword ? { afterword: afterwordFor(c, state) } : {}),
     },
   };
 }

@@ -85,6 +85,7 @@ export function App() {
     onMouth: sound.blip,
     onWalk: sound.footsteps,
     onStamp: (kind) => (kind === 'confession' ? sound.chord() : sound.sting()),
+    onToll: sound.toll,
     onCue: (cue) => sound[cue](),
     onAmbience: sound.ambience,
     onCut: sound.cut,

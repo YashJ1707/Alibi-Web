@@ -14,9 +14,10 @@ interface Props {
   onLeads: () => void;
   onBoard: () => void;
   onAccuse: () => void;
+  onExit: () => void;
 }
 
-export function Header({ view, busy, over, muted, onMute, voice, onNotebook, onLeads, onBoard, onAccuse }: Props) {
+export function Header({ view, busy, over, muted, onMute, voice, onNotebook, onLeads, onBoard, onAccuse, onExit }: Props) {
   const open = view.leads.filter((l) => !l.closed).length;
   return (
     <header className="bar">
@@ -34,6 +35,8 @@ export function Header({ view, busy, over, muted, onMute, voice, onNotebook, onL
       <button type="button" disabled={over} onClick={onNotebook}>Notebook</button>
       <button type="button" data-board disabled={over} onClick={onBoard}>Board</button>
       <button type="button" className="accuse-button" disabled={busy || over || view.accusationsLeft === 0} onClick={onAccuse}>Accuse</button>
+      {/* Some browsers do not focus a button that is clicked, and the panel gives the keyboard back to whatever had it. */}
+      <button type="button" className="exit" disabled={busy || over} onClick={(e) => { e.currentTarget.focus(); onExit(); }}>Exit</button>
     </header>
   );
 }

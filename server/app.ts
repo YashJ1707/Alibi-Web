@@ -7,6 +7,7 @@ import type { LlmClient } from '../agents/llm.ts';
 import type { Logger } from '../agents/log.ts';
 import { GameError } from '../engine/errors.ts';
 import { listCases, loadCase } from '../engine/loader.ts';
+import type { GivenOrder } from '../engine/types.ts';
 import type { ListenHelper } from '../voice/listen.ts';
 import type { VoiceService } from '../voice/service.ts';
 import { REAL_PORTS } from './ports.ts';
@@ -18,7 +19,7 @@ const MAX_GAMES = 100;
 const MAX_SHOWN = 100;
 const CASE_ID = /^[a-z0-9-]+$/;
 const LOCAL_HOSTS = ['127.0.0.1', 'localhost', '[::1]'];
-const GAME_PATH = /^\/api\/games\/([A-Za-z0-9-]{1,64})(?:\/(examine|talk|end|accuse))?$/;
+const GAME_PATH = /^\/api\/games\/([A-Za-z0-9-]{1,64})(?:\/(examine|talk|end|accuse|plant))?$/;
 
 /** A refused request. The message is safe to send. */
 class HttpError extends Error {
@@ -116,6 +117,20 @@ function shownIds(body: Record<string, unknown>): string[] {
   return ids as string[];
 }
 
+/** The order with a talk or an end, if there is one. The engine judges what it names. */
+function order(body: Record<string, unknown>): GivenOrder | undefined {
+  const given = body.order;
+  if (given === undefined) return undefined;
+  const o = (typeof given === 'object' && given !== null && !Array.isArray(given) ? given : {}) as Record<string, unknown>;
+  const { kind, suspectIds } = o;
+  if (Object.keys(o).sort().join() !== 'kind,suspectIds' || (kind !== 'guard' && kind !== 'apart' && kind !== 'listen')
+    || !Array.isArray(suspectIds) || suspectIds.length < 1 || suspectIds.length > 2
+    || !suspectIds.every((x) => typeof x === 'string' && x !== '' && x.length <= 100)) {
+    throw new HttpError(400, 'order is wrong.');
+  }
+  return { kind, suspectIds: suspectIds as string[] };
+}
+
 export function createApp({ client, logger, webPorts = [REAL_PORTS.web], testMode = false, voice, listener, casesDir, castDir }: AppOptions): Server {
   const games = new Map<string, GameSession>();
 
@@ -207,10 +222,12 @@ export function createApp({ client, logger, webPorts = [REAL_PORTS.web], testMod
     if (action === 'examine') session.examine(str(body, 'propId'));
     else if (action === 'talk') {
       const suspectId = str(body, 'suspectId');
-      await session.talk(suspectId, question(body), shownIds(body));
-      speak(session, suspectId);
+      const view = await session.talk(suspectId, question(body), shownIds(body), order(body));
+      // One who died in the round before the question has no new line.
+      if (!view.dead?.includes(suspectId)) speak(session, suspectId);
     }
-    else if (action === 'end') await session.end();
+    else if (action === 'end') await session.end(order(body));
+    else if (action === 'plant') session.plant(str(body, 'suspectId'), str(body, 'about'));
     else if (action === 'accuse') session.accuse(str(body, 'suspectId'), str(body, 'motiveId'));
     send(res, 200, answer(session));
   }

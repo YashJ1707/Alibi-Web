@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PlayerView } from '../../../engine/view.ts';
-import { Portrait } from '../art/Portrait.tsx';
+import { isDead } from '../moments.ts';
+import { Face } from './Face.tsx';
 import { useModal } from './focus.ts';
 import { shortName } from './names.ts';
 
@@ -26,7 +27,8 @@ export function Accuse({ view, cost, busy, onAccuse, onCancel }: Props) {
     dialog.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true });
   }, [confirming]);
 
-  const suspect = view.suspects.find((s) => s.id === suspectId);
+  // One who has died since being picked is no longer picked.
+  const suspect = view.suspects.find((s) => s.id === suspectId && !isDead(view, s.id));
   const motive = view.motives.find((m) => m.id === motiveId);
   const lost = Math.min(cost, view.questionsLeft);
 
@@ -49,13 +51,17 @@ export function Accuse({ view, cost, busy, onAccuse, onCancel }: Props) {
         <form onSubmit={(e) => { e.preventDefault(); if (suspect && motive) setConfirming(true); }}>
           <fieldset className="who">
             <legend>Who did it?</legend>
-            {view.suspects.map((s) => (
-              <label key={s.id}>
-                <input type="radio" data-autofocus={s.id === (suspectId || view.suspects[0]!.id) ? true : undefined} name="suspect" value={s.id} checked={suspectId === s.id} onChange={() => setSuspect(s.id)} />
-                <Portrait look={s.look} mood={s.mood} />
-                <span>{shortName(s)}</span>
-              </label>
-            ))}
+            {view.suspects.map((s) => {
+              const dead = isDead(view, s.id);
+              const first = view.suspects.find((x) => !isDead(view, x.id))?.id;
+              return (
+                <label key={s.id} className={dead ? 'dead' : undefined}>
+                  <input type="radio" data-autofocus={s.id === (suspectId || first) ? true : undefined} name="suspect" value={s.id} disabled={dead} checked={suspectId === s.id} onChange={() => setSuspect(s.id)} />
+                  <Face suspect={s} dead={dead} />
+                  <span className={dead ? 'struck' : undefined}>{shortName(s)}{dead && <span className="sr-only"> (dead)</span>}</span>
+                </label>
+              );
+            })}
           </fieldset>
           <fieldset className="why">
             <legend>Why?</legend>

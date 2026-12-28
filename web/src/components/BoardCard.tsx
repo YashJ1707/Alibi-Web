@@ -1,6 +1,6 @@
 // One card on the board, or waiting beside it. The board listens for presses and keys, so a card only draws.
 import { memo } from 'react';
-import { Portrait } from '../art/Portrait.tsx';
+import { Face } from './Face.tsx';
 import { sizeOf, tiltOf } from '../board/board.ts';
 import { kindWord, lineOf } from '../board/items.ts';
 import type { Item } from '../board/items.ts';
@@ -11,17 +11,25 @@ export const Pin = () => <><ellipse cx="5" cy="8" rx="9" ry="5" /><circle r="9" 
 
 export function CardFace({ item }: { item: Item }) {
   const { clue, claim, suspect } = item;
-  if (suspect) return <><Portrait look={suspect.look} mood={suspect.mood} /><strong>{item.title}</strong><small>{suspect.role}</small></>;
+  if (suspect) {
+    return (
+      <>
+        <Face suspect={suspect} dead={item.dead} />
+        <strong className={item.dead ? 'struck' : undefined}>{item.title}</strong><small>{item.dead ? 'Dead' : suspect.role}</small>
+      </>
+    );
+  }
   if (clue?.exhibit) return <><span className="pc-picture"><Exhibit exhibit={clue.exhibit} name="" size="thumb" /></span><strong>{item.title}</strong></>;
   if (claim) {
     return (
       <>
         <strong>{item.title} said</strong>
         <span className={claim.retired ? 'pc-words retired' : 'pc-words'}>{item.text}</span>
-        {(claim.brokenShown || claim.retired) && (
+        {(claim.brokenShown || claim.retired || claim.overheard) && (
           <span className="pc-marks">
             {claim.retired && <em className="pc-changed">Story since changed</em>}
             {claim.brokenShown && <em className="pc-stamp">Does not fit</em>}
+            {claim.overheard && <em className="pc-heard">Overheard</em>}
           </span>
         )}
       </>
@@ -33,7 +41,7 @@ export function CardFace({ item }: { item: Item }) {
 
 /** What a screen reader says of a card: what it is, how it stands, and what it is joined to. */
 export function cardName(item: Item, joined: string[]): string {
-  const marks = [item.claim?.brokenShown && 'does not fit', item.claim?.retired && 'story since changed'].filter(Boolean);
+  const marks = [item.dead && 'dead', item.claim?.overheard && 'overheard', item.claim?.brokenShown && 'does not fit', item.claim?.retired && 'story since changed'].filter(Boolean);
   return [`${item.kind === 'note' ? '' : `${kindWord(item)}: `}${lineOf(item)}`, ...marks, joined.length ? `joined to ${joined.join('; ')}` : 'no strings'].join(', ');
 }
 

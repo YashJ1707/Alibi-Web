@@ -131,6 +131,24 @@ function readsNote(line: string, claimText: string): boolean {
   return !!rest && words(rest).length >= 5 && said.includes(joined(rest));
 }
 
+/** Words that may not be said until one of allow says so. */
+export interface SecretWords { words: string[]; allow: string[] }
+
+/**
+ * Why the line says too much, or null. Whole words, any case. The reason names the word and
+ * nothing about why. open: whether an id in allow is noted, carried or has happened.
+ */
+export function secretProblem(line: string, secrets: readonly SecretWords[], open: (id: string) => boolean): string | null {
+  for (const { words: secret, allow } of secrets) {
+    if (allow.some(open)) continue;
+    // A phrase may be spaced any way.
+    const pattern = (word: string) => word.trim().split(/\s+/).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+');
+    const said = secret.find((word) => new RegExp(`(?<![\\p{L}\\p{N}])${pattern(word)}(?![\\p{L}\\p{N}])`, 'iu').test(line));
+    if (said !== undefined) return `do not say "${said}"`;
+  }
+  return null;
+}
+
 /** Why this line cannot be said, worded for the model, or null when it can. */
 export function lineProblem(line: string, { speaker, claimTexts, recent, carried = [] }: LineContext): string | null {
   if (namesSelf(line, speaker)) return 'line talks about you by name; speak as yourself, using "I", "me" and "my"';

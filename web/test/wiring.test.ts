@@ -921,18 +921,3 @@ test('finds are pinned by the player, tidying joins nothing, and Escape steps ba
   assert.equal((run.panel().waiting as object[]).length, waiting.length);
   await run.unmount();
 });
-
-test('the notebook goes to the main menu at once, but not while an answer is on its way', async () => {
-  const { view, state } = await talking();
-  let left = 0;
-  const World = await load('/src/components/World.tsx', 'World');
-  const leaving = new Proxy({}, { get: (_, name) => (name === 'toMenu' ? () => { left++; } : noop) });
-  const shown = (change: object) => find(inspect(World, { view, state: { ...state, notebook: true, ...change }, actions: leaving }).tree, (e) => 'onMenu' in e.props)!.props;
-  assert.equal(shown({ pending: { kind: 'talk', suspectId: 'kusum', question: 'q', shownIds: [] } }).onMenu, null);
-  const { onMenu } = shown({});
-
-  const Notebook = await load('/src/components/Notebook.tsx', 'Notebook');
-  const { tree } = inspect(Notebook, { view, onMenu });
-  button(tree, 'Main menu').onClick({});
-  assert.equal(left, 1);
-});

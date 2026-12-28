@@ -11,6 +11,8 @@ import { Thumb } from './Evidence.tsx';
 import { LeadNews } from './Leads.tsx';
 import { follows, saidUpTo } from './rules.ts';
 import { itemName, moodWords, shortName } from './names.ts';
+import { Plant, plantable } from './Plant.tsx';
+import { Told, toldClass } from './Told.tsx';
 import type { Suspect } from './names.ts';
 
 export interface TalkActions {
@@ -23,6 +25,10 @@ export interface TalkActions {
   newsRead: () => void;
   /** From the confession to the closing scene. */
   takeIn: () => void;
+  /** Tells the suspect that another has named them. */
+  plant: (suspectId: string, about: string) => void;
+  /** The answer has been read: on to what came of it. */
+  readOn: () => void;
 }
 
 interface Props {
@@ -41,6 +47,8 @@ interface Props {
   canReplay?: boolean;
   /** Extra controls beside the question box, such as the microphone. */
   extra?: ReactNode;
+  /** A death or the reveal is waiting for the player to go on to it. */
+  waiting?: boolean;
 }
 
 /** Openers that give nothing away. */
@@ -67,7 +75,7 @@ function Voice({ line, instant, driver, speaker, exchange, onMouth, onSpeech }: 
   return null;
 }
 
-export function Talk({ view, state, suspect, place, actions, onMouth, voice, canReplay, extra, onStamp }: Props) {
+export function Talk({ view, state, suspect, place, actions, onMouth, voice, canReplay, extra, onStamp, waiting: happened }: Props) {
   const who = shortName(suspect);
   const draft = state.drafts[suspect.id] ?? '';
   const attached = state.attached[suspect.id] ?? [];
@@ -116,6 +124,13 @@ export function Talk({ view, state, suspect, place, actions, onMouth, voice, can
   }, [through, index]);
   // The way on comes with the confession's stamp, which may have to wait for another to clear.
   const [sealed, setSealed] = useState(false);
+  const [planting, setPlanting] = useState(false);
+  const goOn = useRef<HTMLButtonElement>(null);
+  // Something has happened: the question box gives way to the one way on, once the line is out.
+  const holdUp = happened === true && !confessed && !busy;
+  useEffect(() => {
+    if (holdUp && through) goOn.current?.focus({ preventScroll: true });
+  }, [holdUp, through]);
   const stamped = (kind: Notice['kind']) => {
     if (kind === 'confession') setSealed(true);
     onStamp?.(kind);
@@ -165,6 +180,14 @@ export function Talk({ view, state, suspect, place, actions, onMouth, voice, can
   };
   const earlier = asking ? history : history.slice(0, -1);
   const last = asking ? null : history.at(-1);
+  const planted = state.planted.filter((p) => p.to === suspect.id);
+  const nameOf = (id: string) => {
+    const other = view.suspects.find((s) => s.id === id);
+    return other ? shortName(other) : 'someone';
+  };
+  /** What the inspector had said by the time this much had passed. */
+  const deeds = (at: number) => planted.filter((p) => p.after === at)
+    .map((p) => <p key={p.about} className="deed">You tell {who} that {nameOf(p.about)} has named them.</p>);
   const handed = (ids: string[]) => ids.length > 0 && <p className="shown">{who} gave you: {ids.map((id) => itemName(view, id)).join(' / ')}</p>;
   const shown = (ids: string[]) => ids.length > 0 && <p className="shown">You showed: {ids.map((id) => itemName(view, id)).join(' / ')}</p>;
 
@@ -202,9 +225,10 @@ export function Talk({ view, state, suspect, place, actions, onMouth, voice, can
             stuck.current = follows(stuck.current, lastTop.current, { top: el.scrollTop, height: el.scrollHeight, window: el.clientHeight });
             lastTop.current = el.scrollTop;
           }} tabIndex={0} role="group" aria-label={`Your conversation with ${who}`}>
-          {history.length === 0 && !asking && <p className="quiet">{who} waits for your first question.</p>}
+          {history.length === 0 && !asking && planted.length === 0 && <p className="quiet">{who} waits for your first question.</p>}
           {earlier.map((h, i) => (
             <div key={i} className="exchange">
+              {deeds(i)}
               <p className="you"><b>You</b> {h.question}</p>
               {shown(h.shownIds)}
               <p className="them"><b>{who}</b> {h.line}</p>
@@ -213,6 +237,7 @@ export function Talk({ view, state, suspect, place, actions, onMouth, voice, can
           ))}
           {(asking || last) && (
             <div className="exchange now">
+              {deeds(earlier.length)}
               <p className="you"><b>You</b> {(asking ?? last)!.question}</p>
               {shown((asking ?? last)!.shownIds)}
               {asking
@@ -231,7 +256,8 @@ export function Talk({ view, state, suspect, place, actions, onMouth, voice, can
               )}
             </div>
           )}
-          {notices.map((n) => <p key={n.id} className={`notice ${n.kind}`}>{n.text}</p>)}
+          {deeds(history.length)}
+          {notices.map((n) => <p key={n.id} className={`notice ${n.kind}${toldClass(n) ? ` ${toldClass(n)}` : ''}`}><Told notice={n} /></p>)}
         </div>
         <div className="sr-only" aria-live="polite">
           {isNew && latest !== null && <p key={history.length}>{who}: {latest}</p>}
@@ -249,6 +275,14 @@ export function Talk({ view, state, suspect, place, actions, onMouth, voice, can
                 // Neither a held key nor the second half of a double click counts as pressing it.
                 onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }}
                 onClick={(e) => { if (e.detail <= 1) actions.takeIn(); }}>Take {who} into custody</button>
+            )}
+          </div>
+        ) : holdUp ? (
+          <div className="custody">
+            {through && (
+              <button type="button" ref={goOn} className="primary"
+                onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }}
+                onClick={(e) => { if (e.detail <= 1) actions.readOn(); }}>Carry on</button>
             )}
           </div>
         ) : (
@@ -282,6 +316,9 @@ export function Talk({ view, state, suspect, place, actions, onMouth, voice, can
               }
             }} />
           {spent && <p className="quiet">No questions left. You can still accuse.</p>}
+          {plantable(view, suspect.id).length > 0 && (
+            <button type="button" className="plant-open" disabled={busy} onClick={(e) => { e.currentTarget.focus(); setPlanting(true); }}>Plant a word ({view.plants!.left} left)</button>
+          )}
           <div className="composer-row">
             {extra}
             <button type="button" disabled={busy} onClick={() => actions.notebook(true)}>Show evidence</button>
@@ -295,6 +332,10 @@ export function Talk({ view, state, suspect, place, actions, onMouth, voice, can
         )}
       </section>
       <Drama notices={stamps} onStamp={stamped} />
+      {planting && !busy && (
+        <Plant view={view} suspect={suspect} onCancel={() => setPlanting(false)}
+          onPlant={(about) => { setPlanting(false); actions.plant(suspect.id, about); }} />
+      )}
     </main>
   );
 }

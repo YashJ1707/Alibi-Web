@@ -3,6 +3,7 @@ import { FakeLlmClient } from '../agents/fake.ts';
 import type { FakeScript } from '../agents/fake.ts';
 import type { CallLog } from '../agents/log.ts';
 import { readFileSync } from 'node:fs';
+import { firedIds } from '../engine/events.ts';
 import * as game from '../engine/game.ts';
 import { loadCase } from '../engine/loader.ts';
 import { visibleProps } from '../engine/props.ts';
@@ -45,7 +46,7 @@ export function lookAround(s: GameSession, ...places: string[]) {
 export function searchAll(c: CaseFile, state: GameState, ...places: string[]): GameState {
   let out = state;
   for (const place of c.places.filter((p) => places.includes(p.id))) {
-    const left = () => visibleProps(place, new Set(out.examined)).filter((x) => !out.examined.includes(x.prop.id));
+    const left = () => visibleProps(place, new Set(out.examined), firedIds(out)).filter((x) => !out.examined.includes(x.prop.id));
     for (let next = left(); next.length; next = left()) {
       for (const x of next) out = game.examine(c, out, x.prop.id).state;
     }

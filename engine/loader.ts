@@ -38,7 +38,7 @@ export function loadCase(caseId: string, dir?: string, castDir?: string): CaseFi
   return c;
 }
 
-export interface CaseSummary { id: string; title: string; tagline: string; basedOn: string | null }
+export interface CaseSummary { id: string; title: string; tagline: string; basedOn: string | null; warning?: string }
 
 /** What the start screen may know about each case. A case that will not load is left out. */
 export function listCases(
@@ -47,7 +47,10 @@ export function listCases(
   return readdirSync(dir).filter((name) => name.endsWith('.json')).sort().flatMap((name) => {
     try {
       const c = loadCase(name.slice(0, -'.json'.length), dir, castDir);
-      return [{ id: c.id, title: c.title, tagline: c.tagline, basedOn: c.basedOn ?? null }];
+      return [{
+        id: c.id, title: c.title, tagline: c.tagline, basedOn: c.basedOn ?? null,
+        ...(c.warning === undefined ? {} : { warning: c.warning }),
+      }];
     } catch (err) {
       log(`${name}: ${(err as Error).message}`);
       return [];

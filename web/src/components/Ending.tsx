@@ -4,6 +4,7 @@ import type { Board as BoardState } from '../board/board.ts';
 import { Cover } from './Cover.tsx';
 import { Thumb } from './Evidence.tsx';
 import { itemName, shortName } from './names.ts';
+import './events.css';
 
 type Proof = NonNullable<PlayerView['ending']>['explain'][number];
 
@@ -88,6 +89,12 @@ export function Ending({ view, board, onBoard, onArrange, onMenu, onWatch }: Pro
         <ol className="timeline">
           {view.ending?.timeline.map((t) => <li key={t.time + t.text}><time>{t.time}</time><span>{t.text}</span></li>)}
         </ol>
+        {view.ending?.afterword && view.ending.afterword.length > 0 && (
+          <section className="afterword">
+            <h2>The road not taken</h2>
+            {view.ending.afterword.map((text) => <p key={text}>{text}</p>)}
+          </section>
+        )}
         {view.basedOn && <p className="based">{view.basedOn}</p>}
         <div className="row">
           <button type="button" data-board onClick={() => onBoard(true)}>Look at your board</button>

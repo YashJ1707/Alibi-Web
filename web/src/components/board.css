@@ -103,7 +103,7 @@ html:has(.board) { overflow: hidden; }
   .board-bar { flex-wrap: wrap; gap: 0.3rem; padding: 0.35rem 0.5rem; }
   .board-bar h2 { flex: 1 1 60%; font-size: 1rem; }
   .board-bar button { font-size: 0.8rem; padding: 0.2em 0.6em; }
-  .board-bar .primary { order: -1; }
+  .board-bar .primary, .board-bar .exit { order: -1; }
   .board-bar h2 { order: -2; }
   .board-zoom { margin-left: auto; }
 }

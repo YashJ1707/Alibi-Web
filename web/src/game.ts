@@ -2,9 +2,10 @@
 import { ApiError } from './api.ts';
 import type { Answer, Api } from './api.ts';
 import type { Board } from './board/board.ts';
+import { signatures } from './moments.ts';
 import { readRecords, record } from './records.ts';
 import type { Store } from './records.ts';
-import type { Action, Pending, Resume } from './state.ts';
+import type { Action, Kept, Pending, Planted, Resume } from './state.ts';
 
 const KEY = 'alibi.game';
 const BOARD_KEY = 'alibi.board';
@@ -55,7 +56,9 @@ export function safeStore(get: () => Store): Store {
   };
 }
 
-interface Saved {
+interface Saved extends Kept {
+  /** Who has had a question charged in the interview in progress. */
+  asked?: string;
   id: string;
   opened: boolean;
   at?: string;
@@ -73,12 +76,21 @@ function saved(store: Store): Saved | null {
     const found = Object.entries((data.found ?? {}) as Record<string, unknown>)
       .filter((e): e is [string, string[]] => Array.isArray(e[1]) && e[1].every((x) => typeof x === 'string'));
     const ending = data.ending as Saved['ending'];
+    const planted = (Array.isArray(data.planted) ? data.planted as Partial<Planted>[] : [])
+      .filter((x): x is Planted => typeof x?.to === 'string' && typeof x.about === 'string' && typeof x.after === 'number');
+    const seen = (Array.isArray(data.seen) ? data.seen as unknown[] : []).filter((x): x is string => typeof x === 'string');
+    const places = Object.entries((data.places ?? {}) as Record<string, unknown>)
+      .filter((e): e is [string, string] => typeof e[1] === 'string');
     return {
       id: data.id,
       opened: data.opened === true,
       ...(typeof data.at === 'string' ? { at: data.at } : {}),
       ...(found.length ? { found: Object.fromEntries(found) } : {}),
       ...(typeof ending?.since === 'number' && typeof ending.place === 'string' ? { ending } : {}),
+      ...(typeof data.asked === 'string' ? { asked: data.asked } : {}),
+      ...(planted.length ? { planted } : {}),
+      ...(seen.length ? { seen } : {}),
+      ...(places.length ? { places: Object.fromEntries(places) } : {}),
     };
   } catch {
     return null;
@@ -98,6 +110,22 @@ export const keepPlace = (store: Store, gameId: string, at: string) => keep(stor
 
 export const keepFound = (store: Store, gameId: string, propId: string, ids: string[]) =>
   keep(store, gameId, (old) => ({ found: { ...old.found, [propId]: ids } }));
+
+/** Who has been asked a question in the interview in progress, or nobody. */
+export const keepAsked = (store: Store, gameId: string, asked: string | undefined) => keep(store, gameId, () => ({ asked }));
+export const savedAsked = (store: Store, gameId: string): string | undefined => {
+  const old = saved(store);
+  return old?.id === gameId ? old.asked : undefined;
+};
+
+export const keepPlanted = (store: Store, gameId: string, planted: Planted) =>
+  keep(store, gameId, (old) => ({ planted: [...old.planted ?? [], planted] }));
+
+export const keepSeen = (store: Store, gameId: string, key: string) =>
+  keep(store, gameId, (old) => ({ seen: [...new Set([...old.seen ?? [], key])] }));
+
+export const keepSaw = (store: Store, gameId: string, placeId: string, signature: string) =>
+  keep(store, gameId, (old) => ({ places: { ...old.places, [placeId]: signature } }));
 
 /** The board belongs to one game: another game's is not this one's. */
 export function savedBoard(store: Store, gameId: string): unknown {
@@ -127,7 +155,9 @@ function forget({ store, tab }: Deps, gameId: string): void {
 /** Picks up a game, including one reloaded while an interrogation was being ended. */
 async function resume(deps: Deps, old: Saved, first: Answer): Promise<void> {
   const { api, store, dispatch, pollMs = 1000 } = deps;
-  const loaded = { type: 'loaded' as const, answer: first, opened: old.opened, at: old.at ?? null, found: old.found ?? {} };
+  const loaded = { type: 'loaded' as const, answer: first, opened: old.opened, at: old.at ?? null, found: old.found ?? {}, kept: { planted: old.planted, seen: old.seen, places: old.places } };
+  // A game saved before places were kept is taken as it now stands.
+  if (!old.places) keep(store, old.id, () => ({ places: signatures(first.view) }));
   record(store, first.view);
   const { ending } = old;
   if (!ending) {
@@ -220,7 +250,7 @@ export async function chooseCase(deps: Deps, caseId: string, replacing?: string)
       }
     }
     const answer = await api.create(caseId);
-    save(store, { id: answer.view.gameId, opened: false });
+    save(store, { id: answer.view.gameId, opened: false, places: signatures(answer.view) });
     store.removeItem(BOARD_KEY);
     tab.setItem(HERE_KEY, answer.view.gameId);
     dispatch({ type: 'loaded', answer, opened: false });

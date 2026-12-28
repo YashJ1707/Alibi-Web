@@ -365,18 +365,20 @@ input[type="radio"] { accent-color: var(--haldi); width: 1.1rem; height: 1.1rem;
   .start { grid-template-columns: minmax(0, 1fr); padding: 1rem; gap: 1rem; }
   .start-art { position: static; }
   .shell .bar { flex-wrap: wrap; gap: 0.3rem 0.5rem; padding: 0.35rem 0.5rem; }
-  .shell .bar h1 { flex: 1 1 calc(100% - 11.5rem); font-size: 1rem; margin: 0; }
-  .shell .bar > :not(h1, .mute) { order: 2; }
+  .shell .bar h1 { flex: 1 1 calc(100% - 14.5rem); font-size: 1rem; margin: 0; }
+  .shell .bar > :not(h1, .mute, .exit) { order: 2; }
   .shell .bar { gap: 0.3rem 0.4rem; }
   .shell .bar button { font-size: 0.76rem; padding: 0.2em 0.45em; min-height: 2.2rem; }
   .count { font-size: 0.72rem; margin-left: 0; }
   .shell .bar .clock { order: 1; font-size: 0.95rem; }
+  /* Last in the top row: the second row has no room for it. */
+  .shell .bar .exit { order: 1; min-height: 1.8rem; font-size: 0.74rem; padding: 0.2em 0.4em; }
   .shell .counts { flex-direction: column; gap: 0; margin-right: auto; line-height: 1.1; }
   .shell .counts dt { font-size: 0.7rem; }
   .shell .counts dd { font-size: 0.85rem; }
   .shell .bar .mute { order: 1; min-height: 1.8rem; }
   /* With a voice switch too, the title gives way so both stay beside it. */
-  .shell .bar:has([aria-label="Voice"]) h1 { flex-basis: calc(100% - 15.5rem); font-size: 0.85rem; }
+  .shell .bar:has([aria-label="Voice"]) h1 { flex-basis: calc(100% - 18.5rem); font-size: 0.85rem; }
   .shell .bar:has([aria-label="Voice"]) .mute { font-size: 0.74rem; padding: 0.2em 0.4em; }
 
   .plan-toggle { display: flex; justify-content: space-between; align-items: center; width: 100%; border: 0; border-radius: 0; background: transparent; }
@@ -411,9 +413,9 @@ input[type="radio"] { accent-color: var(--haldi); width: 1.1rem; height: 1.1rem;
   .drag-hint { display: block; }
   .caption { padding: 0.25rem 0.6rem; }
   .caption h2 { display: none; }
-  .lead-news { top: calc(var(--banner, 0px) + 0.15rem); max-width: calc(100vw - 6.6rem); }
+  .lead-news { top: calc(var(--banner, 0px) + 0.15rem); max-width: calc(100vw - 9.6rem); }
   .lead-news p { padding: 0.1rem 0.6rem; font-size: 0.8rem; line-height: 1.15; }
-  .shell:has([aria-label="Voice"]) .lead-news { max-width: calc(100vw - 11rem); }
+  .shell:has([aria-label="Voice"]) .lead-news { max-width: calc(100vw - 14rem); }
   .drawer { padding: 0; }
 
   .talk-screen { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 35%) minmax(0, 1fr); gap: 0; padding: 0 0.5rem; }
@@ -445,6 +447,9 @@ input[type="radio"] { accent-color: var(--haldi); width: 1.1rem; height: 1.1rem;
 
 /* A narrower desk: the talk's buttons stay on one row. */
 @media (min-width: 760px) and (max-width: 1199px) {
+  /* The header takes a second row before it cuts anything off. */
+  .shell .bar { flex-wrap: wrap; row-gap: 0.3rem; }
+  .shell .bar h1 { flex: 1 1 9rem; }
   .composer-row { gap: 0.35rem; }
   .composer-row button { padding: 0.35em 0.55em; font-size: 0.82rem; }
   .composer .mic button { min-width: 0; }

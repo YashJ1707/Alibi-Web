@@ -7,7 +7,9 @@ import { fixtureSession } from '../../testing/fixture.ts';
 import { addNote, firstBoard, join, place, writeNote } from '../src/board/board.ts';
 import type { Board } from '../src/board/board.ts';
 import { itemsOf } from '../src/board/items.ts';
-import { initialState } from '../src/state.ts';
+import { createActions } from '../src/actions.ts';
+import type { Api } from '../src/api.ts';
+import { initialState, reducer } from '../src/state.ts';
 import type { UiState } from '../src/state.ts';
 import { browser } from './page.ts';
 
@@ -64,7 +66,7 @@ async function table(change: Partial<UiState>, rows: Record<string, string>, fir
 
 test('the header', () => table({ voiceReady: true }, {
   Voice: 'voice', Sound: 'mute', [`Leads: what I still need to know, ${view().leads.filter((l) => !l.closed).length} open`]: 'leads true',
-  Notebook: 'notebook true', Board: 'board true', Accuse: 'accusing true',
+  Notebook: 'notebook true', Board: 'board true', Accuse: 'accusing true', Exit: 'exiting true',
 }));
 
 const cases = [{ id: 'one', title: 'One', tagline: 't', basedOn: null }, { id: 'two', title: 'Two', tagline: 't', basedOn: null }];
@@ -209,11 +211,142 @@ test('news in the room', async () => {
 });
 
 test('the notebook', async () => {
-  await table({ notebook: true }, { Close: 'notebook false', 'Open the evidence board': 'board true', 'Main menu': 'toMenu' });
+  await table({ notebook: true }, { Close: 'notebook false', 'Open the evidence board': 'board true' });
   await table({ notebook: true, visiting: asha }, { [`Show Asha this: ${clue.name}`]: `attach ${asha} ${clue.id}` });
-  const busy = await game({ notebook: true, pending: { kind: 'accuse' } });
-  assert.ok(busy.names().includes('Main menu (off)'));
-  await busy.close();
+  const run = await game({ notebook: true });
+  assert.ok(!run.names().includes('Main menu'), 'the header has the one way out');
+  await run.close();
+});
+
+test('the way out: asking, both answers, Escape, and not while a suspect is answering', async () => {
+  await table({ exiting: true }, { 'Keep playing': 'exiting false', 'Exit to main menu': 'toMenu' });
+  const run = await game({ exiting: true });
+  assert.equal(run.focused(), 'Keep playing');
+  assert.match(run.box.textContent, /The case is kept: Continue on the main menu brings it back while the game server is running\./);
+  await run.key('Tab');
+  assert.equal(run.focused(), 'Exit to main menu');
+  await run.key('Tab');
+  assert.equal(run.focused(), 'Keep playing', 'Tab stays in the panel');
+  run.calls.length = 0;
+  await run.key('Escape');
+  await run.cancel('dialog');
+  assert.deepEqual(run.calls, ['exiting false', 'exiting false']);
+  await run.close();
+
+  const talking: UiState['pending'] = { kind: 'talk', suspectId: asha, question: 'q?', shownIds: [] };
+  for (const change of [{ visiting: asha, pending: talking }, { board: drawnBoard(view()), boardOpen: true, pending: talking }]) {
+    const busy = await game(change);
+    assert.ok(busy.names().includes('Exit (off)'));
+    await busy.close();
+  }
+  await table({ board: drawnBoard(view()), boardOpen: true }, { Exit: 'exiting true' });
+});
+
+/** The page over the real reducer and actions, with a server that keeps one interview. */
+async function playing(change: Partial<UiState>) {
+  const said = { question: 'q?', shownIds: [], line: 'Well.', revealedIds: [] };
+  const answer = {
+    view: view((v) => { v.activeSuspectId = asha; v.transcripts[asha] = [said]; }),
+    wrongAccusationCost: 10, testMode: false, voiceReady: true, listenReady: false,
+  };
+  const kept = () => {
+    const data = new Map<string, string>();
+    return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) };
+  };
+  const store = kept();
+  const tab = kept();
+  store.setItem('alibi.game', JSON.stringify({ id: answer.view.gameId, opened: true }));
+  tab.setItem('alibi.here', answer.view.gameId);
+  let state: UiState = { ...initialState, view: answer.view, opened: true, voiceReady: true, ...change };
+  const api = { get: async () => answer, cases: async () => ({ cases, testMode: false }) } as unknown as Api;
+  const actions = createActions({ api, store, tab, dispatch: (a) => { state = reducer(state, a); } }, () => state);
+  const voice = { said: 0, stopped: 0 };
+  const driver = { start: () => { voice.said++; return { skip: () => {}, stop: () => { voice.stopped++; } }; } };
+  const audio = { muted: false, onMute: () => {}, onMouth: () => {}, onWalk: () => {}, voiceOn: true, voice: driver };
+  const props = () => ({ state, actions, audio });
+  const screen = await web.show('/src/components/Game.tsx', 'Game', props());
+  return {
+    ...screen,
+    voice,
+    state: () => state,
+    press: async (name: string) => {
+      await screen.press(name);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      await screen.update(props());
+    },
+    escape: async () => {
+      await screen.key('Escape');
+      await screen.update(props());
+    },
+  };
+}
+
+test('staying gives the keyboard back to the Exit button, in the room and on the board', async () => {
+  for (const change of [{}, { board: drawnBoard(view()), boardOpen: true }]) {
+    const run = await playing(change);
+    for (const stay of [() => run.press('Keep playing'), () => run.escape()]) {
+      await run.press('Exit');
+      assert.equal(run.focused(), 'Keep playing');
+      await stay();
+      assert.equal(run.state().exiting, false);
+      assert.equal(run.focused(), 'Exit');
+      assert.equal(run.state().boardOpen, 'boardOpen' in change, 'what was open still is');
+    }
+    await run.close();
+  }
+});
+
+test('leaving from an interview or the board stops the voice, and Continue brings the interview back', async () => {
+  for (const change of [{}, { board: drawnBoard(view()), boardOpen: true }]) {
+    const run = await playing(change);
+    if (!run.state().boardOpen) await run.press('Hear again');
+    const heard = run.voice.said;
+    await run.press('Exit');
+    await run.press('Exit to main menu');
+    assert.equal(run.state().view, null);
+    assert.equal(run.voice.stopped, heard, 'nothing is left speaking');
+    await run.press('Continue');
+    assert.ok(run.box.querySelector('.talk-screen'));
+    assert.match(run.box.textContent, /Well\./);
+    assert.equal(run.state().exiting, false);
+    await run.close();
+  }
+});
+
+test('the order for the constable', async () => {
+  const first = { orders: ['guard' as const], activeSuspectId: asha };
+  const open = { visiting: asha, ordering: 'hall' };
+  await table(open, { Cancel: 'cancelOrder' }, first);
+  const run = await game(open, first);
+  assert.equal(await run.press('Guard one person', 'Bela', 'Confirm'), 'order');
+  assert.equal(await run.press('No order', 'Confirm'), 'order ');
+  await run.close();
+});
+
+test('planting a word', async () => {
+  const run = await game({ visiting: asha }, { plants: { left: 1, pairs: [{ to: asha, about: bela }] } });
+  assert.equal(await run.press('Plant a word (1 left)', 'Cancel'), '');
+  assert.equal(await run.press('Plant a word (1 left)', 'Bela has named Asha', 'Think again'), '');
+  assert.equal(await run.press('Bela has named Asha', 'Tell Asha'), `plant ${asha} ${bela}`);
+  await run.close();
+});
+
+test('the reveal and a death: read on from a talk, then carry on', async () => {
+  const reveal = { art: 'none', text: ['A.'] };
+  await table({ visiting: bela }, { 'Carry on': 'readOn' }, { reveal });
+  await table({ visiting: bela, readOn: true }, { 'Carry on': 'seen reveal' }, { reveal });
+  await table({}, { 'Carry on': `seen death:${asha}` }, { dead: [asha] });
+  // Where things move the lines are still coming.
+  const real = globalThis.matchMedia;
+  Object.assign(globalThis, { matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) });
+  try {
+    const run = await game({}, { reveal });
+    await run.press('Skip');
+    assert.ok(run.names().includes('Carry on'));
+    await run.close();
+  } finally {
+    Object.assign(globalThis, { matchMedia: real });
+  }
 });
 
 test('evidence is enlarged and put back', async () => {
@@ -347,6 +480,9 @@ test('the accusation', async () => {
 test('the ending', async () => {
   const over = { status: 'solved' as const, ending: { how: null, arrested: null, report: { questionsLeft: 0, questionsTotal: 0, wrongAccusations: 0, keyFound: 0, keyTotal: 0, rank: null }, timeline: [], explain: [] } };
   await table({}, { 'Look at your board': 'board true', 'Main menu': 'toMenu' }, over);
+  const room = await game({ finale: 'room', visiting: asha }, over);
+  assert.ok(room.names().includes('Exit (off)'), 'the case is over, and the report has its own way out');
+  await room.close();
   await table({ board: drawnBoard(view()), boardOpen: true }, { Close: 'board false' }, over);
   await table({}, { 'Watch again': 'watchAgain' }, over);
   // The page here asks for no movement, so the scene waits to be left.

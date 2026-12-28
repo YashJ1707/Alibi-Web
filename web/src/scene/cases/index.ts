@@ -2,10 +2,11 @@
 import type { CaseArt } from '../art.ts';
 import { PlainCover } from '../plain.tsx';
 import { art as haldiNight } from './haldi-night.ts';
+import { art as oneWayIn } from './one-way-in.ts';
 import { art as tidyBurglary } from './tidy-burglary.ts';
 import { createElement } from 'react';
 
-const CASES: Record<string, CaseArt> = { 'haldi-night': haldiNight, 'tidy-burglary': tidyBurglary };
+const CASES: Record<string, CaseArt> = { 'haldi-night': haldiNight, 'tidy-burglary': tidyBurglary, 'one-way-in': oneWayIn };
 
 const plain: CaseArt = { places: {}, stands: {}, closeups: {}, cover: (id) => createElement(PlainCover, { id }), intro: {} };
 

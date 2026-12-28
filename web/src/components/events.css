@@ -1,0 +1,65 @@
+/* Events, orders, planted words and deaths. */
+
+/* The kinds of news, each its own. */
+.kind { display: inline-block; margin-right: 0.35rem; font: 700 0.72rem var(--sans); text-transform: uppercase; letter-spacing: 0.09em; }
+.told, li.told:is(li), .toasts li.told, .notebook li.told { padding: 0.45rem 0.7rem; border-radius: 4px; }
+.told { border-left: 4px solid; }
+.told-event { border-color: var(--haldi); }
+.told-event .kind { color: var(--haldi); }
+.told-warning { border: 3px solid #ff6a4d; background: #7d1f14; color: #fff4ea; font-weight: 600; }
+.told-warning .kind { display: block; font-size: 0.95rem; color: #ffd9c9; }
+.told-death { border: 3px double #b9b6c8; background: #05060c; color: #f1e8d6; }
+.told-death .kind { color: #b9b6c8; }
+.told-overheard { border-left-style: dashed; border-color: #7fb4c9; font-style: italic; }
+.told-overheard .kind { color: #7fb4c9; font-style: normal; }
+.notebook li.told { width: 100%; }
+.notebook li.told-event .kind, .notebook li.told-overheard .kind { color: var(--red); }
+.notice.told-warning { border: 3px solid #ff6a4d; background: #7d1f14; }
+.notice.told-death { border: 3px double #b9b6c8; background: #05060c; }
+.notebook li em.heard, .pc em.pc-heard { font-style: italic; color: #2f5d70; border-bottom: 1px dashed #2f5d70; }
+
+/* The dead. */
+.gone { position: relative; display: block; width: 100%; filter: grayscale(1) brightness(0.6); }
+.gone::after { content: ''; position: absolute; left: -2%; right: -2%; top: 50%; border-top: 4px solid #f1e8d6; transform: rotate(-38deg); }
+.struck { text-decoration: line-through; }
+.graves { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.notebook .graves li { flex: none; width: 5rem; align-items: center; border: 0; }
+.who label.dead { cursor: default; opacity: 0.75; }
+.pc .gone { flex: none; }
+
+/* The order and the planted word. */
+.orders h2 { font-size: 1.25rem; }
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-bottom: 0.8rem; }
+.choice { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 0.15rem; height: 100%; }
+.choice small { font-weight: 400; color: var(--quiet); line-height: 1.3; }
+.choice[aria-pressed="true"], .pick[aria-pressed="true"] { border-color: var(--haldi); background: #3b2a1c; box-shadow: inset 0 0 0 1px var(--haldi); }
+.faces { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin: 0 0 0.6rem; }
+.pick { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.3rem; min-width: 0; }
+.pick .portrait { width: 100%; max-width: 100px; height: auto; }
+.orders .hint { min-height: 1.4em; margin: 0 0 0.6rem; color: var(--quiet); }
+.plant-open { align-self: flex-start; font-size: 0.85rem; min-height: 2.2rem; padding: 0.25em 0.8em; }
+.deed { margin: 0.4rem 0; padding: 0.35rem 0.7rem; border: 1px dashed var(--haldi); border-radius: 4px; color: var(--lamp); font-style: italic; }
+
+/* The reveal borrows the opening's letterbox. It lies over everything. */
+.intro.reveal { z-index: 9; }
+.intro.reveal .intro-picture { cursor: default; }
+.intro.reveal .intro-words { max-height: 62%; overflow-y: auto; pointer-events: auto; }
+.intro.reveal .intro-text p { margin: 0 0 0.6rem; animation: shot-in 0.7s ease both; }
+
+.death { position: fixed; inset: var(--banner, 0px) 0 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 1rem; padding: 1.5rem; overflow-y: auto; text-align: center; background: #000; animation: fade 0.9s ease; }
+.death .gone { flex: none; width: 9rem; }
+.death .gone .portrait { width: 100%; height: auto; }
+.death h2 { margin: 0; font: 600 1rem var(--serif); letter-spacing: 0.3em; text-transform: uppercase; color: var(--quiet); }
+.death p { max-width: 34rem; margin: 0; font: clamp(1.2rem, 3vw, 1.7rem)/1.45 var(--serif); }
+
+/* Something new in a place. */
+.plan .new { display: inline-block; width: 0.6rem; height: 0.6rem; margin-left: 0.35rem; border-radius: 50%; background: var(--lamp); box-shadow: 0 0 0 2px var(--night-deep); }
+
+.content-warning { display: block; color: var(--lamp); }
+.afterword p { font: italic 1.05rem/1.5 var(--serif); }
+
+@media (max-width: 759px) {
+  .faces { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.3rem; }
+  .pick { padding: 0.15rem; font-size: 0.8rem; }
+  .choice { font-size: 0.85rem; padding: 0.45em 0.6em; }
+}

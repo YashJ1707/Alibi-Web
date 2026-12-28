@@ -9,6 +9,7 @@ import { artFor, drawn } from '../scene/cases/index.ts';
 import { Cover } from './Cover.tsx';
 import type { Audio } from './Game.tsx';
 import '../opening/opening.css';
+import './events.css';
 
 interface Props {
   view: PlayerView;
@@ -47,7 +48,7 @@ export function Intro({ view, audio, onOpen, onLeave }: Props) {
   const [index, setIndex] = useState(0);
   const panel = index === 0 ? null : panels[index - 1]!;
   const last = index === panels.length;
-  const length = shotMs(panel ? panel.text : `${view.title}. ${view.basedOn ?? ''}`);
+  const length = shotMs(panel ? panel.text : `${view.title}. ${view.basedOn ?? ''} ${view.warning ?? ''}`);
   /** Without movement nothing goes on by itself, and every word is there at once. */
   const [still] = useState(asks);
   const [paused, setPaused] = useState(false);
@@ -138,10 +139,11 @@ export function Intro({ view, audio, onOpen, onLeave }: Props) {
           {panel
             ? <p className="intro-text" aria-hidden="true">{parts.map((part, i) => <span key={i} style={{ animationDelay: `${at[i]}ms` }}>{part} </span>)}</p>
             : view.basedOn && <p className="based" aria-hidden="true">{view.basedOn}</p>}
+          {!panel && view.warning && <p className="content-warning" aria-hidden="true">Content warning: {view.warning}</p>}
           {panel && <People view={view} panel={panel} />}
         </div>
       </div>
-      <p className="sr-only" role="status">{panel ? panel.text : view.basedOn}</p>
+      <p className="sr-only" role="status">{panel ? panel.text : [view.basedOn, view.warning && `Content warning: ${view.warning}`].filter(Boolean).join(' ')}</p>
       <div className="intro-controls">
         {/* Two buttons, not one reworded: a double click on "Back" must not leave. */}
         {index === 0

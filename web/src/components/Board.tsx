@@ -23,6 +23,8 @@ interface Props {
   onClose: () => void;
   /** Absent once the game is over. */
   show?: ShowTo;
+  /** The way to the main menu, since the board hides the header. Absent once the game is over. */
+  exit?: { disabled: boolean; ask: () => void };
 }
 
 const NARROW = 760;
@@ -36,7 +38,7 @@ type Drag =
   | { mode: 'pan'; from: Point; start: View; moved: boolean }
   | { mode: 'pinch'; apart: number };
 
-export function Board({ view, board, onChange, onClose, show }: Props) {
+export function Board({ view, board, onChange, onClose, show, exit }: Props) {
   const frame = useRef<HTMLDivElement>(null);
   const cork = useRef<HTMLDivElement>(null);
   const wall = useRef<HTMLDivElement>(null);
@@ -318,6 +320,7 @@ export function Board({ view, board, onChange, onClose, show }: Props) {
           <button type="button" aria-label="Zoom in" onClick={() => zoom(1.35)}>+</button>
           <button type="button" aria-label="Fit everything" onClick={() => fit()}>Fit</button>
         </span>
+        {exit && <button type="button" className="exit" disabled={exit.disabled} onClick={(e) => { e.currentTarget.focus(); exit.ask(); }}>Exit</button>}
         <button type="button" className="primary" onClick={onClose}>Close</button>
       </header>
       <BoardPanel key={picked ?? 'all'} view={view} board={board} items={items} waiting={waiting} picked={picked} joining={joining} show={show}

@@ -80,3 +80,21 @@ test('one weather at a time, only once unlocked, and stopped by mute, a hidden p
     delete (globalThis as { AudioContext?: unknown }).AudioContext;
   }
 });
+
+test('the toll for a death and the reveal is heard, unless muted', () => {
+  const sc = card();
+  const before = globalThis.AudioContext;
+  Object.assign(globalThis, { AudioContext: sc.Card });
+  try {
+    const sound = createSound(() => { throw new Error('no storage'); });
+    sound.unlock();
+    sound.toll();
+    const heard = sc.made.started;
+    assert.ok(heard > 0);
+    sound.setMuted(true);
+    sound.toll();
+    assert.equal(sc.made.started, heard);
+  } finally {
+    Object.assign(globalThis, { AudioContext: before });
+  }
+});

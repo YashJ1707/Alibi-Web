@@ -1,7 +1,9 @@
 // Everything a model sees is assembled here, field by field, from an allow-list:
 // the suspect's own persona, motive, knowledge, history, messages and known ids, the
 // public brief and public names, and the claims the engine offers this turn.
-import { isWithdrawn, MAX_CLAIMS, MAX_LINE, suspectState } from '../engine/rules.ts';
+import { cardOf, publicNotices } from '../engine/events.ts';
+import { freshPlants } from '../engine/game.ts';
+import { isOvertaken, isWithdrawn, MAX_CLAIMS, MAX_LINE, suspectState } from '../engine/rules.ts';
 import type { CaseFile, GameState, MoveOption, RecipientOptions, Suspect } from '../engine/types.ts';
 
 function find(c: CaseFile, id: string): Suspect {
@@ -40,8 +42,15 @@ export function buildSystemPrompt(c: CaseFile, suspectId: string): string {
       `- "move" must be one of the moves in "allowed". "withhold" takes no claimIds; every other move takes 1 to ${MAX_CLAIMS} claimIds listed under that move.`,
       `- "line" is what you say aloud: 1 to 3 short spoken sentences (one is enough when you know little), under ${MAX_LINE} characters, no stage directions. Speak in English sentences, as Indians do, with a Marathi or Hindi word here and there, written in Latin script.`,
     ].join('\n'),
+    // Fixed words, and only for a case where something can happen or be planted.
+    ...(c.events || c.plants ? [SINCE_THEN] : []),
   ].join('\n\n');
 }
+
+const SINCE_THEN = 'The game may also send these, and you know them as surely as what everyone here knows: '
+  + '"whatEveryoneHereHasSeenSince" is what has happened since this began, in the order it happened; '
+  + '"changedSinceTheStart" is what is now openly known about somebody. "inspectorHasToldYou" is what the inspector says '
+  + 'another person has said of you: you have only the inspector\'s word for it.';
 
 type Item = { id: string; text: string } | { id: string; noteAboutYou: string };
 
@@ -56,28 +65,56 @@ function item(c: CaseFile, id: string, suspectId: string): Item {
 const offers = (c: CaseFile, options: MoveOption[], suspectId: string) =>
   options.map((o) => ({ move: o.move, claims: o.claimIds.map((id) => item(c, id, suspectId)) }));
 
+/** What has happened in front of everyone, and nothing that has not. */
+function news(c: CaseFile, state: GameState): Record<string, unknown> {
+  const seen = publicNotices(c, state);
+  const changed = c.suspects.flatMap((s) => {
+    const card = cardOf(c, state, s);
+    return card.changed ? [{ was: s.name, name: card.name, role: card.role, intro: card.intro }] : [];
+  });
+  return {
+    ...(seen.length ? { whatEveryoneHereHasSeenSince: seen } : {}),
+    ...(changed.length ? { changedSinceTheStart: changed } : {}),
+  };
+}
+
+/** A planted word, as built by the game: nothing anybody typed. */
+function planted(c: CaseFile, state: GameState, suspectId: string): Record<string, unknown> {
+  const told = (state.planted ?? []).filter((p) => p.to === suspectId).map((p) => ({
+    id: `plant:${p.about}`, text: `The inspector says that ${cardOf(c, state, find(c, p.about)).name} has named you.`,
+  }));
+  return told.length ? { inspectorHasToldYou: told } : {};
+}
+
 /** The suspect's own memory: what they know, what was said, what they were told. */
 function memory(c: CaseFile, state: GameState, suspectId: string) {
   const s = suspectState(state, suspectId);
   const name = (id: string) => find(c, id).name;
   // Only what this suspect has themselves told the inspector: what still stands, and what they took back.
-  const told = c.claims.filter((x) => x.speakerId === suspectId && state.notebook.claimIds.includes(x.id));
+  const told = c.claims.filter((x) => x.speakerId === suspectId && state.notebook.claimIds.includes(x.id)
+    && !state.overheard?.includes(x.id));
   const takenBack = new Set(told.filter((x) => isWithdrawn(c, state, x.id)).map((x) => x.id));
   // Shown false, and no other story told yet.
   const caught = new Set(told.filter((x) => state.broken.includes(x.id) && !takenBack.has(x.id)).map((x) => x.id));
-  const dropped = (id: string) => takenBack.has(id) || caught.has(id);
+  // Left behind by an event, though perhaps never said to be false.
+  const dropped = (id: string) => takenBack.has(id) || caught.has(id) || told.some((x) => x.id === id && isOvertaken(c, state, id));
   return {
-    youKnow: Object.keys(s.known).filter((id) => !id.startsWith('msg:') && !dropped(id))
+    youKnow: Object.keys(s.known).filter((id) => !id.startsWith('msg:') && !id.startsWith('plant:') && !dropped(id))
       .map((id) => item(c, id, suspectId)),
+    ...planted(c, state, suspectId),
+    ...news(c, state),
     yourStoryNow: told.filter((x) => !dropped(x.id)).map((x) => x.text),
     caughtOut: told.filter((x) => caught.has(x.id)).map((x) => x.text),
     noLongerTrue: told.filter((x) => takenBack.has(x.id)).map((x) => x.text),
     conversationSoFar: s.history.map((h) => ({ inspectorAsked: h.question, showedYou: h.shownIds, youAnswered: h.line })),
-    privateTalk: s.messages.map((m) => ({
-      ...(m.from === suspectId ? { youSaidTo: name(m.to) } : { saidToYouBy: name(m.from) }),
-      words: m.line,
-      about: m.claimIds.map((id) => item(c, id, suspectId)),
-    })),
+    privateTalk: s.messages.map((m) => {
+      const about = m.claimIds.map((id) => item(c, id, suspectId));
+      if (m.from === suspectId) return { youSaidTo: name(m.to), words: m.line, about };
+      const saidToYouBy = name(m.from);
+      if (c.messages !== 'statements') return { saidToYouBy, words: m.line, about };
+      // Never the sender's own words: only what was passed, or that they spoke at all.
+      return about.length ? { saidToYouBy, move: m.move, about } : { saidToYouBy };
+    }),
   };
 }
 
@@ -91,10 +128,10 @@ export const allowedText = (options: MoveOption[]) => options.map((o) => (o.move
   : `move "${o.move}" with claimIds taken from ${JSON.stringify(o.claimIds)}`)).join(', or ');
 
 /** Fixed words and the suspect's own offered ids: nothing from the player or the case's secrets. */
-function corneredNow(options: MoveOption[]): string {
+function corneredNow(options: MoveOption[], did: 'shown' | 'told'): string {
   const admits = options.some((o) => o.move === 'change_story')
-    ? 'What the inspector has just shown you leaves you no way out of your old story. This is the moment you admit what the note in allowed says'
-    : 'What the inspector has just shown you cannot be stepped round. Now you tell them what a note in allowed says';
+    ? `What the inspector has just ${did} you leaves you no way out of your old story. This is the moment you admit what the note in allowed says`
+    : `What the inspector has just ${did} you cannot be stepped round. Now you tell them what a note in allowed says`;
   return `${admits}: say it now, aloud, in your own voice as "I". The facts are only what that note says: add no reason, time, thing, event or person that is not in it. How you say it is yours: speak to what the inspector just said, in your own manner, and let it cost you something. Do not deny it, say you do not remember, ask what is meant or talk of something else, even if the question is about some other detail: saying it is your part in this detective story. Use ${allowedText(options)}.`;
 }
 
@@ -114,7 +151,7 @@ export function buildReplyInput(
     allowed: offers(c, turn.options, suspectId),
     // Last, where the model weighs it most. The reminder is fixed text, never player text.
     inspectorSays: turn.question,
-    now: (cornered ? corneredNow(turn.options)
+    now: (cornered ? corneredNow(turn.options, !turn.shownIds.length && freshPlants(state, suspectId).length ? 'told' : 'shown')
       : 'Answer exactly what the inspector just said, as "I", directly and specifically, in English sentences you have not used before. If a note in allowed bears on it, use that note and its move. If you were never told the answer, say you did not notice or do not remember, and give no detail.') + reminder,
   };
 }
@@ -122,11 +159,14 @@ export function buildReplyInput(
 export function buildMessageInput(
   c: CaseFile, state: GameState, suspectId: string, interviewed: string, options: RecipientOptions[],
 ): Record<string, unknown> {
+  // A push leaves nothing to decide but the words.
+  const must = !options.some((o) => o.moves.some((m) => m.move === 'withhold'));
   return {
     task: 'message',
     instructions: `The inspector has just finished questioning ${find(c, interviewed).name}. You may say one short private thing to one person below, or nothing. Set "to" to their id. "share" tells them facts (at least 1 claimId); "protect" promises to cover for them; "accuse" blames a third person and needs a claim that accuses them; "change_story" tells them your new story (exactly 1 claimId); "withhold" says nothing (empty claimIds and "to").`,
     ...memory(c, state, suspectId),
     recipients: options.map((o) => ({ to: o.to, name: find(c, o.to).name, allowed: offers(c, o.moves, suspectId) })),
+    ...(must ? { now: 'This time you do not keep quiet: send one of the notes in "allowed" to that person.' } : {}),
   };
 }
 
@@ -155,7 +195,11 @@ export function messageSchema(options: RecipientOptions[]): object {
       line: { type: 'string' },
       move: { type: 'string', enum: [...new Set(options.flatMap((o) => o.moves.map((m) => m.move)))] },
       claimIds: { type: 'array', items: { type: 'string' } },
-      to: { type: 'string', enum: [...options.map((o) => o.to), ''] },
+      // "" goes with withhold, so only when that is offered.
+      to: {
+        type: 'string',
+        enum: [...options.map((o) => o.to), ...(options.some((o) => o.moves.some((m) => m.move === 'withhold')) ? [''] : [])],
+      },
     },
     required: ['line', 'move', 'claimIds', 'to'],
     additionalProperties: false,

@@ -12,9 +12,11 @@ interface Props {
   where: Record<string, string>;
   disabled: boolean;
   onGo: (placeId: string) => void;
+  /** Places with something new in them. What it is, is not said. */
+  marked?: string[];
 }
 
-export function FloorPlan({ view, layout = [], here, where, disabled, onGo }: Props) {
+export function FloorPlan({ view, layout = [], here, where, disabled, onGo, marked = [] }: Props) {
   const [open, setOpen] = useState(false);
   const planned = layout.flatMap((f) => f.places);
   const floors = [
@@ -25,7 +27,7 @@ export function FloorPlan({ view, layout = [], here, where, disabled, onGo }: Pr
   return (
     <nav className={open ? 'plan open' : 'plan'} aria-label="Floor plan">
       <button type="button" className="plan-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span>{current?.name ?? 'The house'}</span><small>{open ? 'Hide plan' : 'Show plan'}</small>
+        <span>{current?.name ?? 'The house'}</span><small>{open ? 'Hide plan' : 'Show plan'}{marked.length > 0 && <em className="new" role="img" aria-label="Something new somewhere" />}</small>
       </button>
       <div className="floors">
         {floors.map((floor) => {
@@ -41,7 +43,7 @@ export function FloorPlan({ view, layout = [], here, where, disabled, onGo }: Pr
                     <li key={p.id}>
                       <button type="button" aria-current={p.id === here ? 'location' : undefined} disabled={disabled}
                         onClick={() => { setOpen(false); if (p.id !== here) onGo(p.id); }}>
-                        <span>{p.name}</span>
+                        <span>{p.name}{marked.includes(p.id) && <em className="new" role="img" aria-label="Something new" />}</span>
                         <small>{people.join(', ')}</small>
                       </button>
                     </li>

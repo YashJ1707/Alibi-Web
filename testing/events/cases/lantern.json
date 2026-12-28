@@ -1,0 +1,88 @@
+{
+  "id": "lantern",
+  "title": "The Lantern Test Case",
+  "tagline": "Invented for the tests of events and orders.",
+  "brief": {"where": "A lodge by a lake.", "when": "The night of the boat race.", "text": "The lodge keeper was found dead on the jetty this morning."},
+  "intro": [
+    {"id": "who", "title": "The keeper", "text": "He ran the lodge."},
+    {"id": "people", "title": "Four guests", "text": "All slept at the lodge.", "suspectIds": ["asha", "bala", "chitra", "dev"]},
+    {"id": "job", "title": "Your job", "text": "Say who, and why."}
+  ],
+  "common": ["Supper was at eight.", "The boat shed is behind the lodge."],
+  "limits": {"questions": 20, "accusations": 2, "wrongAccusationCost": 3},
+  "warning": "A violent death is described.",
+  "orders": ["guard", "apart", "listen"],
+  "plants": {"count": 2, "pairs": [{"to": "chitra", "about": "dev"}, {"to": "asha", "about": "chitra"}, {"to": "dev", "about": "asha"}]},
+  "reveal": {"art": "lamp-ledger", "text": ["The ledger shows two lamps were filled.", "One of them never came back."]},
+  "messages": "statements",
+  "secretWords": [{"words": ["mooring"], "allow": ["C-rope", "event:sweep"]}],
+  "pushes": [{"from": "bala", "to": "dev", "claimIds": ["B-points"], "until": 2}],
+  "motives": [{"id": "m-rent", "label": "Unpaid rent"}, {"id": "m-boat", "label": "A sold boat"}],
+  "clues": [
+    {"id": "C-note", "name": "Folded note", "text": "A note says somebody will not see another morning."},
+    {"id": "C-wick", "name": "Burnt wick", "text": "A lamp wick burnt to the end, dropped by the jetty."},
+    {"id": "C-rope", "name": "Cut rope", "text": "The rope of the small boat is cut clean."},
+    {"id": "C-ash", "name": "Pipe ash", "text": "Fresh pipe ash on the shed step."},
+    {"id": "C-stub", "name": "Ferry stub", "text": "A torn ferry stub from the evening crossing."},
+    {"id": "C-ledger", "name": "Oil ledger", "text": "The oil ledger has an entry made at midnight."}
+  ],
+  "startPlaceId": "lodge",
+  "startClueIds": [],
+  "places": [
+    {"id": "lodge", "name": "Lodge room", "text": "A low room with a long table.", "exits": ["shed"], "after": [{"event": "sweep", "text": "The room has been swept bare."}, {"event": "death", "text": "The room is silent."}], "props": [
+      {"id": "drawer", "name": "Table drawer", "text": "It sticks, then opens.", "clueIds": ["C-note"]},
+      {"id": "lamp", "name": "Lamp", "text": "Cold, and blackened inside.", "clueIds": ["C-wick"]},
+      {"id": "bin", "name": "Waste bin", "text": "Paper and peel.", "clueIds": ["C-stub"], "untilEvent": "sweep"},
+      {"id": "shelf", "name": "Shelf book", "text": "A greasy account book.", "clueIds": ["C-ledger"], "onEvent": "ledger"}
+    ]},
+    {"id": "shed", "name": "Boat shed", "text": "It smells of tar.", "exits": ["lodge"], "props": [
+      {"id": "boat", "name": "Small boat", "text": "Half full of water.", "clueIds": ["C-rope"]}
+    ]}
+  ],
+  "suspects": [
+    {"id": "asha", "name": "Asha Rane", "age": 30, "role": "Guest", "intro": "She came for the race.", "cast": {"traits": ["calm"], "speech": "formal", "drive": "escape", "secrets": ["deed"]}, "about": "You teach school and row on holidays.", "stakes": "Your post would not survive this.", "knowledge": ["You took the lamp down to the jetty."], "canMessage": ["bala", "chitra", "dev"], "home": "lodge", "look": "asha", "voice": {"id": "v1", "pitch": 1}},
+    {"id": "bala", "name": "Bala Sen", "age": 45, "role": "Boatman", "intro": "He mends the boats.", "cast": {"traits": ["breezy"], "speech": "plain", "drive": "pride", "secrets": ["sight"]}, "about": "You have patched boats all your life.", "stakes": "Nobody hires a careless boatman.", "knowledge": ["You saw a light move on the water."], "canMessage": ["asha", "chitra", "dev"], "home": "shed", "look": "bala", "voice": {"id": "v2", "pitch": 1}},
+    {"id": "chitra", "name": "Chitra Paul", "age": 52, "role": "Cook", "intro": "She cooks for the lodge.", "cast": {"traits": ["motherly"], "speech": "quick", "drive": "shield", "secrets": ["debt"]}, "about": "You have cooked here for nine summers.", "stakes": "This kitchen is your living.", "knowledge": ["You lent the keeper money."], "canMessage": ["asha", "bala", "dev"], "home": "lodge", "look": "chitra", "voice": {"id": "v3", "pitch": 1}},
+    {"id": "dev", "name": "Dev Nair", "age": 24, "role": "Student", "intro": "He is writing about the lake.", "cast": {"traits": ["prickly"], "speech": "loose", "drive": "clear", "secrets": ["friend"]}, "about": "You are a student with too many notebooks.", "stakes": "Your grant depends on a clean name.", "knowledge": ["You were out after curfew."], "canMessage": ["asha", "bala", "chitra"], "home": "shed", "look": "dev", "voice": {"id": "v4", "pitch": 1}}
+  ],
+  "claims": [
+    {"id": "A-bed", "speakerId": "asha", "text": "Asha says she was in bed from ten o'clock.", "truth": false, "moves": ["share"], "brokenBy": ["C-wick"]},
+    {"id": "A-jetty", "speakerId": "asha", "text": "Asha admits she carried the lamp down to the jetty.", "truth": true, "moves": ["change_story", "share"], "replaces": ["A-bed"], "unlock": [["C-wick", "C-rope"]]},
+    {"id": "A-supper", "speakerId": "asha", "text": "Asha says supper finished early.", "truth": true, "moves": ["share"]},
+    {"id": "A-rain", "speakerId": "asha", "text": "Asha says it rained before midnight.", "truth": true, "moves": ["share"]},
+    {"id": "B-light", "speakerId": "bala", "text": "Bala says a light moved on the water.", "truth": true, "moves": ["share"]},
+    {"id": "B-points", "speakerId": "bala", "text": "Bala says Chitra quarrelled with the keeper about money.", "truth": true, "moves": ["accuse", "share"], "targetId": "chitra"},
+    {"id": "B-late", "speakerId": "bala", "text": "Bala says the ledger was in his own hand.", "truth": true, "moves": ["share"], "unlock": [["event:ledger"]]},
+    {"id": "C-asleep", "speakerId": "chitra", "text": "Chitra says she never left the kitchen.", "truth": false, "moves": ["share", "protect"], "targetId": "dev", "brokenBy": ["C-ash"]},
+    {"id": "C-steps", "speakerId": "chitra", "text": "Chitra admits she walked out to the shed step.", "truth": true, "moves": ["change_story", "share"], "replaces": ["C-asleep"], "unlock": [["C-ash"]]},
+    {"id": "C-loan", "speakerId": "chitra", "text": "Chitra says Dev knew about the money she lent.", "truth": true, "moves": ["share"], "unlock": [["plant:dev"]]},
+    {"id": "C-evening", "speakerId": "chitra", "text": "Chitra says the keeper ate nothing that evening.", "truth": true, "moves": ["share"], "closedBy": "sweep"},
+    {"id": "C-oven", "speakerId": "chitra", "text": "Chitra says the stove was out by ten.", "truth": true, "moves": ["share"], "reveals": ["C-ash"]},
+    {"id": "D-walk", "speakerId": "dev", "text": "Dev says he walked by the lake alone.", "truth": true, "moves": ["share"]},
+    {"id": "D-book", "speakerId": "dev", "text": "Dev says he lost a notebook.", "truth": true, "moves": ["share"]},
+    {"id": "D-fear", "speakerId": "dev", "text": "Dev says he saw that note being written.", "truth": true, "moves": ["share"], "unlock": [["event:threat"]]}
+  ],
+  "events": [
+    {"id": "threat", "at": "now", "kind": "warning", "when": [{"holds": ["C-note"]}], "notice": "The note is meant for Bala."},
+    {"id": "watch", "at": "round", "kind": "change", "when": [{"event": "threat", "guarded": "bala"}], "notice": "A constable stays with Bala from now on."},
+    {"id": "death", "at": "round", "kind": "death", "dies": "bala", "warnedBy": "threat", "when": [{"event": "threat", "notEvent": "watch"}], "unless": [{"guarded": "bala"}], "notice": "Bala is found dead in the shed."},
+    {"id": "ledger", "at": "now", "kind": "reveal", "when": [{"holds": ["C-wick", "C-rope"]}], "notice": "An account book is found on the shelf."},
+    {"id": "sweep", "at": "round", "kind": "change", "when": [{"round": 3}], "notice": "Somebody has swept the lodge room.", "card": {"suspectId": "chitra", "role": "Cook and part owner", "intro": "She owns a share of the lodge."}}
+  ],
+  "afterword": [
+    {"when": [{"notEvent": "watch"}], "text": "A constable at the shed would have changed the morning."},
+    {"text": "The boats were sold in spring."}
+  ],
+  "leads": [
+    {"id": "l-light", "question": "Whose light was on the water?", "hint": "Look at what was burnt and what was cut.", "closes": [["C-wick", "C-rope"]]},
+    {"id": "l-note", "question": "Who was the note for?", "hint": "Look in the lodge.", "opens": [["event:threat"]], "closes": [["C-note"]]}
+  ],
+  "timeline": [{"time": "23:40", "text": "Asha met the keeper on the jetty."}],
+  "solution": {
+    "culpritId": "asha", "motiveId": "m-boat", "proofIds": ["C-wick", "C-rope"],
+    "explain": [
+      {"id": "C-wick", "text": "The lamp burnt out where the keeper fell."},
+      {"id": "C-rope", "text": "Only a knife could have freed the boat."}
+    ]
+  }
+}

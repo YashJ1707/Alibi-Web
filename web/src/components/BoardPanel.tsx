@@ -7,6 +7,7 @@ import { kindWord, lineOf } from '../board/items.ts';
 import type { Item } from '../board/items.ts';
 import { Thumb } from './Evidence.tsx';
 import { shortName } from './names.ts';
+import { isDead } from '../moments.ts';
 
 /** Putting a card in front of a suspect, with the next question to them. */
 export interface ShowTo {
@@ -53,14 +54,16 @@ function StringItem({ link, items, focus, onLabel, onCut }: { link: Link; items:
 
 function ShowList({ view, id, show }: { view: PlayerView; id: string; show: ShowTo }) {
   const chosen = (suspectId: string) => show.attached[suspectId] ?? [];
-  const with_ = view.suspects.filter((s) => chosen(s.id).includes(id));
-  const full = view.suspects.filter((s) => !chosen(s.id).includes(id) && chosen(s.id).length >= view.maxShown);
+  const with_ = view.suspects.filter((s) => !isDead(view, s.id) && chosen(s.id).includes(id));
+  const full = view.suspects.filter((s) => !isDead(view, s.id) && !chosen(s.id).includes(id) && chosen(s.id).length >= view.maxShown);
   return (
     <section>
       <h4>Show this to...</h4>
       <div className="chips">
         {view.suspects.map((s) => (
-          <button key={s.id} type="button" aria-pressed={with_.includes(s)} disabled={show.disabled || full.includes(s)} onClick={() => show.toggle(s.id, id)}>{shortName(s)}</button>
+          <button key={s.id} type="button" aria-pressed={with_.includes(s)} disabled={show.disabled || full.includes(s) || isDead(view, s.id)} onClick={() => show.toggle(s.id, id)}>
+            {isDead(view, s.id) ? <><span className="struck">{shortName(s)}</span><span className="sr-only"> (dead)</span></> : shortName(s)}
+          </button>
         ))}
       </div>
       <div role="status">
@@ -102,7 +105,9 @@ export function BoardPanel(props: Props) {
           <>
             <h3>{claim ? `${item.title} said` : item.title}</h3>
             {clue && <Thumb clue={clue} />}
+            {item.dead && <p className="hint"><b>Dead.</b></p>}
             <p className={claim?.retired ? 'retired' : undefined}>{item.text}</p>
+            {claim?.overheard && <p className="hint"><b>Overheard</b>, not told to you.</p>}
             {claim?.brokenShown && <p className="hint"><b>Does not fit</b> with something you have shown.</p>}
             {claim?.retired && <p className="hint">Story since changed.</p>}
           </>

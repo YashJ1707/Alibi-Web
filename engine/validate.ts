@@ -3,26 +3,15 @@ import { referenceErrors } from './caseFile.ts';
 import { castErrors } from './cast.ts';
 import { gateMet } from './leads.ts';
 import { readBlocks } from './loader.ts';
-import { propList, visibleProps } from './props.ts';
+import { propList } from './props.ts';
 import { isConfession } from './rules.ts';
-import type { CaseFile, CastBlocks, Claim, Place, Prop } from './types.ts';
+import type { CaseFile, CastBlocks, Claim } from './types.ts';
+import { eventErrors, examinable, placeAt } from './validateEvents.ts';
 
 export interface CaseReport { errors: string[]; warnings: string[] }
 
 const isMsg = (id: string) => id.startsWith('msg:');
 const isGated = (c: Claim) => (c.unlock?.length ?? 0) > 0;
-
-/** The props a player who examines everything they can see ever gets to. */
-function examinable(place: Place): Prop[] {
-  const examined = new Set<string>();
-  const visible = () => visibleProps(place, examined).map((x) => x.prop);
-  let seen = visible();
-  while (seen.some((x) => !examined.has(x.id))) {
-    seen.forEach((x) => examined.add(x.id));
-    seen = visible();
-  }
-  return seen;
-}
 
 /** Place ids that can be walked to from the start. */
 function walkable(c: CaseFile): Set<string> {
@@ -31,10 +20,15 @@ function walkable(c: CaseFile): Set<string> {
   return seen;
 }
 
-/** A gated claim opens only through a conjunction of ids already held (never msg:). */
+/** Every event's additions, with nothing taken away: what the combinations are then checked against. */
+const allEvents = (c: CaseFile) => new Set(c.events?.map((e) => e.id));
+const everyProp = (c: CaseFile) => c.places.flatMap((p) => examinable(placeAt(p, allEvents(c), new Set())));
+const eventIds = (c: CaseFile) => [...allEvents(c)].map((id) => `event:${id}`);
+
+/** A gated claim opens only through a conjunction of ids already held (never msg: or plant:). */
 function isOpen(claim: Claim, reach: ReadonlySet<string>): boolean {
   return !isGated(claim) || claim.unlock!.some((conj) =>
-    conj.every((id) => !isMsg(id) && reach.has(id) && !claim.brokenBy?.includes(id)));
+    conj.every((id) => id.startsWith('event:') || (!isMsg(id) && reach.has(id) && !claim.brokenBy?.includes(id))));
 }
 
 /**
@@ -43,7 +37,7 @@ function isOpen(claim: Claim, reach: ReadonlySet<string>): boolean {
  * may depend on them.
  */
 export function reachableIds(c: CaseFile): Set<string> {
-  const reach = new Set<string>([...c.startClueIds, ...c.places.flatMap((p) => examinable(p).flatMap((x) => x.clueIds))]);
+  const reach = new Set<string>([...c.startClueIds, ...everyProp(c).flatMap((x) => x.clueIds)]);
   const claims = new Map(c.claims.map((x) => [x.id, x]));
   let grew = true;
   while (grew) {
@@ -81,6 +75,8 @@ export function validateCase(c: CaseFile, blocks: CastBlocks = readBlocks()): Ca
     if (reach.has(claim.id) || (isConfession(c, claim) && atEnd.has(claim.id))) continue;
     if (claim.unlock?.some((conj) => conj.some(isMsg))) {
       warnings.push(`claim ${claim.id} is only reachable through messages between suspects`);
+    } else if (claim.unlock?.some((conj) => conj.some((id) => id.startsWith('plant:')))) {
+      warnings.push(`claim ${claim.id} is only reachable through a planted word`);
     } else {
       errors.push(`claim ${claim.id} can never be reached`);
     }
@@ -92,7 +88,7 @@ export function validateCase(c: CaseFile, blocks: CastBlocks = readBlocks()): Ca
   const from = walkable(c);
   for (const p of c.places) {
     if (!from.has(p.id)) errors.push(`place ${p.id} cannot be walked to from the start`);
-    const seen = new Set(examinable(p).map((x) => x.id));
+    const seen = new Set(examinable(placeAt(p, allEvents(c), new Set())).map((x) => x.id));
     propList(p).filter((x) => !seen.has(x.prop.id)).forEach((x) => errors.push(`prop ${x.prop.id} can never be seen`));
   }
 
@@ -102,9 +98,9 @@ export function validateCase(c: CaseFile, blocks: CastBlocks = readBlocks()): Ca
     if (!closing.has(id)) errors.push(`proof ${id} is not mentioned by any lead's closes`);
   }
   for (const lead of c.leads) {
-    if (lead.opens && !gateMet(lead.opens, reach)) errors.push(`lead ${lead.id} can never be opened by looking and showing`);
+    if (lead.opens && !gateMet(lead.opens, new Set([...reach, ...eventIds(c)]))) errors.push(`lead ${lead.id} can never be opened by looking and showing`);
     // A lead may close on the confession itself: the ending shows it answered.
-    if (!gateMet(lead.closes, atEnd)) errors.push(`lead ${lead.id} can never be closed by looking and showing`);
+    if (!gateMet(lead.closes, new Set([...atEnd, ...eventIds(c)]))) errors.push(`lead ${lead.id} can never be closed by looking and showing`);
   }
 
   for (const claim of c.claims) {
@@ -128,5 +124,7 @@ export function validateCase(c: CaseFile, blocks: CastBlocks = readBlocks()): Ca
       }
     }
   }
+  // Only once the references are sound: the walk follows them.
+  if (!referenceErrors(c).length) errors.push(...eventErrors(c));
   return { errors, warnings };
 }

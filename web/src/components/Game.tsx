@@ -1,6 +1,8 @@
 // Chooses the screen. All state comes in as props, so it can be rendered in tests.
 import type { ReactNode } from 'react';
-import { roomOf } from '../state.ts';
+import type { GivenOrder } from '../../../engine/types.ts';
+import { momentsOf } from '../moments.ts';
+import { momentDue, roomOf } from '../state.ts';
 import type { SpeechDriver } from '../speaking.ts';
 import type { Notice, UiState } from '../state.ts';
 import type { FinaleSound } from '../finale/Scene.tsx';
@@ -8,6 +10,9 @@ import { Accuse } from './Accuse.tsx';
 import { Ending } from './Ending.tsx';
 import { Finale } from './Finale.tsx';
 import { Intro } from './Intro.tsx';
+import { Exit } from './Leave.tsx';
+import { MomentScreen } from './Moment.tsx';
+import { Orders } from './Orders.tsx';
 import { Menu } from '../menu/Menu.tsx';
 import { World } from './World.tsx';
 import type { WorldActions } from './World.tsx';
@@ -22,6 +27,11 @@ export interface Actions extends WorldActions {
   accusing: (open: boolean) => void;
   accuse: (suspectId: string, motiveId: string) => void;
   retry: () => void;
+  /** The order for the constable is given, or none; the interview ends with it. */
+  order: (order?: GivenOrder) => void;
+  cancelOrder: () => void;
+  /** A death or the reveal has been seen. */
+  seen: (key: string) => void;
   /** The closing scene is over, or was skipped. */
   finaleDone: () => void;
   watchAgain: () => void;
@@ -34,6 +44,8 @@ export interface Audio {
   onWalk: () => void;
   /** A stamp has fallen across a talk. */
   onStamp?: (kind: Notice['kind']) => void;
+  /** A death, or the reveal. */
+  onToll?: () => void;
   /** Something in the closing scene should be heard. */
   onCue?: (sound: FinaleSound) => void;
   voice?: SpeechDriver;
@@ -93,9 +105,12 @@ function screen({ state, actions, extra, audio }: Props) {
 
   const busy = state.pending !== null;
   const talking = roomOf(state);
+  const due = momentDue(state);
+  // In a talk, whatever has happened waits for the player to have read the answer.
+  const waiting = !state.readOn && momentsOf(view, state.seen).length > 0;
   return (
     <>
-      <World view={view} state={state} actions={actions} audio={audio} extra={talking ? extra?.(talking) : undefined} />
+      <World view={view} state={state} actions={actions} audio={audio} extra={talking ? extra?.(talking) : undefined} waiting={waiting} />
       {state.pending?.kind === 'end' && (
         <div className="interlude" role="status" tabIndex={-1}>
           <p>You step away...</p>
@@ -105,6 +120,9 @@ function screen({ state, actions, extra, audio }: Props) {
       {state.accusing && (
         <Accuse view={view} cost={state.wrongAccusationCost} busy={busy} onAccuse={actions.accuse} onCancel={() => actions.accusing(false)} />
       )}
+      {state.ordering !== null && <Orders view={view} onConfirm={actions.order} onCancel={actions.cancelOrder} />}
+      {due && <MomentScreen view={view} moment={due} onToll={audio?.onToll} onDone={() => actions.seen(due.key)} />}
+      {state.exiting && <Exit onLeave={actions.toMenu} onStay={() => actions.exiting(false)} />}
     </>
   );
 }

@@ -8,6 +8,7 @@ import type { CaseRecord, Records } from '../records.ts';
 import type { Resume } from '../state.ts';
 import { Desk } from './Desk.tsx';
 import './menu.css';
+import '../components/events.css';
 
 /** The rain on the window, under the menu. */
 const RAIN = 0.5;
@@ -21,6 +22,7 @@ const HOW_TO_PLAY: [string, string][] = [
   ['Question', 'Choose a suspect and ask in your own words. You have only so many questions, so choose them well.'],
   ['Show', 'Put evidence or a statement in front of someone with a question, and see what they make of it.'],
   ['Watch', 'Suspects lie. When you end an interrogation they may talk among themselves, and stories change.'],
+  ['Orders and words', 'In some cases you may give a constable an order as you end an interrogation: guard one person, keep two apart, or listen in on two. In some you may also tell a suspect that another has named them. It may be a lie, and it cannot be taken back.'],
   ['Keep track', 'Leads list what you still need to know. The notebook holds what you have found and heard, and the board is yours to pin it on.'],
   ['Close the case', 'Accuse one person, with a motive, or get the culprit to confess. Either ends the case. A wrong accusation costs you questions, and you do not get many tries.'],
 ];
@@ -114,6 +116,7 @@ export function Menu({ cases, resume, ask, records, error, audio, onChoose, onSt
                         <span id={`${id}-about-${c.id}`}>
                           <span>{c.tagline}</span>
                           {c.basedOn && <small>{c.basedOn}</small>}
+                          {c.warning && <small className="content-warning">Content warning: {c.warning}</small>}
                           {rank && <small className="best">Best: {rank}</small>}
                         </span>
                       </span>

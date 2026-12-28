@@ -1,6 +1,10 @@
 import type { PlayerView } from '../../../engine/view.ts';
+import { isDead } from '../moments.ts';
 import { Thumb } from './Evidence.tsx';
+import { Face } from './Face.tsx';
 import { shortName } from './names.ts';
+import { Told, toldClass } from './Told.tsx';
+import './events.css';
 
 export interface Selection {
   name: string;
@@ -27,11 +31,9 @@ interface Props {
   selection?: Selection;
   onClose?: () => void;
   onBoard?: () => void;
-  /** Back to the main menu; the game is kept. Null while it is waiting for an answer. */
-  onMenu?: (() => void) | null;
 }
 
-export function Notebook({ view, selection, onClose, onBoard, onMenu }: Props) {
+export function Notebook({ view, selection, onClose, onBoard }: Props) {
   const { clues, claims } = view.notebook;
   const full = selection !== undefined && selection.chosen.length >= selection.max;
   return (
@@ -40,10 +42,17 @@ export function Notebook({ view, selection, onClose, onBoard, onMenu }: Props) {
       <h2>Notebook</h2>
       <div className="pages">
         {onBoard && <button type="button" className="show" onClick={onBoard}>Open the evidence board</button>}
-        {onMenu !== undefined && <button type="button" className="show" disabled={!onMenu} onClick={() => onMenu?.()}>Main menu</button>}
       </div>
       {selection && <p className="hint">Mark what you want {selection.name} to see with your next question, up to {selection.max} things.</p>}
       <p className="full" role="status" hidden={!full}>That is {selection?.max}, the most for one question. Take one back, or show the rest with your next question: {selection?.name} will not forget what you have shown.</p>
+      {view.dead && (
+        <>
+          <h3>Dead</h3>
+          <ul className="graves">
+            {view.suspects.filter((s) => isDead(view, s.id)).map((s) => <li key={s.id}><Face suspect={s} dead /><span className="struck">{shortName(s)}</span></li>)}
+          </ul>
+        </>
+      )}
       <h3>Evidence</h3>
       {clues.length === 0 && <p className="empty">Nothing yet. Look around the house.</p>}
       <ul>
@@ -67,13 +76,14 @@ export function Notebook({ view, selection, onClose, onBoard, onMenu }: Props) {
         if (!said.length) return null;
         return (
           <section key={s.id}>
-            <h4>{shortName(s)}</h4>
+            <h4>{isDead(view, s.id) ? <><span className="struck">{shortName(s)}</span><span className="sr-only"> (dead)</span></> : shortName(s)}</h4>
             <ul>
               {said.map((claim) => (
                 <li key={claim.id} className={[claim.retired ? 'retired' : '', claim.brokenShown ? 'broken' : ''].join(' ').trim() || undefined}>
                   {claim.retired ? <s>{claim.text}</s> : <span>{claim.text}</span>}
                   {claim.retired && <em>Story since changed</em>}
                   {claim.brokenShown && <em className="stamp">Does not fit</em>}
+                  {claim.overheard && <em className="heard">Overheard, not told to you</em>}
                   {selection && <Show id={claim.id} selection={selection} what={claim.text} />}
                 </li>
               ))}
@@ -84,7 +94,7 @@ export function Notebook({ view, selection, onClose, onBoard, onMenu }: Props) {
       {view.notices.length > 0 && (
         <>
           <h3>Noticed</h3>
-          <ul>{[...view.notices].reverse().map((n) => <li key={n.id}>{n.text}</li>)}</ul>
+          <ul>{[...view.notices].reverse().map((n) => <li key={n.id} className={toldClass(n)}><Told notice={n} /></li>)}</ul>
         </>
       )}
       <h3>The case</h3>

@@ -1,4 +1,5 @@
 // The browser's only way to the game.
+import type { GivenOrder } from '../../engine/types.ts';
 import type { PlayerView } from '../../engine/view.ts';
 
 export interface Answer {
@@ -12,7 +13,9 @@ export interface Answer {
   listenReady: boolean;
 }
 
-export interface CaseSummary { id: string; title: string; tagline: string; basedOn: string | null }
+export type { GivenOrder, PlayerView };
+/** warning: a content warning, to show before the case is started. */
+export interface CaseSummary { id: string; title: string; tagline: string; basedOn: string | null; warning?: string }
 export interface CaseList { cases: CaseSummary[]; testMode: boolean }
 
 export class ApiError extends Error {
@@ -71,9 +74,11 @@ export function createApi(fetcher: Fetch = (url, init) => fetch(url, init)) {
     create: (caseId: string) => call('/api/games', { caseId }),
     get: (id: string) => call(game(id, '')),
     examine: (id: string, propId: string) => call(game(id, '/examine'), { propId }),
-    talk: (id: string, suspectId: string, text: string, showIds: string[]) =>
-      call(game(id, '/talk'), { suspectId, text, showIds }),
-    end: (id: string) => call(game(id, '/end'), {}),
+    /** order goes with the interview this ends, when it is a new suspect who is spoken to. */
+    talk: (id: string, suspectId: string, text: string, showIds: string[], order?: GivenOrder) =>
+      call(game(id, '/talk'), { suspectId, text, showIds, ...(order ? { order } : {}) }),
+    end: (id: string, order?: GivenOrder) => call(game(id, '/end'), order ? { order } : {}),
+    plant: (id: string, suspectId: string, about: string) => call(game(id, '/plant'), { suspectId, about }),
     accuse: (id: string, suspectId: string, motiveId: string) => call(game(id, '/accuse'), { suspectId, motiveId }),
   };
 }

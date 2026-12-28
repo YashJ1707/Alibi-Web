@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import type { ReactNode } from 'react';
-import type { Place } from './art.ts';
+import type { Place, PlaceNow } from './art.ts';
 import { Hotspot } from './hotspot.tsx';
 import { fallback } from './places/fallback.tsx';
 import { spare } from './plain.tsx';
@@ -9,12 +9,12 @@ import './scene.css';
 
 export const SCENE = { width: 1600, height: 900 };
 
-/** `art` is the drawing of the place, if there is one. */
-export function Scene({ place, art: known, light, ui, children }: { place: string; art?: Place; light: number; ui: SceneUi | null; children?: ReactNode }) {
+/** `art` is the drawing of the place, if there is one. `now` is what has changed there since the start. */
+export function Scene({ place, art: known, light, ui, now, children }: { place: string; art?: Place; light: number; ui: SceneUi | null; now?: PlaceNow; children?: ReactNode }) {
   const id = `s${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const day = Math.min(1, Math.max(0, light || 0));
   const drawn = known ?? fallback(Object.keys(ui?.props ?? {}), Object.keys(ui?.exits ?? {}));
-  const art = drawn.paint(day, id);
+  const art = drawn.paint(day, id, now);
   let spareProps = 0;
   let spareExits = 0;
   return (

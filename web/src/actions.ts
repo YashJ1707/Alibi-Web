@@ -2,8 +2,11 @@
 import type { Actions } from './components/Game.tsx';
 import { firstBoard, readBoard } from './board/board.ts';
 import { itemsOf } from './board/items.ts';
-import { act, chooseCase, continueGame, keepBoard, keepFound, keepPlace, load, openCase, savedBoard, toMenu } from './game.ts';
+import {
+  act, chooseCase, continueGame, keepAsked, keepBoard, keepFound, keepPlace, keepPlanted, keepSaw, keepSeen, load, openCase, savedAsked, savedBoard, toMenu,
+} from './game.ts';
 import type { Deps } from './game.ts';
+import type { GivenOrder } from '../../engine/types.ts';
 import type { PlayerView } from '../../engine/view.ts';
 import type { Pending, UiState } from './state.ts';
 
@@ -30,6 +33,11 @@ export function createActions(deps: Deps, get: () => UiState): Actions {
       return answer;
     }]);
   };
+  const end = (place: string, order?: GivenOrder) => run((id) => [{ kind: 'end', suspectId: get().view!.activeSuspectId!, place }, async () => {
+    const answer = await api.end(id, order);
+    keepAsked(store, id, undefined);
+    return answer;
+  }]);
   return {
     choose: (caseId, replacing) => {
       if (working) return;
@@ -94,10 +102,45 @@ export function createActions(deps: Deps, get: () => UiState): Actions {
       const question = (get().drafts[suspectId] ?? '').trim();
       const shownIds = get().attached[suspectId] ?? [];
       if (!question) return null;
-      return [{ kind: 'talk', suspectId, question, shownIds }, () => api.talk(id, suspectId, question, shownIds)];
+      const before = get().view!.questionsLeft;
+      return [{ kind: 'talk', suspectId, question, shownIds }, async () => {
+        const answer = await api.talk(id, suspectId, question, shownIds);
+        if (answer.view.activeSuspectId !== suspectId) keepAsked(store, id, undefined);
+        else if (answer.view.questionsLeft < before) keepAsked(store, id, suspectId);
+        return answer;
+      }];
     }),
-    end: (place) => run((id) => [{ kind: 'end', suspectId: get().view!.activeSuspectId!, place }, () => api.end(id)]),
+    end: (place) => {
+      const { view, asked } = get();
+      // An order is offered for an interview that will earn a round: one with a question in it.
+      const who = view?.activeSuspectId;
+      if (view?.orders && view.status === 'playing' && who && (asked === who || savedAsked(store, view.gameId) === who)) {
+        dispatch({ type: 'ordering', place });
+      } else end(place);
+    },
+    order: (given) => {
+      const { ordering } = get();
+      if (ordering !== null) end(ordering, given);
+    },
+    cancelOrder: () => dispatch({ type: 'ordering', place: null }),
+    plant: (suspectId, about) => run((id) => [{ kind: 'plant', suspectId, about }, async () => {
+      const answer = await api.plant(id, suspectId, about);
+      keepPlanted(store, id, { to: suspectId, about, after: answer.view.transcripts[suspectId]?.length ?? 0 });
+      return answer;
+    }]),
+    readOn: () => dispatch({ type: 'readOn' }),
+    seen: (key) => {
+      const { view } = get();
+      if (view) keepSeen(store, view.gameId, key);
+      dispatch({ type: 'seen', key });
+    },
+    saw: (placeId, signature) => {
+      const { view } = get();
+      if (view) keepSaw(store, view.gameId, placeId, signature);
+      dispatch({ type: 'saw', placeId, signature });
+    },
     accuse: (suspectId, motiveId) => run((id) => [{ kind: 'accuse' }, () => api.accuse(id, suspectId, motiveId)]),
+    exiting: (open) => dispatch({ type: 'exiting', open }),
     toMenu: () => void toMenu(deps),
     retry: () => { dispatch({ type: 'reset' }); void load(deps); },
   };

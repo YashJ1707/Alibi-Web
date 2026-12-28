@@ -13,6 +13,7 @@ import { GameError } from '../engine/errors.ts';
 import { loadCase } from '../engine/loader.ts';
 import { checkState } from '../engine/save.ts';
 import type { PlayerView } from '../engine/view.ts';
+import { afterwordLines, orderUsage, parseOrder, plantHint, revealLines } from './orders.ts';
 import { reportLines } from './report.ts';
 
 const SAVE_DIR = fileURLToPath(new URL('../state/turns', import.meta.url));
@@ -29,7 +30,10 @@ const HELP = `node cli/turn.ts <command> [--save <name>] [--fake]
   leads                              the questions worth chasing
   hint [leadId]                      a nudge on one lead
   accuse <suspect> <motive>          name the killer and motive
-  help`;
+  help
+Only in some cases:
+  end [guard <suspect> | apart <a> <b> | listen <a> <b>]   end with one order
+  plant <suspect> <other>            tell a suspect that the other has named them`;
 
 /** A refusal from this program itself; safe to print. */
 class Refused extends Error {}
@@ -142,11 +146,13 @@ function ending(print: Print, view: PlayerView) {
   if (missed.length) print('What you missed:');
   for (const e of missed) print(`  [${e.id}] ${e.name}. ${e.text}`);
   reportLines(view.ending).forEach(print);
+  afterwordLines(view).forEach(print);
 }
 
 /** What the last action changed: notices, notebook entries and leads. */
 function changes(print: Print, before: PlayerView, after: PlayerView) {
-  for (const n of after.notices.slice(before.notices.length)) print(`* ${n.text}`);
+  for (const n of after.notices.slice(before.notices.length)) print(`* ${n.kind === 'warning' ? 'WARNING: ' : ''}${n.text}`);
+  if (!before.reveal) revealLines(after).forEach(print);
   const had = new Set([...before.notebook.clues, ...before.notebook.claims].map((x) => x.id));
   for (const c of after.notebook.clues) if (!had.has(c.id)) clue(print, c);
   for (const c of after.notebook.claims) if (!had.has(c.id)) print(`[${c.id}] ${c.text}`);
@@ -171,11 +177,13 @@ function look(print: Print, view: PlayerView, placeId: string) {
   print(`You can examine: ${here.props.map((x) => `${x.id} (${x.name}${x.examined ? ', seen' : ''})`).join('; ') || 'nothing'}`);
   print(`Exits: ${here.exits.join(', ')}`);
   const people = view.suspects.filter((s) => s.home === placeId);
-  if (people.length) print(`Here: ${people.map((s) => `${s.id} (${s.name})`).join(', ')}`);
+  const person = (s: PlayerView['suspects'][number]) => `${s.id} (${s.name}${view.dead?.includes(s.id) ? ', dead' : ''})`;
+  if (people.length) print(`Here: ${people.map(person).join(', ')}`);
   questioning(print, view);
 }
 
 function opening(print: Print, view: PlayerView) {
+  if (view.warning) print(`Content warning: ${view.warning}`);
   print(`${view.title}. ${view.tagline}`);
   if (view.basedOn) print(view.basedOn);
   print(`${view.brief.where} ${view.brief.when}\n${view.brief.text}`);
@@ -186,6 +194,8 @@ function opening(print: Print, view: PlayerView) {
   print(`Questions: ${view.questionsLeft}. Accusations: ${view.accusationsLeft}.`);
   for (const c of view.notebook.clues) clue(print, c);
   for (const lead of view.leads) print(`Lead [${lead.id}]: ${lead.question}`);
+  if (view.orders) print(`As you end an interview you may give one order: ${orderUsage(view.orders)}`);
+  if (view.plants) print(`You may tell a suspect that another has named them: plant <suspect> <other> (${view.plants.left} times).`);
 }
 
 /** Runs one command. Returns false when the game has changed nothing worth saving. */
@@ -227,6 +237,11 @@ async function play(game: Game, command: string, rest: string[], show: string[],
       if (left && left !== who.id) {
         print(`That ended your questioning of ${nameOf(before, left)}; the household have had their chance to talk among themselves.`);
       }
+      if (after.dead?.includes(who.id)) {
+        changes(print, before, after);
+        print(`${who.name} is dead. No question was asked.`);
+        return true;
+      }
       const said = after.transcripts[who.id]!.at(-1)!;
       print(`${who.name}: ${said.line}`);
       for (const id of said.revealedIds) print(`Handed to you: ${after.notebook.clues.find((c) => c.id === id)!.name} [${id}]`);
@@ -241,8 +256,16 @@ async function play(game: Game, command: string, rest: string[], show: string[],
       questioning(print, after);
       return true;
     }
+    case 'plant': {
+      const after = session.plant(rest[0] ?? '', rest[1] ?? '');
+      game.placeId = after.suspects.find((s) => s.id === rest[0])!.home;
+      print(`You tell ${nameOf(after, rest[0]!)} that ${nameOf(after, rest[1]!)} has named them.`);
+      const more = plantHint(after, rest[0]!);
+      if (more) print(more);
+      return true;
+    }
     case 'end': {
-      const after = await session.end();
+      const after = await session.end(parseOrder(rest));
       print(`You have finished questioning ${nameOf(before, before.activeSuspectId!)}. The household can now talk among themselves.`);
       changes(print, before, after);
       return true;
@@ -253,7 +276,8 @@ async function play(game: Game, command: string, rest: string[], show: string[],
       print('Statements:');
       if (!before.notebook.claims.length) print('(none yet)');
       for (const c of before.notebook.claims) {
-        const marks = [c.brokenShown ? 'does not fit' : '', c.retired ? 'withdrawn' : ''].filter(Boolean).join(', ');
+        const marks = [c.brokenShown ? 'does not fit' : '', c.retired ? 'withdrawn' : '', c.overheard ? 'overheard' : '']
+          .filter(Boolean).join(', ');
         print(`[${c.id}] ${c.text}${marks ? ` (${marks})` : ''}`);
       }
       print(`Left: ${before.questionsLeft} questions, ${before.accusationsLeft} accusations.`);

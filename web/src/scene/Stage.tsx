@@ -229,8 +229,13 @@ export function Stage(props: Props) {
     },
     onFocus: pan,
   };
+  const now = {
+    visible: new Set(here.props.map((p) => p.id)),
+    examined: new Set(here.props.filter((p) => p.examined).map((p) => p.id)),
+    dead: new Set(view.dead),
+  };
   const people = Object.values(standings)
-    .filter((s) => s.place === shown && s.suspectId !== talkingTo)
+    .filter((s) => s.place === shown && s.suspectId !== talkingTo && !now.dead.has(s.suspectId))
     .sort((a, b) => a.spot.y - b.spot.y);
 
   return (
@@ -238,7 +243,7 @@ export function Stage(props: Props) {
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
       onClickCapture={(e) => { if (gesture.current.eatClick()) e.stopPropagation(); }}>
       <div ref={world} className="canvas" style={{ width: SCENE.width, height: SCENE.height }}>
-        <Scene place={shown} art={drawn(art.places, shown)} light={light} ui={ui}>
+        <Scene place={shown} art={drawn(art.places, shown)} light={light} ui={ui} now={now}>
           {people.map((s) => (
             <Person key={s.suspectId} standing={s} suspect={view.suspects.find((x) => x.id === s.suspectId)!}
               interactive={!talking && !disabled && !moving}

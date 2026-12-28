@@ -4,6 +4,7 @@ import type { Readable, Writable } from 'node:stream';
 import type { GameSession } from '../agents/game.ts';
 import { GameError } from '../engine/errors.ts';
 import type { PlayerView } from '../engine/view.ts';
+import { afterwordLines, orderUsage, parseOrder, plantHint, revealLines } from './orders.ts';
 import { reportLines } from './report.ts';
 
 const HELP = `Commands:
@@ -16,6 +17,12 @@ const HELP = `Commands:
   accuse <suspect> <motive>   name the killer and motive
   help, quit`;
 
+/** Only for a case that has these. */
+const extraHelp = (view: PlayerView) => [
+  ...(view.orders ? [`  done [order]                end it and give one order: ${orderUsage(view.orders)}`] : []),
+  ...(view.plants ? ['  plant <suspect>             tell the one you are questioning that this person has named them'] : []),
+];
+
 export async function runTerminal(
   session: GameSession, input: Readable, output: Writable, terminal = false,
 ): Promise<void> {
@@ -24,13 +31,19 @@ export async function runTerminal(
   let showing: string[] = [];
   let shownNotices = 0;
   let seen = new Set(session.view.notebook.clues.map((c) => c.id));
+  let revealed = false;
 
   const nameOf = (view: PlayerView, id: string) => view.suspects.find((s) => s.id === id)?.name ?? id;
 
   /** New notebook entries and notices since the last call. */
   function report(view: PlayerView) {
-    for (const n of view.notices.slice(shownNotices)) print(`* ${n.text}`);
+    for (const n of view.notices.slice(shownNotices)) print(`* ${n.kind === 'warning' ? 'WARNING: ' : ''}${n.text}`);
     shownNotices = view.notices.length;
+    if (!revealed && view.reveal) {
+      revealed = true;
+      print('');
+      revealLines(view).forEach(print);
+    }
     for (const c of view.notebook.clues) if (!seen.has(c.id)) print(`+ [${c.id}] ${c.name}: ${c.text}`);
     for (const c of view.notebook.claims) if (!seen.has(c.id)) print(`+ [${c.id}] ${c.text}`);
     seen = new Set([...view.notebook.clues, ...view.notebook.claims].map((x) => x.id));
@@ -42,7 +55,8 @@ export async function runTerminal(
     print('Statements:');
     if (!view.notebook.claims.length) print('  (none yet)');
     for (const c of view.notebook.claims) {
-      const marks = [c.brokenShown ? 'does not fit' : '', c.retired ? 'withdrawn' : ''].filter(Boolean).join(', ');
+      const marks = [c.brokenShown ? 'does not fit' : '', c.retired ? 'withdrawn' : '', c.overheard ? 'overheard' : '']
+        .filter(Boolean).join(', ');
       print(`  [${c.id}] ${c.text}${marks ? ` (${marks})` : ''}`);
     }
     print(`Left: ${view.questionsLeft} questions, ${view.accusationsLeft} accusations.`);
@@ -52,10 +66,13 @@ export async function runTerminal(
     print(view.status === 'solved' ? '\nCASE SOLVED' : '\nTHE CASE GOES COLD');
     for (const t of view.ending?.timeline ?? []) print(`  ${t.time}  ${t.text}`);
     if (view.ending) reportLines(view.ending).forEach(print);
+    afterwordLines(view).forEach(print);
   }
 
-  async function end() {
-    if (session.view.activeSuspectId) report(await session.end());
+  async function end(words: string[] = []) {
+    const order = parseOrder(words);
+    if (session.view.activeSuspectId) report(await session.end(order));
+    else if (order) throw new GameError('You asked nothing, so there is no order to give.');
     talkingTo = null;
     showing = [];
   }
@@ -70,7 +87,7 @@ export async function runTerminal(
       case 'quit':
         return false;
       case 'help':
-        print(HELP);
+        print([HELP, ...extraHelp(view)].join('\n'));
         return true;
       case 'notebook':
         notebook(view);
@@ -92,8 +109,18 @@ export async function runTerminal(
         const who = view.suspects.find((s) => s.id === rest[0]?.toLowerCase());
         if (!who) throw new GameError(`Talk to one of: ${view.suspects.map((s) => s.id).join(', ')}`);
         if (talkingTo !== who.id) await end();
+        if (session.view.dead?.includes(who.id)) throw new GameError(`${who.name} is dead.`);
         talkingTo = who.id;
         print(`${who.name} is waiting. Ask your question.`);
+        const hint = plantHint(session.view, who.id);
+        if (hint) print(hint);
+        if (view.orders) print(`When you finish: done, or done ${orderUsage(view.orders)}`);
+        return true;
+      }
+      case 'plant': {
+        if (!talkingTo) throw new GameError('You are not interrogating anyone.');
+        report(session.plant(talkingTo, rest[0]?.toLowerCase() ?? ''));
+        print(`You tell ${nameOf(view, talkingTo)} that ${nameOf(view, rest[0]!.toLowerCase())} has named them.`);
         return true;
       }
       case 'show': {
@@ -107,7 +134,7 @@ export async function runTerminal(
       }
       case 'done':
         if (!talkingTo) throw new GameError('You are not interrogating anyone.');
-        await end();
+        await end(rest.map((x) => x.toLowerCase()));
         print('Interrogation over.');
         return true;
       case 'accuse': {
@@ -134,12 +161,13 @@ export async function runTerminal(
   }
 
   const start = session.view;
+  if (start.warning) print(`Content warning: ${start.warning}\n`);
   print(`${start.title}\n${start.brief.where} ${start.brief.when}\n\n${start.brief.text}\n`);
   print(`Suspects: ${start.suspects.map((s) => `${s.id} (${s.role}. ${s.intro})`).join('\n          ')}`);
   print(`Places: ${start.places.map((p) => p.id).join(', ')}`);
   print(`Motives: ${start.motives.map((m) => `${m.id} (${m.label})`).join(', ')}`);
   for (const c of start.notebook.clues) print(`+ [${c.id}] ${c.name}: ${c.text}`);
-  print(`\n${HELP}`);
+  print(['', HELP, ...extraHelp(start)].join('\n'));
 
   const lines = createInterface({ input, output, terminal });
   // Piped input can end while a suspect is still answering; queued lines still run.

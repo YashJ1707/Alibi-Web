@@ -1,6 +1,8 @@
 // What the screen is showing. Game facts come only from the server's view.
 import type { PlayerView } from '../../engine/view.ts';
 import type { Board } from './board/board.ts';
+import { isDead, momentsOf, signatures } from './moments.ts';
+import type { Moment } from './moments.ts';
 import type { Records } from './records.ts';
 import type { Answer, CaseList, CaseSummary } from './api.ts';
 
@@ -10,10 +12,23 @@ export type Pending =
   | { kind: 'talk'; suspectId: string; question: string; shownIds: string[] }
   | { kind: 'end'; suspectId: string; place: string }
   | { kind: 'examine'; propId: string }
-  | { kind: 'accuse' };
+  | { kind: 'accuse' }
+  | { kind: 'plant'; suspectId: string; about: string };
 
 /** A thing being looked at. `found` is what it gave up; `again` if it had been looked at before. */
 export interface Look { propId: string; found: string[]; again: boolean }
+
+/** A word the player has planted. `after` is how much had been said by then, to place it in the talk. */
+export interface Planted { to: string; about: string; after: number }
+
+/** What this browser keeps about a game beyond the server's view. */
+export interface Kept {
+  planted?: Planted[];
+  /** Full screens already seen. */
+  seen?: string[];
+  /** Each place as it was when the player last stood there. */
+  places?: Record<string, string>;
+}
 
 /** A question that has just come up, or been answered. */
 export interface News {
@@ -71,6 +86,18 @@ export interface UiState {
   /** The pairs seen talking have been left behind: no more bubbles over them. */
   hushed: boolean;
   accusing: boolean;
+  /** The player is being asked whether to leave for the main menu. */
+  exiting: boolean;
+  /** Where the interview being ended is, while the constable's order is chosen. */
+  ordering: string | null;
+  /** Who has had a question charged in the interview in progress, as far as this page saw. */
+  asked: string | null;
+  planted: Planted[];
+  seen: string[];
+  /** The player has read the latest answer and gone on to what came of it. */
+  readOn: boolean;
+  /** See Kept.places. */
+  known: Record<string, string>;
   /**
    * The end of a case as it is being watched: still in the room while the confession is heard, then the
    * closing scene. null at any other time, so a reloaded game opens on the report.
@@ -83,13 +110,14 @@ const MAX_NEWS = 2;
 
 export const initialState: UiState = {
   view: null, cases: null, resume: null, ask: null, records: {}, wrongAccusationCost: 0, testMode: false, voiceReady: false, listenReady: false, opened: false, visiting: null, pending: null, error: null,
-  drafts: {}, attached: {}, fresh: [], afterwards: null, accusing: false,
+  drafts: {}, attached: {}, fresh: [], afterwards: null, accusing: false, exiting: false,
+  ordering: null, asked: null, planted: [], seen: [], readOn: false, known: {},
   at: null, closeup: null, found: {}, notebook: false, leads: false, news: [], board: null, boardOpen: false, hushed: false, finale: null,
 };
 
 export type Action =
   | ({ type: 'cases'; resume?: Resume | null; records?: Records } & CaseList)
-  | { type: 'loaded'; answer: Answer; opened: boolean; at?: string | null; found?: Record<string, string[]>; since?: number }
+  | { type: 'loaded'; answer: Answer; opened: boolean; at?: string | null; found?: Record<string, string[]>; since?: number; kept?: Kept }
   | { type: 'ask'; caseId: string; resume: Resume }
   | { type: 'unask' }
   | { type: 'open' }
@@ -114,6 +142,11 @@ export type Action =
   | { type: 'failed'; message: string; answer?: Answer }
   | { type: 'dismissAfterwards' }
   | { type: 'accusing'; open: boolean }
+  | { type: 'exiting'; open: boolean }
+  | { type: 'ordering'; place: string | null }
+  | { type: 'readOn' }
+  | { type: 'seen'; key: string }
+  | { type: 'saw'; placeId: string; signature: string }
   | { type: 'takeIn' }
   | { type: 'finaleDone' }
   | { type: 'watchAgain' }
@@ -122,6 +155,25 @@ export type Action =
 /** Who is being talked to: an interrogation in progress always wins. */
 export function roomOf(state: UiState): string | null {
   return state.view?.activeSuspectId ?? state.visiting;
+}
+
+/** The full screen to show now, if there is one and nothing else is in the way. */
+export function momentDue(state: UiState): Moment | null {
+  const { view } = state;
+  if (!view || !state.opened || state.pending || state.ordering || state.exiting || state.accusing
+    || state.boardOpen || state.closeup || state.notebook || state.leads) return null;
+  // In a talk the answer is read first.
+  if (roomOf(state) && !state.readOn) return null;
+  return momentsOf(view, state.seen)[0] ?? null;
+}
+
+/** After an answer: who has now been charged a question, and whether whoever is visited still lives. */
+function since(state: UiState, view: PlayerView): Pick<UiState, 'asked' | 'visiting'> {
+  const { pending, view: before } = state;
+  const charged = pending?.kind === 'talk' && view.activeSuspectId === pending.suspectId
+    && !!before && view.questionsLeft < before.questionsLeft;
+  const asked = charged ? pending.suspectId : view.activeSuspectId === state.asked ? state.asked : null;
+  return { asked, visiting: state.visiting && isDead(view, state.visiting) ? null : state.visiting };
 }
 
 /** Questions that opened or closed between two views. */
@@ -162,6 +214,10 @@ function done(state: UiState, answer: Answer): UiState {
     }
     next.visiting = pending.suspectId;
   }
+  if (pending?.kind === 'plant') {
+    next.visiting = pending.suspectId;
+    next.planted = [...state.planted, { to: pending.suspectId, about: pending.about, after: view.transcripts[pending.suspectId]?.length ?? 0 }];
+  }
   if (pending?.kind === 'end') {
     next.visiting = null;
     next.fresh = [];
@@ -171,7 +227,10 @@ function done(state: UiState, answer: Answer): UiState {
     next.leads = false;
     next.hushed = false;
   }
+  Object.assign(next, since({ ...state, visiting: next.visiting }, view));
   const { closeup } = state;
+  // Something seen under a close look waits for the player to step back, along with what was already waiting.
+  if (pending?.kind === 'examine' && closeup) next.fresh = [...state.fresh, ...fresh];
   if (pending?.kind === 'examine' && closeup && [closeup.propId, closeup.inner?.propId].includes(pending.propId)) {
     const had = new Set(before?.notebook.clues.map((c) => c.id));
     const found = view.notebook.clues.filter((c) => !had.has(c.id)).map((c) => c.id);
@@ -201,6 +260,8 @@ export function reducer(state: UiState, action: Action): UiState {
         opened: action.opened, at: action.at ?? null, found: action.found ?? {},
         // The page was reloaded while the others were talking: show what came of it, this once.
         afterwards: action.since === undefined ? null : action.answer.view.notices.filter((n) => n.id > action.since!),
+        planted: action.kept?.planted ?? [], seen: action.kept?.seen ?? [],
+        known: { ...signatures(action.answer.view), ...action.kept?.places },
       };
     case 'ask':
       return { ...state, ask: action.caseId, resume: action.resume, error: null };
@@ -252,7 +313,7 @@ export function reducer(state: UiState, action: Action): UiState {
     case 'pending':
       return {
         ...state, pending: action.pending, error: null, fresh: [], afterwards: null,
-        hushed: state.hushed || action.pending.kind === 'talk',
+        hushed: state.hushed || action.pending.kind === 'talk', ordering: null, readOn: false,
       };
     case 'done':
       return done(state, action.answer);
@@ -262,12 +323,24 @@ export function reducer(state: UiState, action: Action): UiState {
       return {
         ...state, pending: null, error: action.message, accusing: false,
         closeup: state.pending?.kind === 'examine' ? null : state.closeup,
+        ...(action.answer ? since(state, action.answer.view) : {}),
         ...(action.answer ? { view: action.answer.view, testMode: action.answer.testMode, voiceReady: action.answer.voiceReady === true, listenReady: action.answer.listenReady === true } : {}),
       };
     case 'dismissAfterwards':
       return { ...state, afterwards: null };
     case 'accusing':
       return { ...state, accusing: action.open, notebook: false, leads: false };
+    // Whatever is open stays as it is underneath, so that the keyboard can go back to the button.
+    case 'exiting':
+      return { ...state, exiting: action.open };
+    case 'ordering':
+      return { ...state, ordering: action.place };
+    case 'readOn':
+      return { ...state, readOn: true };
+    case 'seen':
+      return state.seen.includes(action.key) ? state : { ...state, seen: [...state.seen, action.key] };
+    case 'saw':
+      return { ...state, known: { ...state.known, [action.placeId]: action.signature } };
     case 'takeIn':
       return state.finale === 'room' ? { ...state, finale: 'scene', fresh: [] } : state;
     case 'finaleDone':

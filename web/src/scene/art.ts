@@ -8,12 +8,21 @@ export interface Area {
   lift?: number;
 }
 
+/** What is so in a place at the moment, for a drawing that changes. All of it is already known to the player. */
+export interface PlaceNow {
+  /** Every thing in sight there, including things inside others. */
+  visible: ReadonlySet<string>;
+  examined: ReadonlySet<string>;
+  /** Suspects who have died, anywhere. */
+  dead: ReadonlySet<string>;
+}
+
 /** One place: its drawing in depth layers, and where its props and exits are. */
 export interface Place {
   props: Record<string, Area>;
   exits: Record<string, Area>;
-  /** `light` is 0 at dawn and 1 in full morning; `id` prefixes gradient ids. */
-  paint(light: number, id: string): { far?: ReactNode; back: ReactNode; mid: ReactNode; front?: ReactNode };
+  /** `light` is 0 at dawn and 1 in full morning; `id` prefixes gradient ids. Without `now`, the place as first seen. */
+  paint(light: number, id: string, now?: PlaceNow): { far?: ReactNode; back: ReactNode; mid: ReactNode; front?: ReactNode };
 }
 
 /** `spot` is where someone stands at home; `company` is where up to three others join them, nearest first. */
@@ -50,6 +59,8 @@ export interface CaseArt {
   cover: (id: string) => ReactNode;
   /** Opening panels, by the name in `intro[].art`. */
   intro: Record<string, (id: string) => ReactNode>;
+  /** The picture for the case's `reveal`, by the name in `reveal.art`. Drawn like an opening panel. */
+  reveal?: Record<string, (id: string) => ReactNode>;
   /** How the floor plan is laid out, top floor first. Places left out are listed together. */
   floors?: { name: string; places: string[] }[];
   /** The street and the car for the closing scene. Left out, it is a plain night street. */

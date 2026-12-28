@@ -1,0 +1,2682 @@
+{
+  "id": "one-way-in",
+  "title": "One Way In",
+  "tagline": "Footprints come out of the forest to the door. None go back.",
+  "basedOn": "Inspired by a real case",
+  "warning": "This case has murder with an axe, blood, dead bodies under sheets, and grief. No children are harmed.",
+  "intro": [
+    {
+      "id": "place",
+      "title": "The last house",
+      "art": "place",
+      "text": "Amboli ghat, July 1989. It has rained for twenty-six days. The Parab farm is the last roof before the forest."
+    },
+    {
+      "id": "road",
+      "title": "No road",
+      "art": "road",
+      "text": "The hill came down below the farm on Sunday. This morning it came down above it. The telephone is dead."
+    },
+    {
+      "id": "victim",
+      "title": "Three dead",
+      "art": "victim",
+      "text": "Raghunath Parab, who owned the land. Sumati, his wife. And their son's bride of five weeks, the neighbour tells you. All three were killed with the farm's own axe."
+    },
+    {
+      "id": "prints",
+      "title": "One way in",
+      "art": "prints",
+      "text": "One line of footprints comes out of the forest to the kitchen door. The constable has looked twice. None go back."
+    },
+    {
+      "id": "hearth",
+      "title": "Still warm",
+      "art": "hearth",
+      "text": "They have been dead since Sunday, by the look of them. The hearth is warm. Somebody has milked the cows."
+    },
+    {
+      "id": "people",
+      "title": "Four people",
+      "art": "people",
+      "suspectIds": [
+        "rekha",
+        "tony",
+        "anusuya",
+        "dattaram"
+      ],
+      "text": "Four people came here out of the rain, or say that they did. A teacher. A lorry driver. A neighbour. The postman."
+    },
+    {
+      "id": "job",
+      "title": "Your job",
+      "art": "job",
+      "text": "You have one constable, and nobody can leave until the road opens. Looking is free, questions are not. Each time you finish with somebody, give the constable an order. Whoever ate at that table may be sitting at it now."
+    }
+  ],
+  "common": [
+    "It is the fourth week of rain. The hill came down below the farm on Sunday night and shut the lower road. It came down above the farm at about half past six this morning. Nobody can leave until the road gang gets through.",
+    "The farm's telephone has been dead since the hill came down on Sunday.",
+    "The house has a veranda in front, one long room with the hearth, a loft over it, and a cowshed under the same roof. The kitchen door opens on a covered clay path to the forest gate. The front steps and the cowshed yard are bare rock.",
+    "Raghunath Parab, 67, owned the land and lent money on it. Sumati, 61, was his wife. They had one child, Vishwas, who went away to work in 1983 and is said to be in Dubai.",
+    "Vishwas could not come home for his wedding on 28 May, so the bride, Kaveri, was married to his photograph. That was Raghunath's own idea, and people talked about it. She came from a village across the ghat.",
+    "Dattaram brings the post to the farm every week.",
+    "At about twenty past six this morning Tony and Dattaram broke down the front door, with Anusuya behind them. It had been barred on the inside.",
+    "Raghunath and the woman in the red sari were lying in the hall, and Sumati in the cowshed. All three were already covered with sheets.",
+    "The inspector and Constable Mane came in at twenty-five to seven. The two of them are all the police there are. The constable has tagged the axe and nobody may touch it.",
+    "Nobody but the constable has been let near the bodies."
+  ],
+  "brief": {
+    "startTime": "07:10",
+    "where": "The Parab farm, the last house before the forest on the Amboli ghat.",
+    "when": "Wednesday 5 July 1989, in the fourth week of the monsoon.",
+    "text": "At about twenty past six this morning three callers broke down the front door, which was barred on the inside, and found three people dead under this roof, killed with an axe some days ago. Two are Raghunath Parab and his wife, Sumati. The third, their neighbour Anusuya Gawade says, is their son's new bride, Kaveri. One line of footprints leads in from the forest and none leads out. The hill has come down on both sides of the farm. You are the inspector. You have one constable, four people under one roof, and about 24 questions."
+  },
+  "limits": {
+    "questions": 24,
+    "accusations": 2,
+    "wrongAccusationCost": 5
+  },
+  "motives": [
+    {
+      "id": "long-deceit",
+      "label": "To stop something coming out"
+    },
+    {
+      "id": "land",
+      "label": "To get back land that was taken"
+    },
+    {
+      "id": "kin",
+      "label": "Revenge for the way a relative was treated"
+    },
+    {
+      "id": "marriage",
+      "label": "Revenge for a marriage"
+    },
+    {
+      "id": "shelter",
+      "label": "To go on hiding in the house"
+    },
+    {
+      "id": "robbery",
+      "label": "Robbery"
+    }
+  ],
+  "clues": [
+    {
+      "id": "prints",
+      "name": "Footprints in the clay",
+      "text": "One line of prints, from the forest gate to the kitchen door. A shoe, not a farm sandal, with three nails in the heel. None come back.",
+      "exhibit": {
+        "kind": "photo",
+        "art": "clay-prints",
+        "caption": "Going in."
+      }
+    },
+    {
+      "id": "hearth",
+      "name": "Hearth and clean plate",
+      "text": "The hearth is still warm under the ash. One plate has been used and washed, and put back on the right shelf, with the others of its kind.",
+      "exhibit": {
+        "kind": "photo",
+        "art": "warm-hearth",
+        "caption": "One plate, one cup."
+      }
+    },
+    {
+      "id": "foot",
+      "name": "Foot under the sheet",
+      "text": "It belongs to the woman in the red sari. The skin has darkened, but the heel was rubbed raw by a shoe, and the sole is soft. She wears no toe rings, and there is no mark of any.",
+      "exhibit": {
+        "kind": "photo",
+        "art": "bare-foot",
+        "caption": "The left foot."
+      }
+    },
+    {
+      "id": "axe",
+      "name": "The axe",
+      "text": "The farm's own axe. It was wiped, and hung back on its own two pegs. There is blood where the head meets the handle. Three old notches are cut in the wood.",
+      "exhibit": {
+        "kind": "object",
+        "art": "hung-axe",
+        "caption": "Three notches, older than the blood."
+      }
+    },
+    {
+      "id": "book",
+      "name": "Raghunath's account book",
+      "text": "Money in and money owed, in purple pencil. \"Vishwas, 500\" comes every month, June included. One bond has been torn out. The tear is clean and new.",
+      "exhibit": {
+        "kind": "document",
+        "art": "account-book",
+        "title": "Accounts, R. Parab",
+        "lines": [
+          "June. From Vishwas, by post: Rs 500",
+          "Pledged by A. Gawade: two fields, one axe with three notches.",
+          "Her thumb, as she cannot write.",
+          "(The next leaf is torn out.)"
+        ],
+        "caption": "His pencil is still tied to it."
+      }
+    },
+    {
+      "id": "wash",
+      "name": "The basin by the steps",
+      "text": "Somebody washed off blood here. The water has dried brown at the rim, with one purple smear in it. Beside the basin is a ring of kerosene, where a lantern was set down. All this is outside a door that was barred from the inside.",
+      "exhibit": {
+        "kind": "photo",
+        "art": "brass-basin",
+        "caption": "Brown, and one streak of purple."
+      }
+    },
+    {
+      "id": "dog",
+      "name": "The dog's opinions",
+      "text": "It goes for you, the constable, the lorry driver and the old neighbour. It sleeps with its chin on the teacher's sandals.",
+      "exhibit": {
+        "kind": "photo",
+        "art": "sleeping-dog",
+        "caption": "It has made up its mind."
+      }
+    },
+    {
+      "id": "shoes",
+      "name": "Town clothes and shoes",
+      "text": "A blouse and skirt of a town cut, hung up to dry. Under them is a pair of small shoes. There is red clay on the soles, and three nails in each heel.",
+      "exhibit": {
+        "kind": "object",
+        "art": "drying-rail",
+        "caption": "Resoled by hand, not long ago."
+      }
+    },
+    {
+      "id": "bundle",
+      "name": "Parcel from the husk bin",
+      "text": "Toe rings, a mangalsutra, and green bangles taken off whole. With them is a wedding photograph, folded so that the bride's face is on the inside. It is the teacher's face.",
+      "exhibit": {
+        "kind": "photo",
+        "art": "husk-bundle",
+        "title": "28 May 1989",
+        "lines": [
+          "The groom is a photograph in a garland.",
+          "The bride is looking at it."
+        ],
+        "caption": "She has folded herself away."
+      }
+    },
+    {
+      "id": "letters",
+      "name": "A letter from Vishwas",
+      "text": "A letter from Vishwas to his bride, in a round, looped hand. The stamp is from Dubai. There is no Dubai postmark. The only mark on the envelope says AMBOLI B.O.",
+      "exhibit": {
+        "kind": "document",
+        "art": "dubai-letter",
+        "title": "To my Kaveri",
+        "lines": [
+          "They tell me it has begun to rain at home.",
+          "When you hear it on the tiles, that is me, asking if you have eaten."
+        ],
+        "caption": "One stamp. One postmark."
+      }
+    },
+    {
+      "id": "telegram",
+      "name": "A folded telegram",
+      "text": "A telegram to Raghunath Parab, marked as received at Amboli on 14 September 1985. It says that Vishwas is dead. It was folded inside the Amboli post office's closing slip for last Saturday, 1 July 1989. One corner is stiff with blood.",
+      "exhibit": {
+        "kind": "document",
+        "art": "telegram-slip",
+        "title": "INDIAN POSTS AND TELEGRAPHS",
+        "lines": [
+          "RAGHUNATH PARAB AMBOLI",
+          "REGRET VISHWAS DIED DOCK ACCIDENT TWELFTH DUBAI LETTER FOLLOWS",
+          "Received AMBOLI B.O. 14 SEP 1985",
+          "Outer paper: Closing slip, Saturday. Stamped 1 JUL 1989, 6 PM",
+          "Copying pencil no. 14, in use."
+        ],
+        "caption": "Four years old. The paper round it was four days old."
+      }
+    },
+    {
+      "id": "packet",
+      "name": "Papers in an oilcloth packet",
+      "text": "The shipping company has paid Vishwas's father Rs 900 a month since October 1985, and has a signed receipt for every month. With this are four letters to the family, each sent back marked \"Refused\" in purple pencil. Tony's bus ticket is tucked in: Bombay, Monday 3 July, and punched again at Kolhapur that night.",
+      "exhibit": {
+        "kind": "document",
+        "art": "pension-papers",
+        "title": "To Mrs C. Parab, Bombay",
+        "lines": [
+          "Dependant: the father, R. Parab, Amboli",
+          "By money order, Rs 900 monthly",
+          "Receipts held: 45. All signed.",
+          "On four envelopes: REFUSED"
+        ],
+        "caption": "Somebody signed forty-five times."
+      }
+    },
+    {
+      "id": "pencil",
+      "name": "Stub of a pencil",
+      "text": "Dark red, with the number 14 stamped in the wood. It writes grey. Wet the tip, and it bleeds the same purple as the smear in the basin.",
+      "exhibit": {
+        "kind": "object",
+        "art": "copying-pencil",
+        "caption": "No. 14."
+      }
+    },
+    {
+      "id": "ring",
+      "name": "A plain ring",
+      "text": "From the hand of the woman in the red sari. Inside it is cut: V and C, 1983.",
+      "exhibit": {
+        "kind": "object",
+        "art": "plain-ring",
+        "caption": "V and C, 1983."
+      }
+    },
+    {
+      "id": "ashes",
+      "name": "Burnt letters",
+      "text": "A whole bundle, burnt one at a time and with care. The ash still lies in leaves. Only one envelope is no more than singed.",
+      "exhibit": {
+        "kind": "photo",
+        "art": "burnt-letters",
+        "caption": "It took a long while."
+      }
+    },
+    {
+      "id": "corner",
+      "name": "Torn corner of a stamped paper",
+      "text": "The numbers of two fields, and half a line, in ink, in a round, looped hand. The rest was pulled away. Her thumb is black with ink. Inside her blouse is her old bond, folded small.",
+      "exhibit": {
+        "kind": "document",
+        "art": "torn-corner",
+        "title": "Stamped paper, Re 1",
+        "lines": [
+          "...two fields, Nos. 41 and 42, to be the property of Anusuya Ga"
+        ],
+        "caption": "Whoever has the rest did not get this."
+      }
+    }
+  ],
+  "startPlaceId": "veranda",
+  "startClueIds": [
+    "prints"
+  ],
+  "places": [
+    {
+      "id": "veranda",
+      "name": "Veranda",
+      "exits": [
+        "hall",
+        "cowshed"
+      ],
+      "text": "A deep tiled veranda, with rain coming off the edge like a curtain. The front door hangs from one hinge. Everybody's wet things are here, and so is the smell from inside.",
+      "after": [
+        {
+          "event": "trough",
+          "text": "The veranda, by lamplight. The rain has not changed. There is another sheet here now. The constable carried her in himself. One hand has slipped out, small and hard, and he has put her comb beside it."
+        }
+      ],
+      "props": [
+        {
+          "id": "path",
+          "name": "Covered path",
+          "text": "Red clay, laid fresh and smoothed by hand, under an awning of palm leaves. It runs from the forest gate to the kitchen door, and the rain has not touched it. One person has.",
+          "clueIds": [
+            "prints"
+          ]
+        },
+        {
+          "id": "basin",
+          "name": "Brass basin",
+          "text": "It stands under the tiles beside the front steps, where people wash their feet. Nobody has emptied it.",
+          "clueIds": [
+            "wash"
+          ]
+        },
+        {
+          "id": "front-door",
+          "name": "Front door",
+          "text": "Two inches of jackwood. The bar was across it on the inside, and has splintered where the men broke in. Nobody left the house this way and barred it after him.",
+          "clueIds": []
+        },
+        {
+          "id": "steps",
+          "name": "Stone steps",
+          "text": "Bare red rock, all the way down to the road. Forty men could go up and down it in the rain and leave nothing.",
+          "clueIds": []
+        },
+        {
+          "id": "tree",
+          "name": "Jambhul tree",
+          "text": "It drops its fruit on everything. The steps, the wall and the constable's helmet are spotted purple.",
+          "clueIds": []
+        },
+        {
+          "id": "post-bag",
+          "name": "Post bag",
+          "text": "Khaki canvas, buckled against the rain. Letters for nine villages, sorted and tied, and a wad of printed forms. There is nothing in it for this house.",
+          "clueIds": []
+        },
+        {
+          "id": "nails",
+          "name": "Wet things on nails",
+          "text": "Two umbrellas, a torch, and a lantern with one pane patched in red paper. They hang in a row beside the post bag, dripping.",
+          "clueIds": []
+        },
+        {
+          "id": "cloth-bundle",
+          "name": "Anusuya's bundle",
+          "text": "Everything she saved from under her roof, tied in a cloth with three hard knots. It is rags, by her account, and no policeman is to put his hands in it.",
+          "clueIds": [],
+          "untilEvent": "her-bundle"
+        },
+        {
+          "id": "cloth-bundle-open",
+          "name": "Anusuya's bundle, untied",
+          "text": "Dried fish, a comb, a tin of tobacco. In a twist of rag is whatever she picked up this week.",
+          "clueIds": [
+            "pencil"
+          ],
+          "onEvent": "her-bundle"
+        }
+      ]
+    },
+    {
+      "id": "hall",
+      "name": "Hall and kitchen",
+      "exits": [
+        "veranda",
+        "loft",
+        "cowshed"
+      ],
+      "text": "One long dark room, with the hearth at the far end. There are two sheets on the floor. The boards round them have been scrubbed, and it has not helped.",
+      "props": [
+        {
+          "id": "sheets",
+          "name": "Two sheets",
+          "text": "Good cotton, from the bottom of somebody's trunk. The blood has come through and dried stiff. Whoever covered them tucked in the edges. The old man's spectacles have been folded and laid on his chest.",
+          "clueIds": [],
+          "inside": [
+            {
+              "id": "foot",
+              "name": "The red sari",
+              "text": "A wedding sari, red and gold, on a young woman. There is no face left to know her by. The sheet is short, and one foot sticks out.",
+              "clueIds": [
+                "foot"
+              ]
+            },
+            {
+              "id": "incense",
+              "name": "Ash on the floor",
+              "text": "Incense, burnt at their heads. There are three small heaps, one for each evening. Somebody has been saying good night to them.",
+              "clueIds": []
+            },
+            {
+              "id": "vigil",
+              "name": "Tony, by the red sari",
+              "text": "He has not moved for an hour. He has worked the ring off her finger, and holds it out to you without looking up.",
+              "clueIds": [
+                "ring"
+              ],
+              "onEvent": "vigil"
+            }
+          ]
+        },
+        {
+          "id": "hearth",
+          "name": "Hearth and table",
+          "text": "A low brick hearth, a table, four stools. One of the stools has been used.",
+          "clueIds": [
+            "hearth"
+          ],
+          "inside": [
+            {
+              "id": "burnt-paper",
+              "name": "Burnt paper",
+              "text": "It was fed to the fire a sheet at a time, by somebody who did not hurry. One envelope fell to the side.",
+              "clueIds": [
+                "letters",
+                "ashes"
+              ],
+              "onEvent": "fire"
+            }
+          ]
+        },
+        {
+          "id": "axe",
+          "name": "Axe on the wall",
+          "text": "It hangs on two pegs by the front door, head up, with the constable's tag on it. It is where it always hangs.",
+          "clueIds": [
+            "axe"
+          ]
+        },
+        {
+          "id": "lamps",
+          "name": "Brass lamps",
+          "text": "Five of them, with cotton wicks and a jar of oil. That is all the light this house has. There is no lantern, nor a hook for one.",
+          "clueIds": []
+        },
+        {
+          "id": "book",
+          "name": "Account book",
+          "text": "A long red ledger, open on the shelf by the telephone. A purple pencil is tied to it with string. The last page has a brown thumb mark on it.",
+          "clueIds": [
+            "book"
+          ]
+        },
+        {
+          "id": "frame",
+          "name": "Wedding frame",
+          "text": "A big silvered frame with a dry garland on it. The glass has been wiped. The picture has been taken out.",
+          "clueIds": []
+        },
+        {
+          "id": "telephone",
+          "name": "Telephone",
+          "text": "The only one for four miles. The receiver hangs off its hook, turning slowly. There is no sound in it.",
+          "clueIds": []
+        }
+      ]
+    },
+    {
+      "id": "loft",
+      "name": "Loft",
+      "exits": [
+        "hall"
+      ],
+      "text": "You can stand with your head through the hatch, and no farther. It is black in there, and it smells of rice and smoke. The constable wants a lamp before anybody goes on.",
+      "after": [
+        {
+          "event": "lamp",
+          "text": "A long low loft under the tiles, over the hearth. Sacks of rice make a wall across it. There are fresh scrapes where somebody has pulled the ladder up after them. The rain is so loud here that the constable has to shout."
+        }
+      ],
+      "props": [
+        {
+          "id": "hatch",
+          "name": "Hatch and ladder",
+          "text": "The ladder was lying in the cowshed rafters. It can be pulled up after you, and there are fresh scrapes where somebody has done it.",
+          "clueIds": [],
+          "untilEvent": "lamp"
+        },
+        {
+          "id": "bed",
+          "name": "Bed behind the sacks",
+          "text": "A quilt, a pot of water, a pile of clean straw. Something white is tucked under the edge of the quilt.",
+          "clueIds": [],
+          "inside": [
+            {
+              "id": "page",
+              "name": "Sheet of paper",
+              "text": "A letter, begun in purple pencil: \"To my husband\". That is all it says.",
+              "clueIds": []
+            }
+          ],
+          "onEvent": "lamp"
+        },
+        {
+          "id": "washing",
+          "name": "Line of washing",
+          "text": "Everyday saris, a dhoti, towels. They have been hanging for a week and every one is still wet. Nothing dries in this house in July.",
+          "clueIds": [],
+          "onEvent": "lamp"
+        },
+        {
+          "id": "rail",
+          "name": "Drying rail",
+          "text": "A bamboo over the warmest part, where the smoke comes through. Somebody's things were hung here with care, to be dry by morning.",
+          "clueIds": [
+            "shoes"
+          ],
+          "onEvent": "lamp"
+        }
+      ]
+    },
+    {
+      "id": "cowshed",
+      "name": "Cowshed",
+      "exits": [
+        "hall",
+        "veranda"
+      ],
+      "text": "Two cows, a calf and a dog, under the same roof as the family. The third sheet is here, on clean straw. The cows have been milked and would like it known that they are being stared at.",
+      "after": [
+        {
+          "event": "trough",
+          "text": "The cowshed, with every lamp in the house in it. The cows have backed against the far wall and will not come to the water."
+        }
+      ],
+      "props": [
+        {
+          "id": "third-sheet",
+          "name": "The third sheet",
+          "text": "Sumati Parab, sixty-one. She was struck here in the dark, and it did not kill her at once. Her hands are washed and folded. The nails are broken to the quick.",
+          "clueIds": []
+        },
+        {
+          "id": "inner-door",
+          "name": "Door to the kitchen",
+          "text": "Heavy, with a bar on the kitchen side. On this side, a hand's height from the floor, the wood is clawed white and the claw marks are brown. The sill under it has a gap you could lose a coin in.",
+          "clueIds": [],
+          "inside": [
+            {
+              "id": "sill",
+              "name": "Under the sill",
+              "text": "The constable has lifted the board. A fold of paper had been pushed under the door from this side. It caught halfway.",
+              "clueIds": [
+                "telegram"
+              ],
+              "onEvent": "reveal"
+            }
+          ]
+        },
+        {
+          "id": "dog",
+          "name": "The dog",
+          "text": "Yellow, chained by the gate, and hoarse. It would like to eat the constable.",
+          "clueIds": [
+            "dog"
+          ]
+        },
+        {
+          "id": "husk-bin",
+          "name": "Husk bin",
+          "text": "A tall bin for rice husk. The lid is tied down with a strip of cloth and a very good knot. The dog keeps coming back to it.",
+          "clueIds": [],
+          "untilEvent": "bin"
+        },
+        {
+          "id": "husk-bin-empty",
+          "name": "Husk bin, emptied",
+          "text": "Husk all over the floor, and a constable sneezing in it. A small cloth parcel was at the bottom.",
+          "clueIds": [
+            "bundle"
+          ],
+          "onEvent": "bin"
+        },
+        {
+          "id": "trough",
+          "name": "Water trough",
+          "text": "Stone, long as a man, filled from the roof. The water is clean.",
+          "clueIds": [],
+          "untilEvent": "trough"
+        },
+        {
+          "id": "gate",
+          "name": "Yard gate",
+          "text": "It opens on the yard, and the yard is rock. Anybody might come and go here all week, and no one would be the wiser.",
+          "clueIds": []
+        },
+        {
+          "id": "trough-night",
+          "name": "The trough",
+          "text": "She fell across it. The stone that did it is in the water. When the constable lifts her, there is paper stuck to her palm.",
+          "clueIds": [
+            "corner"
+          ],
+          "onEvent": "trough"
+        }
+      ]
+    }
+  ],
+  "suspects": [
+    {
+      "id": "rekha",
+      "name": "Rekha Naik",
+      "age": 23,
+      "role": "Teacher",
+      "intro": "The new teacher for the ashram school. Has found the tea, the sugar and the cups, and washed up after everybody.",
+      "cast": {
+        "traits": [
+          "guarded",
+          "brisk"
+        ],
+        "speech": "household-respectful-light",
+        "drive": "save-yourself",
+        "secrets": [
+          "seen-something"
+        ]
+      },
+      "about": "You are twenty-three. You grew up in a small village across the ghat, the second of four sisters. You finished school, which your mother was proud of, and you like reading, exact sums and clean brass. You are good with animals and get up before it is light. When you are uneasy you find something to wash. This morning you made tea for everybody because nobody else was going to. You do not care for loud men or for being called \"poor girl\". When you do not know a thing you say so shortly, and go on with what your hands are doing. The rain frightens you more than you let people see.",
+      "stakes": "You are alone here, a long way from your mother, and you believe that you would be blamed.",
+      "knowledge": [
+        "Your real name is Kaveri. You are the bride of this house, whom they all take for one of the dead. You do not say so until a note offered to you says it.",
+        "The woman under the sheet in your red sari was a visitor. You lent it to her. You do not speak of her until a note offered to you does.",
+        "You did not kill anybody, and you did not see who did. You were in the loft.",
+        "There is something you did at the cowshed door that night. It is the worst thing you know about yourself. You would rather be thought a liar than be asked about it.",
+        "You trust the postman. He is the only person here who has been good to you."
+      ],
+      "canMessage": [
+        "tony",
+        "anusuya",
+        "dattaram"
+      ],
+      "home": "hall",
+      "look": "rekha",
+      "voice": {
+        "id": "en_priya",
+        "pitch": 0.96
+      }
+    },
+    {
+      "id": "tony",
+      "name": "Tony Pinto",
+      "age": 36,
+      "role": "Lorry driver from Bombay",
+      "intro": "Says his lorry is stuck in Amboli. Makes jokes, and does not look at the kitchen door.",
+      "cast": {
+        "traits": [
+          "defensive",
+          "loud-when-blamed"
+        ],
+        "speech": "hindi-respectful",
+        "drive": "shield-another",
+        "secrets": [
+          "own-blood"
+        ]
+      },
+      "about": "You are thirty-six, from Mazagon in Bombay, near the docks. You grew up over a cobbler's shop and can still mend a shoe. These days you work at a garage, and drive when there is driving. You are big and people think you are slow, so you joke before they can. You support a bad football team and you miss your own bed. You have not slept properly since Sunday. You came up to this house at about six this morning, with the postman and the old neighbour, because it was the only roof on the road. You and the postman broke down the front door together; you put your shoulder to it, and it still hurts. You have seen the sheets from across the room and gone no nearer. The dog here hates you.",
+      "stakes": "There is one person in the world you brought up yourself, and you would sooner be hanged than give them away.",
+      "knowledge": [
+        "Somebody of your own came to this house on Sunday and has not rung since. You came to look for her.",
+        "You knew the footprints as soon as you saw them. You are afraid of what she may have done here, and you believe that she got away.",
+        "You have been asking everyone quietly whether they have seen a woman from Bombay. You do not tell the inspector why, until a note offered to you does.",
+        "You did not know the family. You had heard that they were hard people."
+      ],
+      "canMessage": [
+        "rekha",
+        "anusuya",
+        "dattaram"
+      ],
+      "home": "hall",
+      "look": "tony",
+      "voice": {
+        "id": "en_dev",
+        "pitch": 0.92
+      }
+    },
+    {
+      "id": "anusuya",
+      "name": "Anusuya Gawade",
+      "age": 62,
+      "role": "Neighbour from across the ravine",
+      "intro": "Half her roof fell in last night. Has brought a bundle, a grievance and her own tobacco.",
+      "cast": {
+        "traits": [
+          "blunt",
+          "confiding"
+        ],
+        "speech": "household-respectful",
+        "drive": "stay-unblamed",
+        "secrets": [
+          "wary-of-charge"
+        ]
+      },
+      "about": "You are sixty-two and a widow. You live alone across the ravine, where you can see this house's lamps at night. You gather herbs, keep hens, and have delivered half the babies on this hill. You cannot read or write and sign with your thumb, and you say so before anybody can find it out. You had two good fields once and you talk about them as other women talk about sons. Half your roof came down last night, so you walked over at dawn with your bundle. When the men broke the door you saw the red sari and cried out that it was the bride. You believe in ghosts, though not in all of them. You chew tobacco. You think that policemen are paid too much.",
+      "stakes": "You have nothing left but your two fields, and today for the first time in eleven years you may get them back.",
+      "knowledge": [
+        "You did not come here for the first time today. You are ashamed of what you left undone on Monday, though you make a joke of it.",
+        "You know something about a lantern, and somebody is paying you to forget it. You have told that person you would. You give no hint who, not even whether it is a man or a woman, unless a note offered to you does.",
+        "Asked whose lantern it is, you say that the name costs two fields. You never say the name to anybody.",
+        "You did not see the killing and do not know who did it. You have your own idea, and it is worth money."
+      ],
+      "canMessage": [
+        "rekha",
+        "tony",
+        "dattaram"
+      ],
+      "home": "veranda",
+      "look": "anusuya",
+      "voice": {
+        "id": "hi_shivani",
+        "pitch": 0.86
+      }
+    },
+    {
+      "id": "dattaram",
+      "name": "Dattaram Sawant",
+      "age": 57,
+      "role": "Village postman",
+      "intro": "Has walked this hill with the post for thirty years. Has already written down everybody's name for you.",
+      "cast": {
+        "traits": [
+          "gentle-tidy",
+          "confiding"
+        ],
+        "speech": "letter-writer",
+        "drive": "keep-face",
+        "secrets": [
+          "grave-act"
+        ]
+      },
+      "about": "You are fifty-seven, and for thirty years you have been the postman, and lately the whole post office, at Amboli. You walk fourteen miles on a post day and know every dog by name. You remember birthdays. You are a widower: your wife was ill for a long time, and died three years ago. You have no children. You like tea without sugar, a sharp pencil, and things put back where they belong. People tell you their news, since you often know it before they do. Nobody had come to fetch the post since Sunday, so this morning at six you walked up to the farm to see why. You and the lorry driver broke down the front door. You had known the family for thirty years, and Sumati tied a rakhi on you every year. You speak of her in the present and correct yourself.",
+      "stakes": "Your good name is the only thing you own, and the whole hill trusts you with what is sealed.",
+      "knowledge": [
+        "What happened in this house on Sunday night is your doing. You will never bring it up.",
+        "You kept something back from this family for years. It began as a kindness.",
+        "A woman from Bombay asked you the way here on Saturday. You would like it believed that she went home again.",
+        "The teacher is not what she says, and she trusts you. Do not let on.",
+        "You left a paper in this house, and you would very much like to find it.",
+        "You are kind to everybody here, and you mean it. You also know what each of them is afraid of, and a quiet word about that does more than a threat."
+      ],
+      "canMessage": [
+        "rekha",
+        "tony",
+        "anusuya"
+      ],
+      "home": "veranda",
+      "look": "dattaram",
+      "voice": {
+        "id": "en_arjun",
+        "pitch": 0.9
+      }
+    }
+  ],
+  "claims": [
+    {
+      "id": "r-teacher",
+      "speakerId": "rekha",
+      "text": "Rekha says she is Rekha Naik, the new teacher for the ashram school. She came up to the veranda this morning, after the men had broken the door.",
+      "truth": false,
+      "moves": [
+        "share"
+      ],
+      "brokenBy": [
+        "a-school",
+        "t-already",
+        "bundle"
+      ]
+    },
+    {
+      "id": "r-cooked",
+      "speakerId": "rekha",
+      "text": "Rekha says she made the tea this morning. The sugar was behind the rice, where it always is, and Moti the dog had his share.",
+      "truth": true,
+      "moves": [
+        "share"
+      ]
+    },
+    {
+      "id": "r-lived",
+      "speakerId": "rekha",
+      "text": "Rekha admits she has slept in the loft since Sunday night. She says the shoes there are hers, that she had lost her way, and that they were already dead when she came in.",
+      "truth": false,
+      "moves": [
+        "change_story"
+      ],
+      "unlock": [
+        [
+          "shoes"
+        ],
+        [
+          "hearth",
+          "t-already"
+        ],
+        [
+          "hearth",
+          "plant:tony"
+        ],
+        [
+          "hearth",
+          "plant:anusuya"
+        ]
+      ],
+      "replaces": [
+        "r-teacher"
+      ],
+      "brokenBy": [
+        "foot",
+        "bundle"
+      ]
+    },
+    {
+      "id": "r-name",
+      "speakerId": "rekha",
+      "text": "Rekha admits she is Kaveri, the bride who has been counted among the dead. The woman in her red sari came out of the forest on Sunday evening.",
+      "truth": true,
+      "moves": [
+        "change_story"
+      ],
+      "unlock": [
+        [
+          "bundle"
+        ],
+        [
+          "foot",
+          "shoes"
+        ],
+        [
+          "t-sister"
+        ],
+        [
+          "plant:dattaram",
+          "foot"
+        ],
+        [
+          "plant:dattaram",
+          "shoes"
+        ]
+      ],
+      "replaces": [
+        "r-teacher",
+        "r-lived"
+      ]
+    },
+    {
+      "id": "r-visitor",
+      "speakerId": "rekha",
+      "text": "Kaveri says the woman was called Celine. The wedding sari was the only dry cloth in the house, so Kaveri gave it to her. Then Celine said she was Vishwas's wife, and that he had been dead for four years. Raghunath called her a liar, and fetched his book to show her the money the boy had sent in June.",
+      "truth": true,
+      "moves": [
+        "share"
+      ],
+      "unlock": [
+        [
+          "r-name"
+        ]
+      ]
+    },
+    {
+      "id": "r-letters",
+      "speakerId": "rekha",
+      "text": "Kaveri says somebody wrote to her as Vishwas for eight months. She kept every letter, and hands one over.",
+      "truth": true,
+      "moves": [
+        "share"
+      ],
+      "unlock": [
+        [
+          "r-name"
+        ]
+      ],
+      "reveals": [
+        "letters"
+      ],
+      "closedBy": "fire"
+    },
+    {
+      "id": "r-heard",
+      "speakerId": "rekha",
+      "text": "Kaveri says she was in the loft that night. The dog had barked itself hoarse at Celine. After that it only whined. The rain drowned the voices, but she heard Sumati say, \"Read it to me,\" and thought it was said to Raghunath. Later somebody's feet stopped under the hatch for a long time, and went away.",
+      "truth": true,
+      "moves": [
+        "share"
+      ],
+      "unlock": [
+        [
+          "r-name"
+        ]
+      ]
+    },
+    {
+      "id": "r-barred",
+      "speakerId": "rekha",
+      "text": "Kaveri admits she barred the doors when they had gone. Then something scratched at the cowshed door until three in the morning. She thought they had come back, and did not open. It was Sumati.",
+      "truth": true,
+      "moves": [
+        "share"
+      ],
+      "unlock": [
+        [
+          "r-name",
+          "telegram"
+        ],
+        [
+          "r-name",
+          "wash"
+        ]
+      ],
+      "closedBy": "shut-out"
+    },
+    {
+      "id": "r-told",
+      "speakerId": "rekha",
+      "text": "Kaveri says Dattaram knew her at once this morning. He told her to go on being Rekha, because the police would say that she had done it.",
+      "truth": true,
+      "moves": [
+        "share"
+      ],
+      "unlock": [
+        [
+          "r-name",
+          "letters"
+        ],
+        [
+          "r-name",
+          "ashes"
+        ],
+        [
+          "r-name",
+          "telegram"
+        ],
+        [
+          "r-name",
+          "plant:dattaram"
+        ]
+      ],
+      "closedBy": "shut-out"
+    },
+    {
+      "id": "r-fear",
+      "speakerId": "rekha",
+      "text": "Rekha says it is the lorry driver who should be asked. He was seen near this house on Sunday.",
+      "truth": false,
+      "moves": [
+        "accuse",
+        "share"
+      ],
+      "targetId": "tony",
+      "unlock": [
+        [
+          "d-lorry"
+        ]
+      ],
+      "brokenBy": [
+        "packet",
+        "t-road"
+      ]
+    },
+    {
+      "id": "r-paper",
+      "speakerId": "rekha",
+      "text": "Kaveri says Anusuya had asked her to write out a paper about two fields. Kaveri said she would do it in the morning. Anusuya laughed, and said she had a better clerk.",
+      "truth": true,
+      "moves": [
+        "share"
+      ],
+      "unlock": [
+        [
+          "event:trough"
+        ]
+      ]
+    },
+    {
+      "id": "t-driver",
+      "speakerId": "tony",
+      "text": "Tony says his lorry is stuck up in Amboli and he knows nobody in this house. He cannot help with the footprints: a shoe is a shoe.",
+      "truth": false,
+      "moves": [
+        "share"
+      ],
+      "brokenBy": [
+        "shoes",
+        "r-visitor",
+        "packet"
+      ],
+      "closedBy": "reveal"
+    },
+    {
+      "id": "t-road",
+      "speakerId": "tony",
+      "text": "Tony says he left Bombay on Monday morning. His bus stopped at a flooded bridge, and he walked nine miles to Amboli. They told him there that no bus had gone down past this farm since the hill fell on Sunday night.",
+      "truth": true,
+      "moves": [
+        "share"
+      ]
+    },
+    {
+      "id": "t-already",
+      "speakerId": "tony",
+      "text": "Tony says the teacher was on the veranda before they broke the door. Everybody else was soaked. The hem of her sari was dry.",
+      "truth": true,
+      "moves": [
+        "share"
+      ]
+    },
+    {
+      "id": "t-paper",
+      "speakerId": "tony",
+      "text": "Tony says the old neighbour was drying a stamped paper at the hearth this morning. She sat on it when she saw him looking.",
+      "truth": true,
+      "moves": [
+        "accuse",
+        "share"
+      ],
+      "targetId": "anusuya"
+    },
+    {
+      "id": "t-safe",
+      "speakerId": "tony",
+      "text": "Tony admits his sister came to this house on Sunday. But he says she is safe: somebody saw her on to the Monday bus.",
+      "truth": false,
+      "moves": [
+        "change_story"
+      ],
+      "unlock": [
+        [
+          "d-bus",
+          "msg:dattaram"
+        ]
+      ],
+      "replaces": [
+        "t-driver"
+      ],
+      "brokenBy": [
+        "shoes",
+        "r-visitor"
+      ],
+      "closedBy": "reveal"
+    },
+    {
+      "id": "t-sister",
+      "speakerId": "tony",
+      "text": "Tony admits the footprints are his sister's. He put those three nails in her heels himself. He thinks she did this and got away, and he meant to let the police look for somebody else.",
+      "truth": true,
+      "moves": [
+        "change_story"
+      ],
+      "unlock": [
+        [
+          "shoes"
+        ]
+      ],
+      "replaces": [
+        "t-driver",
+        "t-safe"
+      ],
+      "closedBy": "reveal"
+    },
+    {
+      "id": "t-dead",
+      "speakerId": "tony",
+      "text": "Tony says the woman in the red sari is his sister, Celine. He put the three nails in her shoes himself. He had been asking for her all morning, ten feet away from her.",
+      "truth": true,
+      "moves": [
+        "change_story"
+      ],
+      "unlock": [
+        [
+          "event:reveal"
+        ]
+      ],
+      "replaces": [
+        "t-driver",
+        "t-safe",
+        "t-sister"
+      ]
+    },
+    {
+      "id": "t-marriage",
+      "speakerId": "tony",
+      "text": "Tony says Celine was married to Vishwas, the son of this house. He died in Dubai in 1985. She wrote to his family for four years and nobody answered. Tony has copies of her papers, and hands them over.",
+      "truth": true,
+      "moves": [
+        "share"
+      ],
+      "unlock": [
+        [
+          "t-safe"
+        ],
+        [
+          "t-sister"
+        ],
+        [
+          "t-dead"
+        ]
+      ],
+      "reveals": [
+        "packet"
+      ]
+    },
+    {
+      "id": "t-asked",
+      "speakerId": "tony",
+      "text": "Tony says his sister rang him from Amboli on Saturday night. The postman had been very kind, she said, and very shocked to hear that Vishwas was dead. He told her to wait until Monday, and to take the forest path because it was shorter.",
+      "truth": true,
+      "moves": [
+        "share"
+      ],
+      "unlock": [
+        [
+          "t-safe"
+        ],
+        [
+          "t-sister"
+        ],
+        [
+          "t-dead"
+        ]
+      ]
+    },
+    {
+      "id": "t-blames",
+      "speakerId": "tony",
+      "text": "Tony says the girl lived for three days beside his sister's body and told nobody. He says it was she who killed them.",
+      "truth": false,
+      "moves": [
+        "accuse",
+        "share"
+      ],
+      "targetId": "rekha",
+      "unlock": [
+        [
+          "event:reveal"
+        ]
+      ],
+      "brokenBy": [
+        "telegram",
+        "a-lantern"
+      ]
+    },
+    {
+      "id": "t-face",
+      "speakerId": "tony",
+      "text": "Tony says he never told the postman his sister's name. The postman said it to him. And the postman has been out to that cowshed three times today, though he keeps no cows.",
+      "truth": true,
+      "moves": [
+        "accuse",
+        "share"
+      ],
+      "targetId": "dattaram",
+      "unlock": [
+        [
+          "t-dead"
+        ]
+      ]
+    },
+    {
+      "id": "t-barred",
+      "speakerId": "tony",
+      "text": "Tony admits he shut the girl out in the cowshed. She had lived for three days beside his sister and said nothing, and he wanted her to be the one calling to be let in. He says he would have opened it.",
+      "truth": true,
+      "moves": [
+        "share"
+      ],
+      "unlock": [
+        [
+          "event:shut-out"
+        ]
+      ]
+    },
+    {
+      "id": "t-lantern",
+      "speakerId": "tony",
+      "text": "Tony says the lantern with the red patch is the postman's. He hung it up on the veranda when they got here this morning, in broad daylight.",
+      "truth": true,
+      "moves": [
+        "accuse",
+        "share"
+      ],
+      "targetId": "dattaram",
+      "unlock": [
+        [
+          "a-saw"
+        ]
+      ]
+    },
+    {
+      "id": "a-never",
+      "speakerId": "anusuya",
+      "text": "Anusuya says Raghunath took her two fields for a loan of four hundred rupees. She says she had not set foot here for eleven years, until this morning.",
+      "truth": false,
+      "moves": [
+        "share"
+      ],
+      "brokenBy": [
+        "t-paper",
+        "book",
+        "pencil"
+      ]
+    },
+    {
+      "id": "a-school",
+      "speakerId": "anusuya",
+      "text": "Anusuya says the ashram school has been shut since its roof went last year. No teacher has been sent for.",
+      "truth": true,
+      "moves": [
+        "share"
+      ]
+    },
+    {
+      "id": "a-bride",
+      "speakerId": "anusuya",
+      "text": "Anusuya says she saw the bride only once, across a field, on the wedding day: a red sari and a curtain of flowers. They married the girl to a photograph.",
+      "truth": true,
+      "moves": [
+        "share"
+      ]
+    },
+    {
+      "id": "a-axe",
+      "speakerId": "anusuya",
+      "text": "Anusuya says it was her husband's axe, and the three notches are his. It went to Raghunath with the fields, eleven years ago.",
+      "truth": true,
+      "moves": [
+        "share"
+      ],
+      "unlock": [
+        [
+          "axe"
+        ]
+      ]
+    },
+    {
+      "id": "a-monday",
+      "speakerId": "anusuya",
+      "text": "Anusuya admits she came here on Monday morning for her bond. She saw the dead, took the bond, and told nobody. She hands over a pencil that she picked up beside the basin.",
+      "truth": true,
+      "moves": [
+        "change_story"
+      ],
+      "unlock": [
+        [
+          "book"
+        ],
+        [
+          "t-paper"
+        ],
+        [
+          "plant:tony"
+        ]
+      ],
+      "replaces": [
+        "a-never"
+      ],
+      "reveals": [
+        "pencil"
+      ]
+    },
+    {
+      "id": "a-loft",
+      "speakerId": "anusuya",
+      "text": "Anusuya says there was somebody in the loft on Monday, crying the way a bride cries. She said a prayer and ran.",
+      "truth": true,
+      "moves": [
+        "share"
+      ],
+      "unlock": [
+        [
+          "a-monday"
+        ]
+      ]
+    },
+    {
+      "id": "a-lantern",
+      "speakerId": "anusuya",
+      "text": "Anusuya says that on Sunday the dog barked itself sick at about seven. After eight a lantern went up the stone steps, and the dog did not bark at it. Then the hill came down.",
+      "truth": true,
+      "moves": [
+        "share"
+      ],
+      "unlock": [
+        [
+          "dog"
+        ],
+        [
+          "wash"
+        ],
+        [
+          "prints"
+        ]
+      ]
+    },
+    {
+      "id": "a-saw",
+      "speakerId": "anusuya",
+      "text": "Anusuya says she knows that lantern: one pane is patched with red. Its owner is to write her fields back to her, and she is to hold her tongue. His name, she says, will cost the police two fields as well.",
+      "truth": true,
+      "moves": [
+        "share"
+      ],
+      "unlock": [
+        [
+          "telegram"
+        ],
+        [
+          "event:quiet-1"
+        ]
+      ],
+      "reveals": [
+        "pencil"
+      ]
+    },
+    {
+      "id": "d-last",
+      "speakerId": "dattaram",
+      "text": "Dattaram says he was last here on Saturday morning, with the post. On Sunday he was at home in Amboli, all day and all night.",
+      "truth": false,
+      "moves": [
+        "share"
+      ],
+      "brokenBy": [
+        "telegram",
+        "pencil",
+        "a-saw"
+      ]
+    },
+    {
+      "id": "d-read",
+      "speakerId": "dattaram",
+      "text": "Dattaram says Sumati could not read. He read every letter to her, and wrote down her answers.",
+      "truth": true,
+      "moves": [
+        "share"
+      ],
+      "unlock": [
+        [
+          "letters"
+        ],
+        [
+          "book"
+        ],
+        [
+          "r-heard"
+        ]
+      ]
+    },
+    {
+      "id": "d-stamp",
+      "speakerId": "dattaram",
+      "text": "Dattaram says there is one date stamp in the Amboli post office. It has not been out of his keeping since 1978.",
+      "truth": true,
+      "moves": [
+        "share"
+      ],
+      "unlock": [
+        [
+          "letters"
+        ],
+        [
+          "telegram"
+        ]
+      ]
+    },
+    {
+      "id": "d-son",
+      "speakerId": "dattaram",
+      "text": "Dattaram says the son of the house, Vishwas, is in Dubai and writes home every month. He supposes that he will have to write to him now.",
+      "truth": false,
+      "moves": [
+        "share"
+      ],
+      "brokenBy": [
+        "packet",
+        "telegram",
+        "t-marriage",
+        "r-visitor"
+      ]
+    },
+    {
+      "id": "d-vouch",
+      "speakerId": "dattaram",
+      "text": "Dattaram says the new teacher asked him the way to the school this week. He calls her a very nice girl.",
+      "truth": false,
+      "moves": [
+        "protect",
+        "share"
+      ],
+      "targetId": "rekha",
+      "brokenBy": [
+        "a-school",
+        "bundle",
+        "r-name"
+      ]
+    },
+    {
+      "id": "d-lorry",
+      "speakerId": "dattaram",
+      "text": "Dattaram says he saw the lorry driver in Amboli on Sunday, asking the way to this house.",
+      "truth": false,
+      "moves": [
+        "accuse",
+        "share"
+      ],
+      "targetId": "tony",
+      "brokenBy": [
+        "packet",
+        "t-road"
+      ]
+    },
+    {
+      "id": "d-bus",
+      "speakerId": "dattaram",
+      "text": "Dattaram says a woman from Bombay did ask him the way to this farm. She thought better of it, and he put her on the Monday bus to Sawantwadi himself.",
+      "truth": false,
+      "moves": [
+        "share"
+      ],
+      "unlock": [
+        [
+          "shoes"
+        ],
+        [
+          "prints"
+        ],
+        [
+          "t-sister"
+        ],
+        [
+          "event:lamp"
+        ]
+      ],
+      "brokenBy": [
+        "t-road",
+        "t-dead",
+        "r-visitor"
+      ]
+    },
+    {
+      "id": "d-kind",
+      "speakerId": "dattaram",
+      "text": "Dattaram admits he knew all along that Rekha was Kaveri. He says they would have blamed her, so he told her to be somebody else.",
+      "truth": true,
+      "moves": [
+        "protect",
+        "share"
+      ],
+      "targetId": "rekha",
+      "unlock": [
+        [
+          "r-name"
+        ],
+        [
+          "r-told"
+        ],
+        [
+          "event:reveal",
+          "plant:rekha"
+        ]
+      ],
+      "replaces": [
+        "d-vouch"
+      ]
+    },
+    {
+      "id": "d-wrote",
+      "speakerId": "dattaram",
+      "text": "Dattaram admits he wrote some of the letters. The boy had stopped writing, he says, and his mother cried so. He says he never knew that Vishwas was dead.",
+      "truth": false,
+      "moves": [
+        "change_story"
+      ],
+      "unlock": [
+        [
+          "letters"
+        ]
+      ],
+      "replaces": [
+        "d-son"
+      ],
+      "brokenBy": [
+        "telegram",
+        "packet"
+      ]
+    },
+    {
+      "id": "d-sunday",
+      "speakerId": "dattaram",
+      "text": "Dattaram admits he came as far as the veranda on Sunday night. He says they were already dead, and he ran.",
+      "truth": false,
+      "moves": [
+        "change_story"
+      ],
+      "unlock": [
+        [
+          "pencil"
+        ],
+        [
+          "a-saw"
+        ]
+      ],
+      "replaces": [
+        "d-last"
+      ],
+      "brokenBy": [
+        "telegram"
+      ]
+    },
+    {
+      "id": "d-delivered",
+      "speakerId": "dattaram",
+      "text": "Dattaram admits he had the telegram for four years. He says he gave it to the woman from Bombay on Saturday, to take to the family. It was her news to break.",
+      "truth": false,
+      "moves": [
+        "change_story"
+      ],
+      "unlock": [
+        [
+          "telegram"
+        ]
+      ],
+      "replaces": [
+        "d-son",
+        "d-wrote"
+      ],
+      "brokenBy": [
+        "t-asked"
+      ]
+    },
+    {
+      "id": "d-confess",
+      "speakerId": "dattaram",
+      "text": "Dattaram confesses. He came on Sunday night to deliver the telegram at last. Sumati asked him to read it to her, and then asked, \"The letters too?\" Raghunath said he would walk to the police at first light. Dattaram killed Raghunath, then Celine, then Sumati in the cowshed, and hung the axe back on its pegs. He knew that Kaveri was in the loft, and left her alone.",
+      "truth": true,
+      "moves": [
+        "change_story"
+      ],
+      "unlock": [
+        [
+          "telegram",
+          "letters",
+          "pencil",
+          "packet"
+        ]
+      ],
+      "replaces": [
+        "d-last",
+        "d-son",
+        "d-wrote",
+        "d-sunday",
+        "d-delivered",
+        "d-bus",
+        "d-vouch",
+        "d-lorry"
+      ]
+    }
+  ],
+  "leads": [
+    {
+      "id": "LD-1",
+      "question": "Who has been living in this house?",
+      "hint": "Somebody put the plate back on the right shelf. Find out who else knows where things are kept.",
+      "closes": [
+        [
+          "r-name"
+        ],
+        [
+          "bundle"
+        ]
+      ]
+    },
+    {
+      "id": "LD-2",
+      "question": "Whose feet made the prints?",
+      "hint": "Nobody here is wearing those shoes now. Find them first, then find who they fit.",
+      "closes": [
+        [
+          "foot",
+          "shoes"
+        ],
+        [
+          "t-sister"
+        ],
+        [
+          "t-dead"
+        ]
+      ]
+    },
+    {
+      "id": "LD-3",
+      "question": "Who washed at the front of the house?",
+      "hint": "Not everything in that basin is blood. Somebody put a lantern down there, and may have dropped something else.",
+      "opens": [
+        [
+          "wash"
+        ]
+      ],
+      "closes": [
+        [
+          "wash",
+          "pencil"
+        ]
+      ]
+    },
+    {
+      "id": "LD-4",
+      "question": "Whose axe is it?",
+      "hint": "Three notches mean something to somebody.",
+      "opens": [
+        [
+          "axe"
+        ]
+      ],
+      "closes": [
+        [
+          "a-axe"
+        ],
+        [
+          "book"
+        ]
+      ]
+    },
+    {
+      "id": "LD-5",
+      "question": "What is Anusuya hiding?",
+      "hint": "See what is missing from the house, and put it to her.",
+      "opens": [
+        [
+          "t-paper"
+        ],
+        [
+          "book"
+        ]
+      ],
+      "closes": [
+        [
+          "a-monday"
+        ],
+        [
+          "corner"
+        ]
+      ]
+    },
+    {
+      "id": "LD-6",
+      "question": "Why will Tony not look at the footprints?",
+      "hint": "He might say more if he saw what made them.",
+      "opens": [
+        [
+          "t-driver"
+        ]
+      ],
+      "closes": [
+        [
+          "t-sister"
+        ],
+        [
+          "t-dead"
+        ]
+      ]
+    },
+    {
+      "id": "LD-7",
+      "question": "Who told the visitor the way?",
+      "hint": "She was a stranger here. She must have asked somebody, and she may have told somebody.",
+      "opens": [
+        [
+          "event:reveal"
+        ]
+      ],
+      "closes": [
+        [
+          "t-asked"
+        ]
+      ]
+    },
+    {
+      "id": "LD-8",
+      "question": "Where is the son of the house?",
+      "hint": "Everybody talks about his letters. Ask who has followed the money.",
+      "opens": [
+        [
+          "event:reveal"
+        ]
+      ],
+      "closes": [
+        [
+          "packet"
+        ]
+      ]
+    },
+    {
+      "id": "LD-9",
+      "question": "Who wrote to Kaveri?",
+      "hint": "Look at the envelope before the words.",
+      "opens": [
+        [
+          "letters"
+        ]
+      ],
+      "closes": [
+        [
+          "letters",
+          "d-stamp"
+        ],
+        [
+          "d-confess"
+        ]
+      ]
+    },
+    {
+      "id": "LD-10",
+      "question": "What did Sumati want at that door?",
+      "hint": "The marks are low down. So is the sill.",
+      "opens": [
+        [
+          "event:reveal"
+        ]
+      ],
+      "closes": [
+        [
+          "telegram"
+        ]
+      ]
+    },
+    {
+      "id": "LD-11",
+      "question": "Who else came that night?",
+      "hint": "Somebody in this house was awake, and had ears.",
+      "opens": [
+        [
+          "event:reveal"
+        ]
+      ],
+      "closes": [
+        [
+          "r-heard"
+        ]
+      ]
+    },
+    {
+      "id": "LD-12",
+      "question": "Who shut Kaveri out?",
+      "hint": "Ask who has a reason to hate that door.",
+      "opens": [
+        [
+          "event:shut-out"
+        ]
+      ],
+      "closes": [
+        [
+          "t-barred"
+        ]
+      ]
+    },
+    {
+      "id": "LD-13",
+      "question": "Who promised Anusuya her fields?",
+      "hint": "She is bargaining. Find out what she has to sell. If any of it is in writing, every hand has its own shape.",
+      "opens": [
+        [
+          "event:promise"
+        ]
+      ],
+      "closes": [
+        [
+          "a-saw"
+        ],
+        [
+          "corner",
+          "letters"
+        ]
+      ]
+    },
+    {
+      "id": "LD-14",
+      "question": "Whose lantern is it?",
+      "hint": "It has been hanging in plain sight since this morning.",
+      "opens": [
+        [
+          "a-saw"
+        ]
+      ],
+      "closes": [
+        [
+          "t-lantern"
+        ],
+        [
+          "d-confess"
+        ]
+      ]
+    }
+  ],
+  "orders": [
+    "guard",
+    "apart",
+    "listen"
+  ],
+  "plants": {
+    "count": 2,
+    "pairs": [
+      {
+        "to": "rekha",
+        "about": "tony"
+      },
+      {
+        "to": "rekha",
+        "about": "anusuya"
+      },
+      {
+        "to": "rekha",
+        "about": "dattaram"
+      },
+      {
+        "to": "tony",
+        "about": "rekha"
+      },
+      {
+        "to": "tony",
+        "about": "anusuya"
+      },
+      {
+        "to": "tony",
+        "about": "dattaram"
+      },
+      {
+        "to": "anusuya",
+        "about": "rekha"
+      },
+      {
+        "to": "anusuya",
+        "about": "tony"
+      },
+      {
+        "to": "anusuya",
+        "about": "dattaram"
+      },
+      {
+        "to": "dattaram",
+        "about": "rekha"
+      },
+      {
+        "to": "dattaram",
+        "about": "tony"
+      },
+      {
+        "to": "dattaram",
+        "about": "anusuya"
+      }
+    ]
+  },
+  "pushes": [
+    {
+      "from": "dattaram",
+      "to": "rekha",
+      "claimIds": [
+        "d-lorry"
+      ],
+      "until": 2
+    },
+    {
+      "from": "dattaram",
+      "to": "tony",
+      "claimIds": [
+        "d-bus"
+      ],
+      "until": 4
+    }
+  ],
+  "messages": "statements",
+  "secretWords": [
+    {
+      "words": [
+        "Celine"
+      ],
+      "allow": [
+        "r-visitor",
+        "r-heard",
+        "t-marriage",
+        "t-asked",
+        "t-dead",
+        "d-confess"
+      ]
+    },
+    {
+      "words": [
+        "I am Kaveri",
+        "I'm Kaveri",
+        "my name is Kaveri",
+        "I am the bride",
+        "I'm the bride",
+        "she is Kaveri",
+        "she is the bride"
+      ],
+      "allow": [
+        "r-name",
+        "event:reveal"
+      ]
+    },
+    {
+      "words": [
+        "my sister"
+      ],
+      "allow": [
+        "t-safe",
+        "t-sister",
+        "event:reveal"
+      ]
+    },
+    {
+      "words": [
+        "telegram"
+      ],
+      "allow": [
+        "telegram"
+      ]
+    },
+    {
+      "words": [
+        "pension",
+        "widow of Vishwas",
+        "Vishwas is dead",
+        "Vishwas died"
+      ],
+      "allow": [
+        "packet",
+        "telegram",
+        "r-visitor",
+        "t-marriage",
+        "t-asked"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "lamp",
+      "kind": "change",
+      "at": "now",
+      "when": [
+        {
+          "holds": [
+            "r-lived"
+          ]
+        },
+        {
+          "holds": [
+            "a-loft"
+          ]
+        },
+        {
+          "round": 2
+        },
+        {
+          "questions": 6
+        }
+      ],
+      "notice": "The constable has filled a lamp and gone up into the loft."
+    },
+    {
+      "id": "bin",
+      "kind": "change",
+      "at": "now",
+      "when": [
+        {
+          "holds": [
+            "dog",
+            "r-lived"
+          ]
+        },
+        {
+          "round": 6
+        },
+        {
+          "questions": 14
+        }
+      ],
+      "notice": "The dog would not leave the husk bin alone, so the constable has emptied it."
+    },
+    {
+      "id": "reveal",
+      "kind": "reveal",
+      "at": "now",
+      "when": [
+        {
+          "holds": [
+            "r-name"
+          ]
+        },
+        {
+          "holds": [
+            "foot",
+            "shoes",
+            "bundle"
+          ]
+        }
+      ],
+      "notice": "The constable has corrected his list. The bride, Kaveri, is alive: she is the girl who called herself Rekha. The third of the dead is a visitor. He has gone back to the clawed door, and put a hand under the sill.",
+      "card": {
+        "suspectId": "rekha",
+        "name": "Kaveri Parab",
+        "role": "The bride",
+        "intro": "Married to a photograph five weeks ago. Counted among the dead until now."
+      }
+    },
+    {
+      "id": "vigil",
+      "kind": "change",
+      "at": "round",
+      "when": [
+        {
+          "event": "reveal",
+          "knows": {
+            "suspect": "tony",
+            "ids": [
+              "r-visitor"
+            ]
+          }
+        },
+        {
+          "since": {
+            "event": "reveal",
+            "rounds": 1
+          }
+        }
+      ],
+      "notice": "Tony has asked to sit with the woman in the red sari. He is holding her foot in both hands."
+    },
+    {
+      "id": "quiet-1",
+      "kind": "change",
+      "at": "round",
+      "when": [
+        {
+          "since": {
+            "event": "promise",
+            "rounds": 1
+          },
+          "guarded": "anusuya"
+        },
+        {
+          "since": {
+            "event": "promise",
+            "rounds": 1
+          },
+          "guarded": "dattaram"
+        },
+        {
+          "since": {
+            "event": "promise",
+            "rounds": 1
+          },
+          "apart": [
+            "anusuya",
+            "dattaram"
+          ]
+        }
+      ],
+      "unless": [
+        {
+          "event": "trough"
+        },
+        {
+          "holds": [
+            "a-saw"
+          ]
+        }
+      ],
+      "notice": "The evening passed. Nobody came to put Anusuya's paper right."
+    },
+    {
+      "id": "trough",
+      "kind": "death",
+      "at": "round",
+      "harm": true,
+      "dies": "anusuya",
+      "warnedBy": "promise",
+      "when": [
+        {
+          "since": {
+            "event": "promise",
+            "rounds": 1
+          }
+        }
+      ],
+      "unless": [
+        {
+          "event": "quiet-1"
+        },
+        {
+          "holds": [
+            "a-saw"
+          ]
+        },
+        {
+          "guarded": "anusuya"
+        },
+        {
+          "guarded": "dattaram"
+        },
+        {
+          "apart": [
+            "anusuya",
+            "dattaram"
+          ]
+        }
+      ],
+      "notice": "The lamps failed for twenty minutes. When they were lit, Anusuya was lying across the cattle trough, struck down with a stone from the yard wall."
+    },
+    {
+      "id": "her-bundle",
+      "kind": "change",
+      "at": "round",
+      "when": [
+        {
+          "event": "trough",
+          "lacks": [
+            "pencil"
+          ]
+        }
+      ],
+      "notice": "The constable has untied Anusuya's bundle."
+    },
+    {
+      "id": "promise",
+      "kind": "warning",
+      "at": "round",
+      "when": [
+        {
+          "knows": {
+            "suspect": "dattaram",
+            "ids": [
+              "a-lantern"
+            ]
+          }
+        },
+        {
+          "knows": {
+            "suspect": "dattaram",
+            "ids": [
+              "a-monday"
+            ]
+          }
+        },
+        {
+          "knows": {
+            "suspect": "dattaram",
+            "ids": [
+              "pencil"
+            ]
+          }
+        },
+        {
+          "planted": {
+            "to": "dattaram",
+            "about": "anusuya"
+          }
+        },
+        {
+          "round": 5
+        }
+      ],
+      "unless": [
+        {
+          "holds": [
+            "a-saw"
+          ]
+        }
+      ],
+      "notice": "Anusuya is smiling for the first time today. Somebody has promised to put her paper right after dark, and she will not say who. The yard gate that the constable wired shut is open again."
+    },
+    {
+      "id": "quiet-2",
+      "kind": "change",
+      "at": "round",
+      "when": [
+        {
+          "since": {
+            "event": "fire-warning",
+            "rounds": 1
+          },
+          "guarded": "rekha"
+        },
+        {
+          "since": {
+            "event": "fire-warning",
+            "rounds": 1
+          },
+          "guarded": "dattaram"
+        },
+        {
+          "since": {
+            "event": "fire-warning",
+            "rounds": 1
+          },
+          "apart": [
+            "rekha",
+            "dattaram"
+          ]
+        }
+      ],
+      "unless": [
+        {
+          "event": "fire"
+        },
+        {
+          "holds": [
+            "letters"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fire",
+      "kind": "change",
+      "at": "round",
+      "harm": true,
+      "when": [
+        {
+          "since": {
+            "event": "fire-warning",
+            "rounds": 1
+          },
+          "lacks": [
+            "letters"
+          ],
+          "messaged": {
+            "from": "dattaram",
+            "to": "rekha"
+          }
+        },
+        {
+          "since": {
+            "event": "fire-warning",
+            "rounds": 1
+          },
+          "lacks": [
+            "letters"
+          ],
+          "planted": {
+            "to": "dattaram",
+            "about": "rekha"
+          }
+        },
+        {
+          "since": {
+            "event": "fire-warning",
+            "rounds": 2
+          },
+          "lacks": [
+            "letters"
+          ]
+        }
+      ],
+      "unless": [
+        {
+          "event": "quiet-2"
+        },
+        {
+          "guarded": "rekha"
+        },
+        {
+          "guarded": "dattaram"
+        },
+        {
+          "apart": [
+            "rekha",
+            "dattaram"
+          ]
+        }
+      ],
+      "notice": "Paper has been burnt in the hearth."
+    },
+    {
+      "id": "fire-warning",
+      "kind": "warning",
+      "at": "round",
+      "when": [
+        {
+          "since": {
+            "event": "reveal",
+            "rounds": 1
+          },
+          "lacks": [
+            "letters"
+          ]
+        }
+      ],
+      "notice": "Kaveri is sitting by the hearth with a lapful of papers. Somebody has told her that they will hang her."
+    },
+    {
+      "id": "quiet-3",
+      "kind": "change",
+      "at": "round",
+      "when": [
+        {
+          "since": {
+            "event": "door-warning",
+            "rounds": 1
+          },
+          "guarded": "rekha"
+        },
+        {
+          "since": {
+            "event": "door-warning",
+            "rounds": 1
+          },
+          "guarded": "tony"
+        },
+        {
+          "since": {
+            "event": "door-warning",
+            "rounds": 1
+          },
+          "apart": [
+            "rekha",
+            "tony"
+          ]
+        }
+      ],
+      "unless": [
+        {
+          "event": "shut-out"
+        }
+      ],
+      "notice": "The evening passed. Nobody touched the cowshed door."
+    },
+    {
+      "id": "shut-out",
+      "kind": "change",
+      "at": "round",
+      "harm": true,
+      "when": [
+        {
+          "since": {
+            "event": "door-warning",
+            "rounds": 1
+          }
+        }
+      ],
+      "unless": [
+        {
+          "event": "quiet-3"
+        },
+        {
+          "guarded": "rekha"
+        },
+        {
+          "guarded": "tony"
+        },
+        {
+          "apart": [
+            "rekha",
+            "tony"
+          ]
+        }
+      ],
+      "notice": "Somebody dropped the bar on the cowshed door with Kaveri on the wrong side of it. The constable heard her scratching, low down. There is blood on the wood, and it is hers."
+    },
+    {
+      "id": "door-warning",
+      "kind": "warning",
+      "at": "round",
+      "when": [
+        {
+          "event": "reveal",
+          "knows": {
+            "suspect": "tony",
+            "ids": [
+              "r-barred"
+            ]
+          }
+        },
+        {
+          "event": "promise",
+          "since": {
+            "event": "reveal",
+            "rounds": 1
+          }
+        },
+        {
+          "since": {
+            "event": "reveal",
+            "rounds": 3
+          }
+        }
+      ],
+      "notice": "The bar of the cowshed door has been moved. It drops from the house side now. Kaveri still goes out there alone to milk."
+    }
+  ],
+  "reveal": {
+    "art": "reveal",
+    "text": [
+      "There was one line of footprints, because she never walked out again.",
+      "She came out of the forest wet through, and somebody lent her a dry red sari.",
+      "You have been looking for the stranger who lived in this house for three days, who milked the cows, and knew which shelf the plate went on.",
+      "Of course she knew. She lives here.",
+      "Kaveri Parab is not under the sheet. She is the teacher."
+    ]
+  },
+  "afterword": [
+    {
+      "when": [
+        {
+          "event": "trough"
+        }
+      ],
+      "text": "Of Anusuya, Dattaram said only this: \"She wanted her fields. I had written it out for her very nicely.\""
+    },
+    {
+      "when": [
+        {
+          "event": "trough"
+        }
+      ],
+      "text": "Anusuya knew whose lantern it was, and thought it was worth two fields. A constable at her side that evening would have been enough."
+    },
+    {
+      "when": [
+        {
+          "event": "trough",
+          "planted": {
+            "to": "dattaram",
+            "about": "anusuya"
+          }
+        }
+      ],
+      "text": "You told Dattaram that Anusuya had named him. She had not."
+    },
+    {
+      "when": [
+        {
+          "event": "quiet-1"
+        }
+      ],
+      "text": "Nobody came to put Anusuya's paper right, because your constable was in the way. She has not thanked you."
+    },
+    {
+      "when": [
+        {
+          "holds": [
+            "a-saw"
+          ],
+          "notEvent": "trough"
+        }
+      ],
+      "text": "Anusuya gave you for nothing what she had meant to sell for two fields."
+    },
+    {
+      "when": [
+        {
+          "notEvent": "promise",
+          "lacks": [
+            "a-saw"
+          ]
+        }
+      ],
+      "text": "Somebody would have promised Anusuya her fields that evening. You did not leave them the time."
+    },
+    {
+      "when": [
+        {
+          "event": "fire"
+        }
+      ],
+      "text": "Kaveri burnt the letters one at a time. Dattaram had told her that they would hang her. She read each one first."
+    },
+    {
+      "when": [
+        {
+          "holds": [
+            "letters"
+          ],
+          "notEvent": "fire"
+        }
+      ],
+      "text": "Kaveri still has the letters. She has not decided."
+    },
+    {
+      "when": [
+        {
+          "event": "reveal",
+          "planted": {
+            "to": "rekha",
+            "about": "dattaram"
+          }
+        }
+      ],
+      "text": "You told Kaveri that Dattaram had named her. He had not. She had no way to know."
+    },
+    {
+      "text": "Dattaram stood under the loft hatch for a long time that night. He knew who was up there. She was the only one who had ever loved what he wrote."
+    },
+    {
+      "when": [
+        {
+          "event": "reveal"
+        }
+      ],
+      "text": "Tony spent a morning asking after a woman who was ten feet away."
+    },
+    {
+      "when": [
+        {
+          "holds": [
+            "t-safe"
+          ]
+        }
+      ],
+      "text": "For an hour Tony believed that his sister was on a bus. It was the kindest thing anybody told him, and the cruellest."
+    },
+    {
+      "when": [
+        {
+          "event": "shut-out"
+        }
+      ],
+      "text": "Tony has mended the bar on the cowshed door, and taken it off."
+    },
+    {
+      "when": [
+        {
+          "event": "quiet-3"
+        }
+      ],
+      "text": "Tony moved that bar. He told your constable so himself, and wept."
+    },
+    {
+      "when": [
+        {
+          "notEvent": "reveal"
+        }
+      ],
+      "text": "The girl who called herself Rekha was Kaveri, the bride. The woman in the red sari was Celine, Tony's sister, who had walked in from the forest to ask why nobody answered her. Tony left when the road opened, still looking for her. The constable ran after him."
+    },
+    {
+      "text": "Sumati could not read. She pushed the telegram under the door to somebody who could."
+    }
+  ],
+  "timeline": [
+    {
+      "time": "Sept 1985",
+      "text": "A telegram reaches Amboli: Vishwas has died in Dubai. Dattaram cannot bring himself to give it to Sumati. He writes her a letter from her son instead, and goes on writing for four years. The dead man's pension comes by money order, and he keeps part of it."
+    },
+    {
+      "time": "28 May 1989",
+      "text": "Raghunath has his son married, to a photograph. Dattaram had written the letter that said yes. Kaveri has been answering his letters since November."
+    },
+    {
+      "time": "Sat 5:00 pm",
+      "text": "Celine, who was Vishwas's wife in Bombay, asks the postman the way. He pretends to be shocked at her news. He tells her to go on Monday, by the forest, and means to get there first and own up."
+    },
+    {
+      "time": "Sat 6:00 pm",
+      "text": "He closes the post office and stamps the closing slip."
+    },
+    {
+      "time": "Sun 9:00 am",
+      "text": "Kaveri lays fresh clay on the covered path."
+    },
+    {
+      "time": "Sun 4:30 pm",
+      "text": "Celine does not wait for Monday. She loses the forest path for an hour."
+    },
+    {
+      "time": "Sun 6:50 pm",
+      "text": "She crosses the clay. The dog barks itself hoarse. Kaveri gives her the only dry cloth in the house, her own wedding sari."
+    },
+    {
+      "time": "Sun 7:30 pm",
+      "text": "Celine tells them that Vishwas is dead. Raghunath fetches his book to prove that he is not. Kaveri climbs to the loft with her letters and pulls up the ladder."
+    },
+    {
+      "time": "Sun 8:10 pm",
+      "text": "Dattaram comes up the stone steps with his lantern. The dog knows him."
+    },
+    {
+      "time": "Sun 8:20 pm",
+      "text": "He takes out the telegram. Sumati says, \"Read it to me.\" He does. She takes it out of his hand, and asks, \"The letters too?\""
+    },
+    {
+      "time": "Sun 8:30 pm",
+      "text": "The hill falls below the farm. Raghunath lifts the telephone, and it is dead. He will walk to the police at first light, he says."
+    },
+    {
+      "time": "Sun 8:40 pm",
+      "text": "Dattaram takes the axe from the wall. He kills Raghunath, then Celine, who had only stood up, and goes after Sumati into the cowshed. He thinks that she is dead."
+    },
+    {
+      "time": "Sun 8:50 pm",
+      "text": "He stands under the loft for a long time. He knows that Kaveri is up there, and leaves her. He wipes the axe and hangs it back."
+    },
+    {
+      "time": "Sun 8:55 pm",
+      "text": "He washes in the basin on the veranda, and loses his pencil in it. Across the ravine, Anusuya watches his lantern go home."
+    },
+    {
+      "time": "Sun 9:15 pm",
+      "text": "Kaveri comes down and bars the doors."
+    },
+    {
+      "time": "Sun night",
+      "text": "Sumati is alive. She scratches at the cowshed door until three. Kaveri thinks that the killer has come back. Sumati pushes the telegram under the door, and it catches."
+    },
+    {
+      "time": "Mon 5:30 am",
+      "text": "Kaveri opens the door. She covers all three, and milks the cows."
+    },
+    {
+      "time": "Mon 10:00 am",
+      "text": "Anusuya comes for her bond, sees the dead, picks up the pencil, and tells nobody."
+    },
+    {
+      "time": "Wed 6:20 am",
+      "text": "The men break the door. Kaveri has slipped out through the cowshed. Anusuya cries that the bride is dead, and Kaveri says that she is the new teacher."
+    },
+    {
+      "time": "Wed 6:50 am",
+      "text": "Dattaram tells her to go on saying so. A few minutes later Anusuya tells him that she knows his lantern, and wants her two fields."
+    }
+  ],
+  "solution": {
+    "culpritId": "dattaram",
+    "motiveId": "long-deceit",
+    "proofIds": [
+      "telegram",
+      "letters",
+      "packet",
+      "pencil",
+      "wash",
+      "t-asked"
+    ],
+    "explain": [
+      {
+        "id": "telegram",
+        "text": "Vishwas had been dead for four years. The telegram that said so was never delivered. It lay folded in the post office's closing slip for Saturday, stamped at six in the evening, so it was still in Amboli on Saturday night. The postman carried it here on Sunday. Kaveri had not left the farm, and Celine had left the post office an hour before that slip was stamped. Sumati, who could not read, pushed it under the door to Kaveri, who could."
+      },
+      {
+        "id": "letters",
+        "text": "A letter posted in Dubai has a Dubai postmark. These have only Amboli's, and there is one Amboli stamp, in the postman's keeping. Dattaram wrote every letter that Vishwas sent after his death, to his mother and to his bride."
+      },
+      {
+        "id": "packet",
+        "text": "The dead man's pension was Rs 900 a month. Raghunath's book shows Rs 500, \"from Vishwas\". The postman paid it out, signed the receipts himself and kept the rest. When Celine, the real widow, wrote to ask, he sent her letters back marked \"Refused\"."
+      },
+      {
+        "id": "pencil",
+        "text": "It is copying pencil no. 14, which Saturday's slip shows in use at the post office. Its purple ran into the bloody water, so it fell there while the killer was washing. The household's own pencil was still tied to the account book."
+      },
+      {
+        "id": "wash",
+        "text": "The killer washed outside the front door and had put a lantern down to do it. This house has no lantern. So he had come from outside, up the stone steps, where nobody leaves a footprint. The bar on the inside was Kaveri's doing, after he had gone."
+      },
+      {
+        "id": "t-asked",
+        "text": "Celine asked the postman the way. He sent her by the forest and told her to wait until Monday, so that he could be at the farm first. He let her think that Vishwas's death was news to him, with the telegram in his drawer."
+      }
+    ]
+  }
+}
