@@ -144,7 +144,7 @@ export async function browser() {
     plugins: [{
       name: 'number-buttons', enforce: 'pre',
       transform(code, id) {
-        if (!/[\\/]components[\\/]\w+\.tsx$/.test(id)) return null;
+        if (!/[\\/](components|menu)[\\/]\w+\.tsx$/.test(id)) return null;
         let n = 0;
         return { code: code.replace(BUTTON, () => `<button data-source="${basename(id)} ${++n}"`), map: null };
       },
@@ -213,9 +213,11 @@ export async function browser() {
     };
   };
 
-  const folder = fileURLToPath(new URL('../src/components/', import.meta.url));
-  const all = readdirSync(folder).filter((f) => f.endsWith('.tsx'))
-    .flatMap((f) => [...readFileSync(join(folder, f), 'utf8').matchAll(BUTTON)].map((_, i) => `${f} ${i + 1}`));
+  const all = ['components', 'menu'].flatMap((dir) => {
+    const folder = fileURLToPath(new URL(`../src/${dir}/`, import.meta.url));
+    return readdirSync(folder).filter((f) => f.endsWith('.tsx'))
+      .flatMap((f) => [...readFileSync(join(folder, f), 'utf8').matchAll(BUTTON)].map((_, i) => `${f} ${i + 1}`));
+  });
   const close = async () => {
     await vite.close();
     rmSync(cacheDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

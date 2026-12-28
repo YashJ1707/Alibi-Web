@@ -70,29 +70,7 @@ button.danger { background: var(--red); border-color: #c4574a; color: #fff4ea; }
 .timeline li { display: grid; grid-template-columns: 5.5rem 1fr; gap: 0.6rem; padding: 0.35rem 0 0.35rem 0.8rem; }
 .timeline time { color: var(--lamp); font-family: var(--serif); white-space: nowrap; }
 
-/* Choosing a case */
-.cases { max-width: 1080px; min-height: calc(100vh - var(--banner, 0px)); margin: 0 auto; padding: 2rem 1.5rem; display: grid; align-content: center; justify-items: center; }
-.cases h1 { font-size: clamp(1.7rem, 4vw, 2.4rem); color: var(--lamp); }
-.cases ul { display: grid; width: 100%; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 27rem)); justify-content: center; gap: 1.25rem; }
-.case { display: flex; flex-direction: column; gap: 0.35rem; width: 100%; height: 100%; padding: 0 0 0.9rem; overflow: hidden; text-align: left; font-weight: 400; background: var(--wall); }
-.case > .cover { display: block; width: 100%; border-bottom: 1px solid #5b3520; }
-.case > strong { font: 600 1.25rem/1.25 var(--serif); color: var(--lamp); padding: 0.4rem 1rem 0; }
-.case > span { padding: 0 1rem; }
-.case small { display: block; margin-top: 0.4rem; color: var(--quiet); font-style: italic; }
-
-/* The opening */
 .based { color: var(--quiet); font-style: italic; font-size: 0.9rem; }
-.opening .based { margin-top: -0.5rem; }
-.opening { min-height: calc(100vh - var(--banner, 0px)); align-content: center; }
-.intro-panel { min-height: 23rem; animation: fade 0.4s ease; }
-.intro-panel > p { font: 1.15rem/1.55 var(--serif); }
-.people { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; }
-.people li { display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.25; }
-.people .portrait { width: 100%; max-width: 110px; height: auto; margin-bottom: 0.3rem; }
-.people strong { font: 600 0.95rem var(--serif); }
-.people small { color: var(--quiet); }
-.steps { align-items: center; justify-content: flex-start; margin-top: 1rem; }
-.steps .step { color: var(--quiet); font-size: 0.9rem; margin-right: auto; }
 
 /* How it fitted together */
 .proofs li { display: flex; gap: 0.9rem; align-items: flex-start; padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
@@ -410,9 +388,6 @@ input[type="radio"] { accent-color: var(--haldi); width: 1.1rem; height: 1.1rem;
   .floor li + li { border-left: 0; }
   .floor button { width: 100%; min-width: 0; }
 
-  .intro-panel { min-height: 0; }
-  .cases { padding: 1rem; align-content: start; }
-  .opening { align-content: start; }
   /* The drawing keeps its height and is pushed sideways with a finger. */
   .search { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.15fr) minmax(0, 1fr); gap: 0.5rem; padding: 0.5rem; align-items: stretch; }
   .search-view { overflow-x: auto; overflow-y: hidden; justify-content: flex-start; align-items: stretch; }

@@ -1,0 +1,11 @@
+/* The rain at the detective's window, and the lamp. The two sheets of rain are one tile apart, so the loop has no seam. */
+.desk-rain { animation: desk-rain 1.5s linear infinite; }
+.desk-rain-far { animation-duration: 2.6s; }
+.desk-glow { animation: desk-glow 7s ease-in-out infinite alternate; }
+
+@keyframes desk-rain { from { transform: translate(110px, -440px); } to { transform: translate(0, 0); } }
+@keyframes desk-glow { 0% { opacity: 1; } 45% { opacity: 0.95; } 60% { opacity: 0.98; } 100% { opacity: 0.9; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .desk-rain, .desk-glow { animation: none; }
+}

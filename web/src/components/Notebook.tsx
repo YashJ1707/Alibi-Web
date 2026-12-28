@@ -1,7 +1,5 @@
-import { useState } from 'react';
 import type { PlayerView } from '../../../engine/view.ts';
 import { Thumb } from './Evidence.tsx';
-import { Leave } from './Leave.tsx';
 import { shortName } from './names.ts';
 
 export interface Selection {
@@ -29,12 +27,11 @@ interface Props {
   selection?: Selection;
   onClose?: () => void;
   onBoard?: () => void;
-  /** Back to the list of cases. Null while the game is waiting for an answer. */
-  onLeave?: (() => void) | null;
+  /** Back to the main menu; the game is kept. Null while it is waiting for an answer. */
+  onMenu?: (() => void) | null;
 }
 
-export function Notebook({ view, selection, onClose, onBoard, onLeave }: Props) {
-  const [leaving, setLeaving] = useState(false);
+export function Notebook({ view, selection, onClose, onBoard, onMenu }: Props) {
   const { clues, claims } = view.notebook;
   const full = selection !== undefined && selection.chosen.length >= selection.max;
   return (
@@ -43,9 +40,8 @@ export function Notebook({ view, selection, onClose, onBoard, onLeave }: Props) 
       <h2>Notebook</h2>
       <div className="pages">
         {onBoard && <button type="button" className="show" onClick={onBoard}>Open the evidence board</button>}
-        {onLeave !== undefined && <button type="button" className="show" disabled={!onLeave} onClick={() => setLeaving(true)}>Other cases</button>}
+        {onMenu !== undefined && <button type="button" className="show" disabled={!onMenu} onClick={() => onMenu?.()}>Main menu</button>}
       </div>
-      {leaving && onLeave && <Leave title={view.title} onLeave={onLeave} onStay={() => setLeaving(false)} />}
       {selection && <p className="hint">Mark what you want {selection.name} to see with your next question, up to {selection.max} things.</p>}
       <p className="full" role="status" hidden={!full}>That is {selection?.max}, the most for one question. Take one back, or show the rest with your next question: {selection?.name} will not forget what you have shown.</p>
       <h3>Evidence</h3>

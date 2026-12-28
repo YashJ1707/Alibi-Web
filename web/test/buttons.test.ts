@@ -67,22 +67,127 @@ test('the header', () => table({ voiceReady: true }, {
   Notebook: 'notebook true', Board: 'board true', Accuse: 'accusing true',
 }));
 
-test('the list of cases, and trying again when it cannot be had', async () => {
-  const cases = [{ id: 'one', title: 'One', tagline: 't', basedOn: null }, { id: 'two', title: 'Two', tagline: 't', basedOn: null }];
-  await table({ view: null, cases }, { Two: 'choose two' });
-  await table({ view: null, error: 'No.' }, { 'Try again': 'retry' });
+const cases = [{ id: 'one', title: 'One', tagline: 't', basedOn: null }, { id: 'two', title: 'Two', tagline: 't', basedOn: null }];
+const unfinished = { id: 'g1', caseId: 'one', title: 'One', questionsLeft: 7 };
+
+test('trying again when the cases cannot be had', () => table({ view: null, error: 'No.' }, { 'Try again': 'retry' }));
+
+test('the menu: each screen, the way back, and Escape', async () => {
+  const run = await game({ view: null, cases, records: { one: { rank: 'Inspector', how: 'accusation' }, gone: { rank: null, how: null } }, error: 'That game is gone.' });
+  const home = ['New case', 'How to play', 'Settings', 'Case records'];
+  assert.deepEqual(run.names(), home, 'no Continue without an unfinished game');
+  assert.equal(run.focused(), 'Alibi');
+  assert.ok(run.box.textContent.includes('That game is gone.'));
+  for (const name of home) {
+    await run.press(name);
+    assert.equal(run.focused(), name);
+    await run.press('Back');
+    assert.deepEqual(run.names(), home);
+    await run.press(name);
+    await run.key('Escape');
+    assert.equal(run.focused(), 'Alibi', `Escape from ${name}`);
+  }
+  await run.press('Case records');
+  assert.match(run.box.textContent, /OneInspector, solved by accusationTwoNot played/);
+  await run.press('Back');
+  await run.press('New case');
+  assert.match(run.box.textContent, /Best: Inspector/);
+  assert.equal(await run.press('Two'), 'choose two', 'nothing to lose, so nothing to ask');
+  await run.close();
+});
+
+test('the settings are the sound and voice switches', async () => {
+  const run = await game({ view: null, cases });
+  await run.press('Settings');
+  assert.equal(await run.press('Sound', 'Voice'), 'mute, voice');
+  assert.match(run.box.textContent, /when suspect voices are installed/);
+  await run.close();
+});
+
+test('an unfinished game is offered first, and replacing it asks', async () => {
+  const run = await game({ view: null, cases, resume: unfinished });
+  assert.equal(run.names()[0], 'Continue');
+  assert.match(run.box.textContent, /One, 7 questions left/);
+  assert.equal(await run.press('Continue'), 'continueGame g1');
+  await run.press('New case');
+  assert.equal(await run.press('Two'), '');
+  assert.match(run.box.textContent, /Start a new case\?.*unfinished game of One is lost/);
+  assert.equal(await run.press('Keep it'), '');
+  assert.ok(!run.names().includes('Keep it'));
+  await run.press('Two');
+  await run.key('Escape');
+  assert.ok(!run.names().includes('Keep it'), 'Escape keeps it');
+  assert.equal(run.box.querySelector('h1')!.textContent, 'New case', 'and stays on the screen');
+  assert.equal(await run.press('Two', 'Start the new case'), 'choose two g1');
+  await run.close();
+});
+
+test('a game found when a case is chosen is asked about', async () => {
+  // The menu did not know of it: the question comes from the state, and either answer puts it away.
+  for (const [answer, asks] of [['Keep it', 'stay'], ['Start the new case', 'stay, choose two g1']] as const) {
+    const run = await game({ view: null, cases, resume: unfinished, ask: 'two' });
+    assert.match(run.box.textContent, /unfinished game of One is lost/);
+    assert.equal(await run.press(answer), asks);
+    await run.close();
+  }
+});
+
+test('the case files carry their titles, lines and credits, each with a cover', async () => {
+  const listed = [
+    { id: 'one', title: 'First case', tagline: 'A line.', basedOn: 'Inspired by a real case' },
+    { id: 'haldi-night', title: 'Second case', tagline: 'Another.', basedOn: null },
+  ];
+  const run = await game({ view: null, cases: listed, error: 'That game is gone.' });
+  await run.press('New case');
+  assert.deepEqual(run.names(), ['Back', 'First case', 'Second case']);
+  assert.match(run.box.textContent, /First case.*A line\..*Inspired by a real case.*Second case.*Another\./);
+  assert.equal(run.box.textContent.split('Inspired by').length, 2);
+  assert.equal(run.box.querySelectorAll('svg.cover').length, 2, 'a case nobody has drawn has a cover too');
+  assert.match(run.box.textContent, /That game is gone\./);
+  await run.close();
+});
+
+test('the menu rains on the window, and stops when it is gone', async () => {
+  const heard: unknown[] = [];
+  const actions = new Proxy({}, { get: () => () => {} });
+  const audio = { muted: false, onMute: () => {}, onMouth: () => {}, onWalk: () => {}, onAmbience: (...a: unknown[]) => void heard.push(a) };
+  const run = await web.show('/src/components/Game.tsx', 'Game', { state: { ...initialState, cases }, actions, audio });
+  assert.deepEqual(heard, [['rain', 0.5]]);
+  await run.close();
+  assert.deepEqual(heard.at(-1), [null]);
 });
 
 test('the opening', async () => {
   const intro = ['A', 'B'].map((title) => ({ id: title, title, text: 't' }));
-  await table({ opened: false }, { 'All cases': 'newGame', Skip: 'open' }, { intro });
+  await table({ opened: false }, { 'Main menu': 'toMenu', Skip: 'open' }, { intro });
+  // The page here asks for no movement, so there is nothing to pause.
   const run = await game({ opened: false }, { intro });
   assert.equal(await run.press('Next'), '');
+  assert.deepEqual(run.names(), ['Back', 'Next', 'Skip']);
+  assert.match(run.box.textContent, /1 of 2/);
+  assert.equal(run.focused(), 'A', 'the heading of each shot takes the keyboard');
+  await run.press('Next');
   assert.deepEqual(run.names(), ['Back', 'Open the case']);
   assert.equal(await run.press('Back'), '');
   assert.ok(run.names().includes('Next'));
-  assert.equal(await run.press('Next', 'Open the case'), 'open');
+  await run.press('Next');
+  assert.equal(await run.press('Open the case'), 'open');
   await run.close();
+});
+
+test('the opening can be paused where things move', async () => {
+  const real = globalThis.matchMedia;
+  Object.assign(globalThis, { matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) });
+  try {
+    const run = await game({ opened: false }, { intro: [{ id: 'a', title: 'A', text: 't' }] });
+    await run.press('Pause');
+    assert.ok(run.names().includes('Play'));
+    await run.press('Play');
+    assert.ok(run.names().includes('Pause'));
+    await run.close();
+  } finally {
+    Object.assign(globalThis, { matchMedia: real });
+  }
 });
 
 test('the floor plan', async () => {
@@ -104,14 +209,11 @@ test('news in the room', async () => {
 });
 
 test('the notebook', async () => {
-  await table({ notebook: true }, { Close: 'notebook false', 'Open the evidence board': 'board true', 'Other cases': '' });
+  await table({ notebook: true }, { Close: 'notebook false', 'Open the evidence board': 'board true', 'Main menu': 'toMenu' });
   await table({ notebook: true, visiting: asha }, { [`Show Asha this: ${clue.name}`]: `attach ${asha} ${clue.id}` });
-  const run = await game({ notebook: true });
-  await run.press('Other cases');
-  assert.equal(await run.press('Stay'), '');
-  assert.ok(!run.names().includes('Stay'));
-  assert.equal(await run.press('Other cases', 'Leave and lose this game'), 'newGame');
-  await run.close();
+  const busy = await game({ notebook: true, pending: { kind: 'accuse' } });
+  assert.ok(busy.names().includes('Main menu (off)'));
+  await busy.close();
 });
 
 test('evidence is enlarged and put back', async () => {
@@ -121,19 +223,6 @@ test('evidence is enlarged and put back', async () => {
   await run.press('Put it back');
   assert.ok(!run.names().includes('Put it back'));
   await run.close();
-});
-
-test('Escape in the question about leaving means stay', async () => {
-  for (const how of ['key', 'cancel'] as const) {
-    const run = await game({ notebook: true });
-    await run.press('Other cases');
-    if (how === 'key') await run.key('Escape');
-    else await run.cancel('.leave');
-    assert.deepEqual(run.calls, [], 'nothing asked of the game');
-    assert.ok(!run.names().includes('Stay'));
-    assert.ok(run.names().includes('Other cases'), 'and the notebook stays open');
-    await run.close();
-  }
 });
 
 test('Tab goes round inside a dialog, whatever it was opened over', async () => {
@@ -151,7 +240,7 @@ test('Tab goes round inside a dialog, whatever it was opened over', async () => 
     await run.close();
   };
   const closer = `Look closer: ${clue.name}`;
-  await round({ notebook: true }, (run) => run.press('Other cases'), ['Stay', 'Leave and lose this game']);
+  await round({ view: null, cases, resume: unfinished }, async (run) => { await run.press('New case'); await run.press('Two'); }, ['Keep it', 'Start the new case']);
   await round({ notebook: true }, (run) => run.press(closer), ['Put it back']);
   const v = view();
   const { id } = v.places.flatMap((p) => p.props).find((p) => !p.within)!;
@@ -257,7 +346,7 @@ test('the accusation', async () => {
 
 test('the ending', async () => {
   const over = { status: 'solved' as const, ending: { how: null, arrested: null, report: { questionsLeft: 0, questionsTotal: 0, wrongAccusations: 0, keyFound: 0, keyTotal: 0, rank: null }, timeline: [], explain: [] } };
-  await table({}, { 'Look at your board': 'board true', 'New game': 'newGame' }, over);
+  await table({}, { 'Look at your board': 'board true', 'Main menu': 'toMenu' }, over);
   await table({ board: drawnBoard(view()), boardOpen: true }, { Close: 'board false' }, over);
   await table({}, { 'Watch again': 'watchAgain' }, over);
   // The page here asks for no movement, so the scene waits to be left.

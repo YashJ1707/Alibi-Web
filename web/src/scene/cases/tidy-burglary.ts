@@ -7,7 +7,7 @@ import { drawingRoom } from '../bungalow/drawing-room.tsx';
 import { hall } from '../bungalow/hall.tsx';
 import { office } from '../bungalow/office.tsx';
 import { pantry } from '../bungalow/pantry.tsx';
-import { Cover, Job, Night, People, Victim } from '../bungalow/pictures.tsx';
+import { Bed, Cover, Job, Night, People, Victim, Will } from '../bungalow/pictures.tsx';
 import { tidyCloseups } from '../closeups/tidy.tsx';
 import type { Spot } from '../types.ts';
 
@@ -26,6 +26,8 @@ export const art: CaseArt = {
   cover: (id) => createElement(Cover, { id }),
   intro: {
     victim: (id) => createElement(Victim, { id }),
+    bed: (id) => createElement(Bed, { id }),
+    will: (id) => createElement(Will, { id }),
     night: (id) => createElement(Night, { id }),
     people: (id) => createElement(People, { id }),
     job: (id) => createElement(Job, { id }),
@@ -35,4 +37,5 @@ export const art: CaseArt = {
     { name: 'Ground floor', places: ['pantry', 'hall', 'office', 'drawing-room'] },
   ],
   arrest: { outside: (id) => createElement(BungalowDrive, { id }), car: (parts) => createElement(Saloon, parts), uniform: 'period', rain: true },
+  ambience: 'rain',
 };

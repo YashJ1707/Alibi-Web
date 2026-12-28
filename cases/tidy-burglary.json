@@ -10,8 +10,11 @@
     "text": "At 6:30 this morning, Wednesday 15 July, the butler took up the tea and found Sir Edulji Kharas (71), retired cotton merchant, dead in his bed, smothered with his own pillow. Downstairs the garden door had been broken, the drawers pulled out and a bundle left in the hall. The secretary, Miss Pradhan, sent for a constable and typed a list of what was stolen. A known housebreaker, Baban Shelar, had already been caught in the lane at 1:30 am and is now handcuffed to the hat stand. It is about nine in the morning. You are the inspector from Gamdevi police station. The Commissioner would like it to be the housebreaker, and has given you until lunch, about 38 questions."
   },
   "intro": [
-    {"id": "victim", "title": "Sir Edulji Kharas", "art": "victim", "text": "Seventy-one. Made a fortune in cotton, a knighthood in charity and a nuisance of himself at the Gymkhana. Last night somebody held a pillow over his face while he slept."},
+    {"id": "place", "title": "Seaview", "text": "Malabar Hill, Bombay, July 1936. It has rained all night. The bungalow is called Seaview, and has not had one since 1929."},
+    {"id": "victim", "title": "Sir Edulji Kharas", "art": "victim", "text": "Seventy-one. Made a fortune in cotton, a knighthood in charity and a nuisance of himself at the Gymkhana. Went up to bed at ten, as he did every night."},
+    {"id": "bed", "title": "Half past six", "art": "bed", "text": "The butler takes up the morning tea. Sir Edulji is dead in his own bed, smothered with his own pillow."},
     {"id": "night", "title": "The burglary", "art": "night", "text": "One broken door. Every drawer pulled out. A bundle packed and left behind in the hall. It has everything a burglary ought to have, and the Commissioner is delighted with it."},
+    {"id": "will", "title": "The will", "art": "will", "text": "It is no secret. What there is goes to Dinbai, his sister. Rs 500 to Caetano, the butler. To Miss Pradhan, the secretary, a good reference."},
     {"id": "people", "title": "Four people", "art": "people", "text": "A sister who is deaf. A butler who is wounded. A secretary who has already typed everything out. And a burglar, who has looked round the hall and says that he has never been so insulted.", "suspectIds": ["dinbai", "caetano", "leela", "baban"]},
     {"id": "job", "title": "Your job", "art": "job", "text": "You have a list of what was stolen. Walk the house with it. Looking is free, questions are not. Put what you find in front of them, then name who did it, and why."}
   ],

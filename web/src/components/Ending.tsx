@@ -62,12 +62,12 @@ interface Props {
   board: BoardState | null;
   onBoard: (open: boolean) => void;
   onArrange: (board: BoardState) => void;
-  onNew: () => void;
+  onMenu: () => void;
   /** The closing scene again, from its start. */
   onWatch: () => void;
 }
 
-export function Ending({ view, board, onBoard, onArrange, onNew, onWatch }: Props) {
+export function Ending({ view, board, onBoard, onArrange, onMenu, onWatch }: Props) {
   const solved = view.status === 'solved';
   const arrested = view.suspects.find((s) => s.id === view.ending?.arrested);
   const proofs = view.ending?.explain ?? [];
@@ -92,7 +92,7 @@ export function Ending({ view, board, onBoard, onArrange, onNew, onWatch }: Prop
         <div className="row">
           <button type="button" data-board onClick={() => onBoard(true)}>Look at your board</button>
           <button type="button" onClick={onWatch}>Watch again</button>
-          <button type="button" className="primary" onClick={onNew}>New game</button>
+          <button type="button" className="primary" onClick={onMenu}>Main menu</button>
         </div>
       </div>
     </main>

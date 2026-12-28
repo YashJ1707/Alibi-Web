@@ -93,6 +93,7 @@ test('an end whose reply was lost on the way is still seen', async () => {
     let state = start;
     await act({
       api: { get: async () => answerOf(view) } as never, store: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+      tab: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
       dispatch: (a) => { state = reducer(state, a); },
     }, 'g', pending, async () => { throw new ApiError('No luck.', 500); });
     return state;

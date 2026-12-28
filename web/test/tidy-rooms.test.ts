@@ -16,7 +16,7 @@ import type { SceneUi } from '../src/scene/types.ts';
 
 interface CaseProp { id: string; name: string; inside?: { id: string }[] }
 interface CasePlace { id: string; name: string; exits: string[]; props: CaseProp[] }
-interface CaseText { places: CasePlace[]; suspects: { id: string; home: string }[]; intro: { art: string }[] }
+interface CaseText { places: CasePlace[]; suspects: { id: string; home: string }[]; intro: { art?: string }[] }
 const { places, suspects, intro } = JSON.parse(readFileSync(new URL('../../cases/tidy-burglary.json', import.meta.url), 'utf8')) as CaseText;
 
 const cacheDir = mkdtempSync(join(tmpdir(), 'alibi-tidy-'));
@@ -141,10 +141,14 @@ test('rooms hold no lettering or broken numbers at any hour, and change with the
 });
 
 test('the cover and every opening picture the case names are drawn, each its own', () => {
-  assert.deepEqual(Object.keys(art.intro).sort(), intro.map((p) => p.art).sort());
+  assert.deepEqual(Object.keys(art.intro).sort(), intro.flatMap((p) => p.art ?? []).sort());
   const drawings = [art.cover, ...Object.values(art.intro)].map((draw) => picture(draw('p1-')));
   drawings.forEach((html, i) => sound(html, `picture ${i}`, 'p1-'));
   assert.equal(new Set(drawings).size, drawings.length);
+});
+
+test('the four in the opening picture can be lit one after another', () => {
+  assert.deepEqual([...picture(art.intro.people!('p1-')).matchAll(/class="opening-figure" style="--n:(\d)"/g)].map((m) => m[1]), ['0', '1', '2', '3']);
 });
 
 test('things with things in them have a close view, and the floor plan has every room once', () => {

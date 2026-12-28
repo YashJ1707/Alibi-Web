@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, test } from 'node:test';
 import { createElement } from 'react';
+import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
 import type { ViteDevServer } from 'vite';
@@ -227,6 +228,38 @@ test('a thing with things in it has a drawing with a spot for each', () => {
     assert.ok(closeup, id);
     for (const x of inside!) assert.ok(closeup.areas[x.id], `${id}: ${x.id}`);
   }
+});
+
+/** No lettering, no broken numbers, and no id used without being there or there twice. */
+function sound(html: string, what: string, prefix: string) {
+  assert.doesNotMatch(html, /<text|<title|<desc|NaN|undefined|Infinity/, what);
+  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!);
+  assert.equal(new Set(ids).size, ids.length, `${what} repeats an id`);
+  // The people in a picture bring ids of their own.
+  for (const id of ids) assert.ok(id.startsWith(prefix) || id.includes('R'), `${what}: ${id}`);
+  for (const [, id] of html.matchAll(/url\(#([^)]+)\)/g)) assert.ok(ids.includes(id!), `${what} uses ${id}`);
+}
+const picture = (node: ReactNode) => renderToStaticMarkup(createElement('svg', null, node));
+
+test('every opening picture the case names is drawn, each its own, and none is left over', () => {
+  assert.deepEqual(Object.keys(art.intro).sort(), intro.flatMap((p) => p.art ?? []).sort());
+  const drawings = Object.entries(art.intro).map(([name, draw]) => {
+    const html = picture(draw('p1-'));
+    sound(html, name, 'p1-');
+    return html;
+  });
+  assert.equal(new Set([picture(art.cover('p1-')), ...drawings]).size, drawings.length + 1);
+});
+
+test('the four in the opening picture stand in the order of the text, and can be lit one after another', () => {
+  const html = picture(art.intro.people!('p1-'));
+  assert.deepEqual([...html.matchAll(/class="opening-figure" style="--n:(\d)"/g)].map((m) => m[1]), ['0', '1', '2', '3']);
+  assert.deepEqual([...html.matchAll(/data-look="(\w+)"/g)].map((m) => m[1]), ['meera', 'kusum', 'anand', 'rohit']);
+});
+
+test('the desk behind the menu holds no lettering or broken numbers', async () => {
+  const { Desk } = await vite.ssrLoadModule('/src/menu/Desk.tsx');
+  sound(picture(createElement(Desk, { id: 'd1' })), 'desk', 'd1');
 });
 
 test('every name for a picture that the case uses has one, and a name nobody drew has none', async () => {

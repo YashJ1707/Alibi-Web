@@ -8,7 +8,7 @@ One JSON file per case: `cases/<id>.json`. Shared building blocks: `cast/*.json`
 |---|---|
 | `id`, `title`, `tagline`, `basedOn?` | `basedOn` is a short credit such as "Inspired by a real case". Public. |
 | `brief {where, when, text, startTime?}` | Public. Every suspect knows it too. `startTime` is when the inspector's clock starts, "HH:MM" in 24-hour time; "06:40" if left out. |
-| `intro: [{id, title, text, art?, suspectIds?}]` | 3 to 5 opening panels: victim, what happened, people, your job. Public. |
+| `intro: [{id, title, text, art?, suspectIds?}]` | 3 to 8 opening panels, shown one at a time like shots in a film: the place, the victim, what happened, the people, your job. The evidence board shows the panel with id `victim`, so its text must also read well alone. Without `art` the page uses the cover. Public. |
 | `common: [string]` | Harmless facts every suspect knows (meals, layout, who was there). Goes in every suspect's prompt, so never anything secret. |
 | `limits`, `motives`, `timeline` | As before. |
 | `startPlaceId`, `startClueIds` | |

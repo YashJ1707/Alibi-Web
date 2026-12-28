@@ -63,11 +63,11 @@ test('all sixteen suspect and expression combinations are distinct drawings', as
   assert.equal(seen.size, 16);
 });
 
-test('a new game starts with its first panel, not in the house', async () => {
+test("a new game starts with the opening's title card, not in the house", async () => {
   const view = session().s.view;
   const html = await game({ view });
-  assert.ok(html.includes(view.intro[0]!.title));
-  assert.match(html, /1 of \d/);
+  assert.match(html, /<main class="intro title-card"/);
+  assert.ok(html.includes(`>${view.title}</h1>`));
   assert.doesNotMatch(html, /class="stage/);
 });
 
@@ -167,7 +167,7 @@ test('the ending shows the verdict and the timeline', async () => {
   const html = await game({ view: s.view, opened: true });
   assert.match(html, /Case solved/);
   assert.match(html, /6:10 am/);
-  assert.match(html, /New game/);
+  assert.match(html, /Main menu/);
 });
 
 test('the microphone comes with its privacy note; without speech support there is only a note', async () => {
@@ -283,30 +283,24 @@ test('the voice switch and "Hear again" are offered only while there is a voice 
 
 const text = (x: string) => x.replaceAll("'", '&#x27;').replaceAll('"', '&quot;');
 
-test('the case list offers every case by name, its credit only if it has one, and any error', async () => {
-  const cases = [
-    { id: 'one', title: 'First case', tagline: 'A line.', basedOn: 'Inspired by a real case' },
-    { id: 'haldi-night', title: 'Second case', tagline: 'Another.', basedOn: null },
-  ];
-  const html = await game({ cases, error: 'That game is gone.' });
-  assert.match(html, /First case.*A line\..*Inspired by a real case.*Second case.*Another\./);
-  assert.equal(html.split('Inspired by').length, 2);
-  assert.equal(html.split('class="cover"').length, 3, 'a case nobody has drawn has a cover too');
+test('the menu shows its title and any error, and says nothing of a game there is not', async () => {
+  const html = await game({ cases: [], error: 'That game is gone.' });
+  assert.match(html, /<h1[^>]*>Alibi<\/h1>/);
   assert.match(html, /role="alert">That game is gone\./);
+  assert.doesNotMatch(html, /Continue/);
+  assert.match(await game({ cases: [], resume: { id: 'g', caseId: 'one', title: 'First case', questionsLeft: 1 } }), /Continue.*First case, 1 question left/);
 });
 
 test('an opening panel shows the credit, and the faces it names and no others', async () => {
   const view = fixtureSession().s.view;
   view.basedOn = 'Inspired by a real case';
   view.intro = [{ id: 'people', title: 'People', text: 'Two of them.', suspectIds: ['asha', 'dev'] }];
-  const html = await game({ view });
-  assert.match(html, /Inspired by a real case/);
+  assert.match(await game({ view }), /Inspired by a real case/, 'on the title card');
+  const html = await render('/src/components/Intro.tsx', 'People', { view, panel: view.intro[0] });
   assert.deepEqual([...html.matchAll(/data-look="([^"]+)"/g)].map((m) => m[1]), ['asha', 'dev']);
   view.basedOn = null;
   view.intro = [];
-  const plain = await game({ view });
-  assert.doesNotMatch(plain, /Inspired/);
-  assert.ok(plain.includes(text(view.brief.text)), 'with no panels, the brief');
+  assert.doesNotMatch(await game({ view }), /Inspired/);
 });
 
 test('a room shows only its own things; one is ticked when nothing in sight on it is left', async () => {

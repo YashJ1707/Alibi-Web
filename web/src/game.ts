@@ -2,16 +2,23 @@
 import { ApiError } from './api.ts';
 import type { Answer, Api } from './api.ts';
 import type { Board } from './board/board.ts';
-import type { Action, Pending } from './state.ts';
+import { readRecords, record } from './records.ts';
+import type { Store } from './records.ts';
+import type { Action, Pending, Resume } from './state.ts';
 
 const KEY = 'alibi.game';
 const BOARD_KEY = 'alibi.board';
+/** Kept by the tab: the id of the game this tab is in. A new tab has none, and gets the menu. */
+const HERE_KEY = 'alibi.here';
 
-export type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+export type { Store };
 
 export interface Deps {
   api: Api;
+  /** Kept when the browser is closed: the game, the board and the records. */
   store: Store;
+  /** Kept by this tab alone. */
+  tab: Store;
   dispatch: (action: Action) => void;
   /** Shortest time the walk back to the courtyard stays on screen. */
   interludeMs?: number;
@@ -19,19 +26,32 @@ export interface Deps {
   pollMs?: number;
 }
 
-/** sessionStorage can throw when the browser blocks it; the game still works without a resume. */
+/**
+ * Storage can throw when the browser blocks it or is full. What it will not take is held in memory for
+ * the life of the page, so that a game left for the menu can still be continued.
+ */
 export function safeStore(get: () => Store): Store {
-  const attempt = <T>(run: (s: Store) => T, fallback: T): T => {
+  /** What the storage does not have as it should; null for a removal it refused. */
+  const held = new Map<string, string | null>();
+  const write = (k: string, v: string | null, run: (s: Store) => void) => {
     try {
-      return run(get());
+      run(get());
+      held.delete(k);
     } catch {
-      return fallback;
+      held.set(k, v);
     }
   };
   return {
-    getItem: (k) => attempt((s) => s.getItem(k), null),
-    setItem: (k, v) => attempt((s) => s.setItem(k, v), undefined),
-    removeItem: (k) => attempt((s) => s.removeItem(k), undefined),
+    getItem: (k) => {
+      if (held.has(k)) return held.get(k)!;
+      try {
+        return get().getItem(k);
+      } catch {
+        return null;
+      }
+    },
+    setItem: (k, v) => write(k, v, (s) => s.setItem(k, v)),
+    removeItem: (k) => write(k, null, (s) => s.removeItem(k)),
   };
 }
 
@@ -67,17 +87,17 @@ function saved(store: Store): Saved | null {
 
 const save = (store: Store, data: Saved) => store.setItem(KEY, JSON.stringify(data));
 
-/** Changes something kept with the saved game, if there is one. */
-function keep(store: Store, change: (old: Saved) => Partial<Saved>): void {
+/** Changes something kept with the saved game, unless another tab has since saved a different one. */
+function keep(store: Store, gameId: string, change: (old: Saved) => Partial<Saved>): void {
   const old = saved(store);
-  if (old) save(store, { ...old, ...change(old) });
+  if (old?.id === gameId) save(store, { ...old, ...change(old) });
 }
 
 /** Keeps the player's place, so a refresh leaves them there. */
-export const keepPlace = (store: Store, at: string) => keep(store, () => ({ at }));
+export const keepPlace = (store: Store, gameId: string, at: string) => keep(store, gameId, () => ({ at }));
 
-export const keepFound = (store: Store, propId: string, ids: string[]) =>
-  keep(store, (old) => ({ found: { ...old.found, [propId]: ids } }));
+export const keepFound = (store: Store, gameId: string, propId: string, ids: string[]) =>
+  keep(store, gameId, (old) => ({ found: { ...old.found, [propId]: ids } }));
 
 /** The board belongs to one game: another game's is not this one's. */
 export function savedBoard(store: Store, gameId: string): unknown {
@@ -89,18 +109,32 @@ export function savedBoard(store: Store, gameId: string): unknown {
   }
 }
 
-export const keepBoard = (store: Store, gameId: string, board: Board) => store.setItem(BOARD_KEY, JSON.stringify({ game: gameId, board }));
+export function keepBoard(store: Store, gameId: string, board: Board): void {
+  const old = saved(store);
+  if (old && old.id !== gameId) return;
+  store.setItem(BOARD_KEY, JSON.stringify({ game: gameId, board }));
+}
+
+/** Drops a game that is over or gone, and nothing that belongs to another. */
+function forget({ store, tab }: Deps, gameId: string): void {
+  if (saved(store)?.id === gameId) {
+    store.removeItem(KEY);
+    store.removeItem(BOARD_KEY);
+  }
+  if (tab.getItem(HERE_KEY) === gameId) tab.removeItem(HERE_KEY);
+}
 
 /** Picks up a game, including one reloaded while an interrogation was being ended. */
 async function resume(deps: Deps, old: Saved, first: Answer): Promise<void> {
   const { api, store, dispatch, pollMs = 1000 } = deps;
   const loaded = { type: 'loaded' as const, answer: first, opened: old.opened, at: old.at ?? null, found: old.found ?? {} };
+  record(store, first.view);
   const { ending } = old;
   if (!ending) {
     dispatch(loaded);
     return;
   }
-  const done = () => keep(store, () => ({ ending: undefined, at: ending.place }));
+  const done = () => keep(store, old.id, () => ({ ending: undefined, at: ending.place }));
   if (first.view.activeSuspectId === null) {
     dispatch({ ...loaded, at: ending.place, since: ending.since });
     done();
@@ -114,55 +148,106 @@ async function resume(deps: Deps, old: Saved, first: Answer): Promise<void> {
     const answer = await api.get(old.id);
     if (answer.view.activeSuspectId === null) {
       dispatch({ type: 'done', answer });
+      record(store, answer.view);
       done();
       return;
     }
   }
-  keep(store, () => ({ ending: undefined }));
+  keep(store, old.id, () => ({ ending: undefined }));
   dispatch({ type: 'failed', message: 'The interrogation did not end. Try ending it again.' });
 }
 
-/** Resumes the saved game, or offers the cases if there is none or the server has forgotten it. */
+const forgotten = (err: unknown): err is ApiError => err instanceof ApiError && err.status === 404;
+
+const offer = ({ gameId, caseId, title, questionsLeft }: Answer['view']): Resume => ({ id: gameId, caseId, title, questionsLeft });
+
+/** Resumes the game this tab is in. Otherwise shows the menu, offering the saved game if it can go on. */
 export async function load(deps: Deps): Promise<void> {
-  const { api, store, dispatch } = deps;
+  const { api, store, tab, dispatch } = deps;
   let lost: string | null = null;
+  let unfinished: Resume | null = null;
   try {
     const old = saved(store);
     if (old) {
+      const here = tab.getItem(HERE_KEY) === old.id;
       try {
-        await resume(deps, old, await api.get(old.id));
-        return;
+        const answer = await api.get(old.id);
+        if (here) {
+          await resume(deps, old, answer);
+          return;
+        }
+        const { view } = answer;
+        // A finished game stays saved: a tab that is still in it must find its report after a refresh.
+        if (view.status === 'playing') unfinished = offer(view);
+        else record(store, view);
       } catch (err) {
-        if (!(err instanceof ApiError && err.status === 404)) throw err;
-        store.removeItem(KEY);
+        if (!forgotten(err)) throw err;
+        forget(deps, old.id);
         lost = err.message;
       }
     }
-    dispatch({ type: 'cases', ...await api.cases() });
+    dispatch({ type: 'cases', ...await api.cases(), resume: unfinished, records: readRecords(store) });
     if (lost) dispatch({ type: 'failed', message: lost });
   } catch (err) {
     dispatch({ type: 'failed', message: (err as Error).message });
   }
 }
 
-/** Starts a case, at its opening panels. */
-export async function chooseCase({ api, store, dispatch }: Deps, caseId: string): Promise<void> {
+/** The saved game as it is now, if it can still be played. */
+async function unfinishedGame({ api }: Deps, id: string): Promise<Resume | null> {
   try {
+    const { view } = await api.get(id);
+    return view.status === 'playing' ? offer(view) : null;
+  } catch (err) {
+    if (forgotten(err)) return null;
+    throw err;
+  }
+}
+
+/**
+ * Starts a case, at its opening. `replacing` is the unfinished game the player agreed to lose. The saved
+ * game is read again here, for another tab may have saved one since the menu was drawn.
+ */
+export async function chooseCase(deps: Deps, caseId: string, replacing?: string): Promise<void> {
+  const { api, store, tab, dispatch } = deps;
+  try {
+    const old = saved(store);
+    if (old && old.id !== replacing) {
+      const resume = await unfinishedGame(deps, old.id);
+      if (resume) {
+        dispatch({ type: 'ask', caseId, resume });
+        return;
+      }
+    }
     const answer = await api.create(caseId);
     save(store, { id: answer.view.gameId, opened: false });
+    store.removeItem(BOARD_KEY);
+    tab.setItem(HERE_KEY, answer.view.gameId);
     dispatch({ type: 'loaded', answer, opened: false });
   } catch (err) {
     dispatch({ type: 'failed', message: (err as Error).message });
   }
 }
 
+/** Goes back into the game the menu named. If another is saved by now, the menu is drawn afresh. */
+export async function continueGame(deps: Deps, id: string): Promise<void> {
+  if (saved(deps.store)?.id !== id) {
+    await toMenu(deps);
+    return;
+  }
+  deps.tab.setItem(HERE_KEY, id);
+  deps.dispatch({ type: 'reset' });
+  await load(deps);
+}
+
 export function openCase({ store, dispatch }: Deps, gameId: string): void {
-  keep(store, () => ({ id: gameId, opened: true }));
+  keep(store, gameId, () => ({ opened: true }));
   dispatch({ type: 'open' });
 }
 
-export async function newGame(deps: Deps): Promise<void> {
-  deps.store.removeItem(KEY);
+/** Leaves whatever is on screen for the menu. Nothing unfinished is lost. */
+export async function toMenu(deps: Deps): Promise<void> {
+  deps.tab.removeItem(HERE_KEY);
   deps.dispatch({ type: 'reset' });
   await load(deps);
 }
@@ -173,24 +258,27 @@ export async function act(
 ): Promise<boolean> {
   const { api, dispatch, interludeMs = 1200 } = deps;
   dispatch({ type: 'pending', pending });
-  if (pending.kind === 'end') keep(deps.store, () => ({ ending: { since: lastNotice, place: pending.place } }));
+  if (pending.kind === 'end') keep(deps.store, gameId, () => ({ ending: { since: lastNotice, place: pending.place } }));
   const pause = pending.kind === 'end' ? new Promise((resolve) => setTimeout(resolve, interludeMs)) : null;
   try {
     const answer = await call();
     await pause;
     dispatch({ type: 'done', answer });
-    if (pending.kind === 'end') keep(deps.store, () => ({ ending: undefined, at: pending.place }));
+    record(deps.store, answer.view);
+    if (pending.kind === 'end') keep(deps.store, gameId, () => ({ ending: undefined, at: pending.place }));
     return true;
   } catch (err) {
-    if (err instanceof ApiError && err.status === 404) {
-      await newGame(deps);
+    if (forgotten(err)) {
+      forget(deps, gameId);
+      await toMenu(deps);
       dispatch({ type: 'failed', message: err.message });
       return false;
     }
-    keep(deps.store, () => ({ ending: undefined }));
+    keep(deps.store, gameId, () => ({ ending: undefined }));
     // The action may have half happened (a round can run before a question fails): show what is true now.
     const answer = await api.get(gameId).catch(() => undefined);
     dispatch({ type: 'failed', message: (err as Error).message, ...(answer ? { answer } : {}) });
+    if (answer) record(deps.store, answer.view);
     return false;
   }
 }

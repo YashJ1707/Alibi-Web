@@ -5,16 +5,20 @@ import type { SpeechDriver } from '../speaking.ts';
 import type { Notice, UiState } from '../state.ts';
 import type { FinaleSound } from '../finale/Scene.tsx';
 import { Accuse } from './Accuse.tsx';
-import { CaseList } from './CaseList.tsx';
 import { Ending } from './Ending.tsx';
 import { Finale } from './Finale.tsx';
 import { Intro } from './Intro.tsx';
+import { Menu } from '../menu/Menu.tsx';
 import { World } from './World.tsx';
 import type { WorldActions } from './World.tsx';
 
 export interface Actions extends WorldActions {
-  choose: (caseId: string) => void;
+  /** `replacing` is the unfinished game the player agreed to lose for it. */
+  choose: (caseId: string, replacing?: string) => void;
+  /** The unfinished game is kept after all. */
+  stay: () => void;
   open: () => void;
+  continueGame: (gameId: string) => void;
   accusing: (open: boolean) => void;
   accuse: (suspectId: string, motiveId: string) => void;
   retry: () => void;
@@ -36,6 +40,10 @@ export interface Audio {
   /** The player's choice; offered only while the server can speak. */
   voiceOn?: boolean;
   onVoice?: () => void;
+  /** The weather behind the menu and the openings; null fades it away. */
+  onAmbience?: (kind: 'rain' | 'night' | null, level?: number) => void;
+  /** An opening has gone to another shot. */
+  onCut?: () => void;
 }
 
 /** Shown on every screen while the server's suspects are scripted. */
@@ -59,7 +67,12 @@ export function Game(props: Props) {
 
 function screen({ state, actions, extra, audio }: Props) {
   const { view } = state;
-  if (!view && state.cases) return <CaseList cases={state.cases} error={state.error} onChoose={actions.choose} />;
+  if (!view && state.cases) {
+    return (
+      <Menu cases={state.cases} resume={state.resume} ask={state.ask} records={state.records} error={state.error} audio={audio}
+        onChoose={actions.choose} onStay={actions.stay} onContinue={actions.continueGame} />
+    );
+  }
   if (!view) {
     return (
       <main className="loading">
@@ -74,9 +87,9 @@ function screen({ state, actions, extra, audio }: Props) {
   }
   if (view.status !== 'playing' && state.finale !== 'room') {
     if (state.finale === 'scene') return <Finale view={view} onCue={audio?.onCue} onDone={actions.finaleDone} />;
-    return <Ending view={view} board={state.boardOpen ? state.board : null} onBoard={actions.board} onArrange={actions.arrange} onNew={actions.newGame} onWatch={actions.watchAgain} />;
+    return <Ending view={view} board={state.boardOpen ? state.board : null} onBoard={actions.board} onArrange={actions.arrange} onMenu={actions.toMenu} onWatch={actions.watchAgain} />;
   }
-  if (!state.opened) return <Intro view={view} onOpen={actions.open} onLeave={actions.newGame} />;
+  if (!state.opened) return <Intro view={view} audio={audio} onOpen={actions.open} onLeave={actions.toMenu} />;
 
   const busy = state.pending !== null;
   const talking = roomOf(state);

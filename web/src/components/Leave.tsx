@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useModal } from './focus.ts';
 
-/** Asks before a game is given up for the list of cases: only one is kept. */
+/** Asks before an unfinished game is given up for a new one: only one is kept. */
 export function Leave({ title, onLeave, onStay }: { title: string; onLeave: () => void; onStay: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const keys = useModal(dialog, onStay);
@@ -10,12 +10,12 @@ export function Leave({ title, onLeave, onStay }: { title: string; onLeave: () =
   }, []);
   return (
     <dialog ref={dialog} className="accuse leave" aria-labelledby="leave-title" aria-describedby="leave-text" onKeyDown={keys} onCancel={(e) => { e.preventDefault(); onStay(); }}>
-      <h2 id="leave-title">Leave this case?</h2>
-      <p id="leave-text">Only one game is kept. If you go back to the list of cases, this game of {title} is lost, with its notebook and board. You cannot return to it.</p>
+      <h2 id="leave-title">Start a new case?</h2>
+      <p id="leave-text">Only one game is kept. The unfinished game of {title} is lost, with its notebook and board.</p>
       <div className="row">
-        <button type="button" data-autofocus onClick={onStay}>Stay</button>
+        <button type="button" data-autofocus onClick={onStay}>Keep it</button>
         {/* The second press of a double click is not an answer. */}
-        <button type="button" className="danger" onClick={(e) => { if (e.detail <= 1) onLeave(); }}>Leave and lose this game</button>
+        <button type="button" className="danger" onClick={(e) => { if (e.detail <= 1) onLeave(); }}>Start the new case</button>
       </div>
     </dialog>
   );

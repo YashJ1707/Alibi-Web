@@ -1,4 +1,5 @@
 import { createElement } from 'react';
+import { Haldi, Job, Midnight, MurderSite, People, Victim } from '../../art/opening-haldi.tsx';
 import { Wada } from '../../art/Wada.tsx';
 import { Jeep } from '../../finale/cars.tsx';
 import { WadaStreet } from '../../finale/outside.tsx';
@@ -24,7 +25,14 @@ export const art: CaseArt = {
   },
   closeups: haldiCloseups,
   cover: (id) => createElement(Wada, { id }),
-  intro: {},
+  intro: {
+    haldi: (id) => createElement(Haldi, { id }),
+    victim: (id) => createElement(Victim, { id }),
+    midnight: (id) => createElement(Midnight, { id }),
+    scene: (id) => createElement(MurderSite, { id }),
+    people: (id) => createElement(People, { id }),
+    job: (id) => createElement(Job, { id }),
+  },
   floors: [
     { name: 'Upstairs', places: ['study', 'terrace'] },
     { name: 'Ground floor', places: ['kitchen', 'courtyard', 'laundry', 'back-door'] },

@@ -8,10 +8,13 @@
     "text": "At 6:10 this morning, Kusum Tai, the family's cook for thirty years, took tea up to the first-floor study and found Bhaskar Deshmukh (64), head of the family, dead on the floor beside his desk. He had been struck on the head. His wife, the mother of Vivek, Meera and Anand, died some years ago. Vivek, his wife and Pallavi are staying with her family in Kothrud and were not in the house. It is still early that same morning, a few hours after the haldi night. The wedding is tomorrow and the family wants this handled quietly. You are the inspector from Vishrambaug police station. You have until the guests start arriving, about 40 questions."
   },
   "intro": [
-    {"id": "victim", "title": "Bhaskar Deshmukh", "text": "Sixty-four. Kept a diary, kept accounts, kept everyone waiting for their money. This morning he was found dead beside his desk, struck on the head."},
-    {"id": "night", "title": "The haldi night", "text": "A hundred guests, one bowl of turmeric, one wedding tomorrow. By eleven the lamps were out and the gate was shut. Some time after midnight, somebody went up to the study."},
-    {"id": "people", "title": "Four people", "text": "The daughter who argues for a living. The cook who raised her. The son whose cafe went under. The photographer who shouted at the dead man. All four slept in this house, or say they did.", "suspectIds": ["meera", "kusum", "anand", "rohit"]},
-    {"id": "job", "title": "Your job", "text": "Search the wada, for looking is free. Question them, and put what you find in front of them. Then name who did it, and why, before the guests come back for lunch."}
+    {"id": "place", "title": "Deshmukh Wada", "text": "Sadashiv Peth, Pune. An old wada of two storeys, built round a courtyard. The granddaughter of the house is to be married tomorrow."},
+    {"id": "haldi", "title": "The haldi", "art": "haldi", "text": "The night of the haldi. A hundred guests, little lamps all round the courtyard, and one bowl of turmeric between them."},
+    {"id": "victim", "title": "Bhaskar Deshmukh", "art": "victim", "text": "Sixty-four, and head of the family. Kept a diary, kept accounts, kept everyone waiting for their money. He will not be at the wedding."},
+    {"id": "midnight", "title": "After midnight", "art": "midnight", "text": "By eleven the lamps were out and the gate was shut. Some time after midnight, somebody went up to the study."},
+    {"id": "scene", "title": "Ten past six", "art": "scene", "text": "Kusum Tai takes the morning tea up to the study. Bhaskar is dead on the floor beside his desk, struck on the head."},
+    {"id": "people", "title": "Four people", "art": "people", "text": "The daughter who argues for a living. The cook who raised her. The son whose cafe went under. The photographer who shouted at the dead man. All four slept in this house, or say they did.", "suspectIds": ["meera", "kusum", "anand", "rohit"]},
+    {"id": "job", "title": "Your job", "art": "job", "text": "Search the wada, for looking is free. Question them, and put what you find in front of them. Then name who did it, and why, before the guests come."}
   ],
   "common": [
     "The haldi went on till about eleven. Dinner, cooked in the house, was masale bhaat, puri and shrikhand, served around nine.",

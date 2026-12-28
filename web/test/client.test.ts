@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { detectiveReport } from '../../engine/report.ts';
+import type { CaseFile, GameState } from '../../engine/types.ts';
 import type { PlayerView } from '../../engine/view.ts';
 import { fixtureSession } from '../../testing/fixture.ts';
 import { session } from '../../testing/support.ts';
 import { ApiError, createApi } from '../src/api.ts';
 import type { Answer, Api } from '../src/api.ts';
 import { createActions } from '../src/actions.ts';
-import { act, chooseCase, keepPlace, load, openCase, safeStore } from '../src/game.ts';
+import { act, chooseCase, continueGame, keepBoard, keepFound, keepPlace, load, openCase, safeStore, savedBoard, toMenu } from '../src/game.ts';
+import { RANK_ORDER, readRecords, record } from '../src/records.ts';
 import type { Deps, Store } from '../src/game.ts';
 import { initialState, reducer, roomOf } from '../src/state.ts';
 import type { Action, Pending, UiState } from '../src/state.ts';
@@ -17,6 +20,9 @@ const view = (change: (v: PlayerView) => void = () => {}): Answer => {
   return { view: v, wrongAccusationCost: 10, testMode: false, voiceReady: false, listenReady: false };
 };
 const run = (actions: Action[], from: UiState = initialState) => actions.reduce(reducer, from);
+
+/** A tab that is in the saved game g1. */
+const here = () => { const tab = memory(); tab.setItem('alibi.here', 'g1'); return tab; };
 
 function memory(): Store & { data: Map<string, string> } {
   const data = new Map<string, string>();
@@ -66,6 +72,7 @@ test('whether the server can listen follows every answer', () => {
 
 test('load offers the cases, resumes a chosen one, and offers them again when the server has forgotten it', async () => {
   const store = memory();
+  const tab = memory();
   const actions: Action[] = [];
   const chosen: string[] = [];
   let known = true;
@@ -75,7 +82,7 @@ test('load offers the cases, resumes a chosen one, and offers them again when th
     create: async (id: string) => { chosen.push(id); return view(); },
     get: async () => { if (!known) throw new ApiError('That game is no longer running.', 404); return view(); },
   } as unknown as Api;
-  const deps: Deps = { api, store, dispatch: (a) => actions.push(a) };
+  const deps: Deps = { api, store, tab, dispatch: (a) => actions.push(a) };
   await load(deps);
   assert.deepEqual(run(actions).cases, cases);
   assert.equal(run(actions).testMode, true, 'the list says so too');
@@ -83,20 +90,262 @@ test('load offers the cases, resumes a chosen one, and offers them again when th
   await chooseCase(deps, 'one');
   assert.deepEqual(chosen, ['one']);
   assert.deepEqual([run(actions).cases, run(actions).opened], [null, false]);
-  openCase(deps, 'test-game');
+  openCase(deps, view().view.gameId);
   await load(deps);
   assert.deepEqual([chosen.length, run(actions).opened], [1, true], 'resumed, past the opening');
   known = false;
   await load(deps);
   const lost = run(actions);
-  assert.deepEqual([lost.cases, lost.view, lost.error], [cases, null, 'That game is no longer running.']);
-  assert.equal(store.data.size, 0);
+  assert.deepEqual([lost.cases, lost.view, lost.error, lost.resume], [cases, null, 'That game is no longer running.', null]);
+  assert.equal(store.data.size + tab.data.size, 0);
+});
+
+/** A server that keeps one real game, and a browser of its own: `newTab` shares only what is kept for good. */
+async function browsing() {
+  const { s } = session();
+  const id = s.view.gameId;
+  const store = memory();
+  let status: 'playing' | 'gone' | 'finished' = 'playing';
+  let created = 0;
+  const answer = (): Answer => ({ view: status === 'finished' ? { ...s.view, status: 'failed' } : s.view, wrongAccusationCost: 10, testMode: false, voiceReady: false, listenReady: false });
+  const api = {
+    cases: async () => ({ cases: [], testMode: false }),
+    create: async () => { created++; status = 'playing'; return answer(); },
+    get: async () => { if (status === 'gone') throw new ApiError('No such game.', 404); return answer(); },
+  } as unknown as Api;
+  const newTab = () => {
+    const tab = memory();
+    let state = initialState;
+    const deps: Deps = { api, store, tab, dispatch: (a) => { state = reducer(state, a); } };
+    return { deps, tab, state: () => state, actions: createActions(deps, () => state) };
+  };
+  return { s, id, store, newTab, forget: () => { status = 'gone'; }, finish: () => { status = 'finished'; }, created: () => created };
+}
+const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
+
+test('a refresh stays in the game; a new tab gets the menu, and Continue puts everything back', async () => {
+  const b = await browsing();
+  const first = b.newTab();
+  await chooseCase(first.deps, 'haldi-night');
+  openCase(first.deps, b.id);
+  keepPlace(b.store, b.id, 'study');
+  keepFound(b.store, b.id, 'desk', ['E1']);
+  keepBoard(b.store, b.id, { cards: [], notes: { 'n:1': 'Hm' }, links: [] });
+  await load(first.deps);
+  assert.deepEqual([first.state().cases, first.state().at], [null, 'study']);
+
+  const second = b.newTab();
+  await load(second.deps);
+  assert.deepEqual(second.state().resume, { id: b.id, caseId: b.s.view.caseId, title: b.s.view.title, questionsLeft: b.s.view.questionsLeft });
+  assert.equal(second.state().view, null);
+  second.actions.continueGame(b.id);
+  await settle();
+  assert.deepEqual([second.state().opened, second.state().at, second.state().found], [true, 'study', { desk: ['E1'] }]);
+  assert.match(JSON.stringify(savedBoard(b.store, b.id)), /Hm/);
+
+  second.actions.toMenu();
+  await settle();
+  assert.deepEqual([second.state().view, second.state().resume?.title, second.tab.data.size], [null, b.s.view.title, 0]);
+  await load(second.deps);
+  assert.equal(second.state().view, null, 'and a refresh stays on the menu');
+});
+
+test('a game left during its opening is continued from its opening', async () => {
+  const b = await browsing();
+  const tab = b.newTab();
+  await chooseCase(tab.deps, 'haldi-night');
+  tab.actions.toMenu();
+  await settle();
+  tab.actions.continueGame(b.id);
+  await settle();
+  assert.deepEqual([tab.state().view?.gameId, tab.state().opened], [b.id, false]);
+});
+
+test('a forgotten game is dropped, and a finished one offers no Continue but keeps its report', async () => {
+  for (const how of ['forgotten', 'finished'] as const) {
+    const b = await browsing();
+    const first = b.newTab();
+    await chooseCase(first.deps, 'haldi-night');
+    keepBoard(b.store, b.id, { cards: [], notes: {}, links: [] });
+    if (how === 'forgotten') b.forget();
+    else b.finish();
+    const next = b.newTab();
+    await load(next.deps);
+    assert.deepEqual([next.state().resume, next.state().error], [null, how === 'forgotten' ? 'No such game.' : null], how);
+    assert.deepEqual([...b.store.data.keys()].sort(), how === 'forgotten' ? [] : ['alibi.board', 'alibi.game', 'alibi.records'], how);
+    if (how === 'forgotten') continue;
+    await load(first.deps);
+    assert.equal(first.state().view?.status, 'failed', 'a refresh in the first tab still has the report');
+    // A new case takes its place without a question.
+    await chooseCase(next.deps, 'haldi-night');
+    assert.deepEqual([next.state().ask, next.state().view !== null], [null, true]);
+  }
+});
+
+test('a game another tab has started since the menu was drawn is asked about, not written over', async () => {
+  const b = await browsing();
+  const a = b.newTab();
+  await load(a.deps);
+  assert.equal(a.state().resume, null);
+  await chooseCase(b.newTab().deps, 'haldi-night');
+  const before = b.store.data.get('alibi.game');
+  a.actions.choose('tidy-burglary');
+  await settle();
+  assert.deepEqual([a.state().ask, a.state().resume?.id, a.state().view, b.created()], ['tidy-burglary', b.id, null, 1]);
+  assert.equal(b.store.data.get('alibi.game'), before);
+  a.actions.stay();
+  assert.equal(a.state().ask, null);
+
+  // Agreeing to lose one game is not agreeing to lose another that has taken its place.
+  a.actions.choose('tidy-burglary', 'an-older-one');
+  await settle();
+  assert.deepEqual([a.state().ask, b.created()], ['tidy-burglary', 1]);
+  a.actions.choose('tidy-burglary', b.id);
+  await settle();
+  assert.deepEqual([a.state().view?.gameId, a.state().ask, b.created()], [b.id, null, 2]);
+});
+
+test('Continue enters the game it names, or draws the menu afresh if another is saved by now', async () => {
+  const b = await browsing();
+  await chooseCase(b.newTab().deps, 'haldi-night');
+  const a = b.newTab();
+  await load(a.deps);
+  a.actions.continueGame('named-on-an-old-menu');
+  await settle();
+  assert.deepEqual([a.state().view, a.state().resume?.id, a.tab.data.size], [null, b.id, 0]);
+  a.actions.continueGame(b.id);
+  await settle();
+  assert.equal(a.state().view?.gameId, b.id);
+});
+
+test('with storage blocked, a game left for the menu can still be continued', async () => {
+  const b = await browsing();
+  const blocked = () => safeStore(() => { throw new Error('SecurityError'); });
+  let state = initialState;
+  const deps: Deps = { ...b.newTab().deps, store: blocked(), tab: blocked(), dispatch: (x) => { state = reducer(state, x); } };
+  await chooseCase(deps, 'haldi-night');
+  await toMenu(deps);
+  assert.equal(state.resume?.id, b.id);
+  await continueGame(deps, b.id);
+  assert.equal(state.view?.gameId, b.id);
+});
+
+test('what storage will not take is held in memory, and what it takes is read from it', () => {
+  const real = memory();
+  let full = true;
+  const refuse = <A extends unknown[]>(run: (...a: A) => void) => (...a: A) => { if (full) throw new Error('QuotaExceededError'); run(...a); };
+  const store = safeStore(() => ({ getItem: real.getItem, setItem: refuse(real.setItem), removeItem: refuse(real.removeItem) }));
+  real.data.set('k', 'old');
+  store.setItem('k', 'new');
+  assert.equal(store.getItem('k'), 'new');
+  store.removeItem('k');
+  assert.equal(store.getItem('k'), null);
+  full = false;
+  store.setItem('k', 'kept');
+  real.data.set('k', 'from another tab');
+  assert.equal(store.getItem('k'), 'from another tab');
+});
+
+test("a game the server has forgotten takes nothing of another tab's with it", async () => {
+  const store = memory();
+  store.setItem('alibi.game', JSON.stringify({ id: 'other', opened: true }));
+  store.setItem('alibi.board', 'its board');
+  const tab = memory();
+  tab.setItem('alibi.here', 'mine');
+  const api = { get: async () => view(), cases: async () => ({ cases: [], testMode: false }) } as unknown as Api;
+  await act({ api, store, tab, dispatch: () => {} }, 'mine', { kind: 'examine', propId: 'x' },
+    async () => { throw new ApiError('Gone.', 404); });
+  assert.deepEqual([...store.data.keys()].sort(), ['alibi.board', 'alibi.game']);
+  assert.equal(tab.data.size, 0);
+});
+
+test("one tab's place, finds and board are not written over another tab's game", async () => {
+  const store = memory();
+  store.setItem('alibi.game', JSON.stringify({ id: 'other', opened: true }));
+  keepPlace(store, 'mine', 'study');
+  keepFound(store, 'mine', 'desk', ['E1']);
+  keepBoard(store, 'mine', { cards: [], notes: {}, links: [] });
+  openCase({ api: {} as Api, store, tab: memory(), dispatch: () => {} }, 'mine');
+  await act({ api: {} as Api, store, tab: memory(), dispatch: () => {}, interludeMs: 0 }, 'mine',
+    { kind: 'end', suspectId: 'kusum', place: 'kitchen' }, async () => view());
+  assert.deepEqual([...store.data], [['alibi.game', JSON.stringify({ id: 'other', opened: true })]]);
+
+  // Nor is it taken for this tab's own.
+  let state = initialState;
+  const api = { get: async () => view(), cases: async () => ({ cases: [], testMode: false }) } as unknown as Api;
+  await load({ api, store, tab: here(), dispatch: (a) => { state = reducer(state, a); } });
+  assert.equal(state.view, null);
+  assert.ok(state.resume);
+});
+
+test('records keep the best result and survive damaged storage', () => {
+  const store = memory();
+  const over = (rank: 'Constable' | 'Inspector' | null, how: 'accusation' | null) => view((v) => {
+    v.status = rank ? 'solved' : 'failed';
+    v.ending = { how, arrested: null, report: { questionsLeft: 0, questionsTotal: 0, wrongAccusations: 0, keyFound: 0, keyTotal: 0, rank }, timeline: [], explain: [] };
+  }).view;
+  const { caseId } = view().view;
+  record(store, view().view);
+  assert.deepEqual(readRecords(store), {}, 'still playing');
+  record(store, over(null, null));
+  assert.deepEqual(readRecords(store)[caseId], { rank: null, how: null });
+  record(store, over('Inspector', 'accusation'));
+  record(store, over('Constable', 'accusation'));
+  assert.equal(readRecords(store)[caseId]!.rank, 'Inspector', 'not lowered by a worse rank');
+  record(store, over(null, null));
+  assert.equal(readRecords(store)[caseId]!.rank, 'Inspector', 'nor by a case lost later');
+  record(store, over('Inspector', 'accusation'));
+  assert.deepEqual(readRecords(store), { [caseId]: { rank: 'Inspector', how: 'accusation' } });
+  for (const bad of ['nonsense', '[1]', 'null', '7']) {
+    store.setItem('alibi.records', bad);
+    assert.deepEqual(readRecords(store), {}, bad);
+  }
+  store.setItem('alibi.records', JSON.stringify({ a: { rank: 'King', how: 'accusation' }, b: 3, c: { rank: null, how: null } }));
+  assert.deepEqual(readRecords(store), { c: { rank: null, how: null } });
+  record(store, over('Constable', 'accusation'));
+  assert.equal(readRecords(store)[caseId]!.rank, 'Constable');
+});
+
+test('the order of the ranks is the engine\'s', () => {
+  const c = { solution: { proofIds: ['a', 'b', 'c', 'd', 'e'] }, limits: { accusations: 3, questions: 9 } } as unknown as CaseFile;
+  const rank = (confessed: boolean, wrong: number, found: number) => detectiveReport(c, {
+    status: 'solved', notices: confessed ? [{ kind: 'confession' }] : [], accusationsLeft: 3 - wrong - (confessed ? 0 : 1),
+    questionsLeft: 0, notebook: { clueIds: c.solution.proofIds.slice(0, found), claimIds: [] },
+  } as unknown as GameState).rank!;
+  const worstFirst = [rank(false, 1, 0), rank(false, 1, 5), rank(false, 0, 5), rank(true, 0, 5)];
+  assert.deepEqual(worstFirst, Object.entries(RANK_ORDER).sort((a, b) => a[1] - b[1]).map(([name]) => name));
+});
+
+test('a game that ends is written into the records, however it is learnt of', async () => {
+  const ended = view((v) => {
+    v.status = 'solved';
+    v.ending = { how: 'accusation', arrested: null, report: { questionsLeft: 0, questionsTotal: 0, wrongAccusations: 0, keyFound: 0, keyTotal: 0, rank: 'Inspector' }, timeline: [], explain: [] };
+  });
+  const paths = {
+    acted: (deps: Deps) => act(deps, 'g1', { kind: 'accuse' }, async () => ended),
+    'failed with a view': (deps: Deps) => act({ ...deps, api: { get: async () => ended } as unknown as Api }, 'g1', { kind: 'accuse' },
+      async () => { throw new ApiError('Lost.', 500); }),
+    resumed: (deps: Deps) => load({ ...deps, api: { get: async () => ended } as unknown as Api }),
+    'resumed while the others were still talking': (deps: Deps) => {
+      deps.store.setItem('alibi.game', JSON.stringify({ id: 'g1', opened: true, ending: { since: 0, place: 'kitchen' } }));
+      let gets = 0;
+      const talking = view((v) => { v.activeSuspectId = 'kusum'; });
+      const over = { ...ended, view: { ...ended.view, activeSuspectId: null } };
+      return load({ ...deps, pollMs: 1, api: { get: async () => (gets++ ? over : talking) } as unknown as Api });
+    },
+  };
+  for (const [path, go] of Object.entries(paths)) {
+    const store = memory();
+    store.setItem('alibi.game', JSON.stringify({ id: 'g1', opened: true }));
+    await go({ api: {} as Api, store, tab: here(), dispatch: () => {} });
+    assert.equal(readRecords(store)[ended.view.caseId]?.rank, 'Inspector', path);
+  }
 });
 
 test('a game lost in the middle goes back to the cases and says why', async () => {
   let state = run([{ type: 'loaded', answer: view(), opened: true }]);
   const api = { cases: async () => ({ cases: [], testMode: false }) } as unknown as Api;
-  await act({ api, store: memory(), dispatch: (a) => { state = reducer(state, a); } }, 'g1', { kind: 'examine', propId: 'x' },
+  await act({ api, store: memory(), tab: memory(), dispatch: (a) => { state = reducer(state, a); } }, 'g1', { kind: 'examine', propId: 'x' },
     async () => { throw new ApiError('Gone.', 404); });
   assert.deepEqual([state.cases, state.error], [[], 'Gone.']);
 });
@@ -106,8 +355,12 @@ test('load reports an unreachable server and keeps the saved game', async () => 
   store.setItem('alibi.game', JSON.stringify({ id: 'g1', opened: true }));
   const actions: Action[] = [];
   const api = { get: async () => { throw new ApiError('Could not reach it.', 0); } } as unknown as Api;
-  await load({ api, store, dispatch: (a) => actions.push(a) });
+  await load({ api, store, tab: here(), dispatch: (a) => actions.push(a) });
   assert.deepEqual(actions, [{ type: 'failed', message: 'Could not reach it.' }]);
+  assert.equal(store.data.size, 1);
+  // A new tab says the same, and keeps the game too.
+  await load({ api, store, tab: memory(), dispatch: (a) => actions.push(a) });
+  assert.equal(actions.at(-1)!.type, 'failed');
   assert.equal(store.data.size, 1);
 });
 
@@ -126,7 +379,7 @@ test('a failed question keeps what was typed and attached, and shows the true st
   const dispatch = (a: Action) => { state = reducer(state, a); };
   const api = { get: async () => view((v) => { v.questionsLeft = 12; }) } as unknown as Api;
   const pending: Pending = { kind: 'talk', suspectId: 'kusum', question: 'Where were you?', shownIds: ['E9'] };
-  const ok = await act({ api, store: memory(), dispatch }, 'g1', pending, async () => { throw new ApiError('No luck.', 500); });
+  const ok = await act({ api, store: memory(), tab: memory(), dispatch }, 'g1', pending, async () => { throw new ApiError('No luck.', 500); });
   assert.equal(ok, false);
   assert.equal(state.error, 'No luck.');
   assert.equal(state.pending, null);
@@ -189,12 +442,13 @@ test('a refresh puts the player back where they stood', async () => {
   const store = memory();
   const actions: Action[] = [];
   const api = { create: async () => view(), get: async () => view() } as unknown as Api;
-  const deps: Deps = { api, store, dispatch: (a) => actions.push(a) };
-  keepPlace(store, 'study'); // nothing saved yet: nothing to keep
+  const deps: Deps = { api, store, tab: memory(), dispatch: (a) => actions.push(a) };
+  const gameId = view().view.gameId;
+  keepPlace(store, gameId, 'study'); // nothing saved yet: nothing to keep
   assert.equal(store.data.size, 0);
   await chooseCase(deps, 'haldi-night');
-  openCase(deps, 'g1');
-  keepPlace(store, 'study');
+  openCase(deps, gameId);
+  keepPlace(store, gameId, 'study');
   await load(deps);
   const last = actions.at(-1) as Extract<Action, { type: 'loaded' }>;
   assert.equal(last.at, 'study');
@@ -214,7 +468,7 @@ async function wired() {
     examine: async (_: string, propId: string) => { calls.push(`examine ${propId}`); s.examine(propId); return answer(); },
   } as unknown as Api;
   let state = initialState;
-  const deps: Deps = { api, store, dispatch: (a) => { state = reducer(state, a); } };
+  const deps: Deps = { api, store, tab: memory(), dispatch: (a) => { state = reducer(state, a); } };
   await chooseCase(deps, 'haldi-night');
   const actions = createActions(deps, () => state);
   actions.open();
@@ -252,7 +506,7 @@ test('what the browser kept is checked before it is believed', async () => {
   const store = memory();
   store.setItem('alibi.game', JSON.stringify({ id: 'g1', opened: 'yes', at: 7, found: { desk: 'E1', tap: [1] }, ending: { since: 'x' } }));
   const actions: Action[] = [];
-  await load({ api: { get: async () => view() } as unknown as Api, store, dispatch: (a) => actions.push(a) });
+  await load({ api: { get: async () => view() } as unknown as Api, store, tab: here(), dispatch: (a) => actions.push(a) });
   assert.deepEqual(actions.map((a) => a.type), ['loaded']);
   const loaded = actions[0] as Extract<Action, { type: 'loaded' }>;
   assert.deepEqual([loaded.opened, loaded.at, loaded.found, loaded.since], [false, null, {}, undefined]);
@@ -266,7 +520,7 @@ test('a reload while the others are talking still shows what was seen, once', as
   const store = memory();
   store.setItem('alibi.game', JSON.stringify({ id: 'g1', opened: true }));
   // The page goes away mid-call: the answer never arrives here.
-  void act({ api: {} as Api, store, dispatch: () => {}, interludeMs: 1 }, 'g1',
+  void act({ api: {} as Api, store, tab: memory(), dispatch: () => {}, interludeMs: 1 }, 'g1',
     { kind: 'end', suspectId: 'kusum', place: 'kitchen' }, () => new Promise<Answer>(() => {}), 1);
 
   for (const finished of [true, false]) {
@@ -275,7 +529,7 @@ test('a reload while the others are talking still shows what was seen, once', as
     let state = initialState;
     let gets = 0;
     const api = { get: async () => (finished || gets++ > 1 ? after : before) } as unknown as Api;
-    const deps: Deps = { api, store: kept, dispatch: (a) => { state = reducer(state, a); }, pollMs: 1 };
+    const deps: Deps = { api, store: kept, tab: here(), dispatch: (a) => { state = reducer(state, a); }, pollMs: 1 };
     await load(deps);
     assert.deepEqual(state.afterwards, [seen], `finished: ${finished}`);
     assert.equal(state.at, 'kitchen');
@@ -314,7 +568,7 @@ async function chest() {
     examine: async (_: string, propId: string) => { calls.push(propId); s.examine(propId); return answer(); },
   } as unknown as Api;
   let state = initialState;
-  const deps: Deps = { api, store, dispatch: (a) => { state = reducer(state, a); } };
+  const deps: Deps = { api, store, tab: memory(), dispatch: (a) => { state = reducer(state, a); } };
   await chooseCase(deps, 'fixture');
   const actions = createActions(deps, () => state);
   const settled = () => new Promise((resolve) => setTimeout(resolve, 5));
@@ -364,26 +618,13 @@ test('questions that open or close are news until read; anything else is not', (
 
 test('the leads and the notebook open and close by their buttons', () => {
   let state: UiState = { ...initialState, view: view().view };
-  const actions = createActions({ api: {} as Api, store: memory(), dispatch: (a) => { state = reducer(state, a); } }, () => state);
+  const actions = createActions({ api: {} as Api, store: memory(), tab: memory(), dispatch: (a) => { state = reducer(state, a); } }, () => state);
   actions.leads(true);
   assert.equal(state.leads, true);
   actions.leads(false);
   assert.equal(state.leads, false);
   actions.notebook(true);
   assert.equal(state.notebook, true);
-});
-
-test('leaving a case forgets its game and offers the list again', async () => {
-  const store = memory();
-  store.setItem('alibi.game', JSON.stringify({ id: 'g1', opened: true }));
-  let state: UiState = { ...initialState, view: view().view, notebook: true };
-  const list = [{ id: 'one', title: 'One', tagline: 't', basedOn: null }];
-  const api = { cases: async () => ({ cases: list, testMode: false }) } as unknown as Api;
-  createActions({ api, store, dispatch: (a) => { state = reducer(state, a); } }, () => state).newGame();
-  await new Promise((r) => setTimeout(r, 0));
-  assert.equal(store.getItem('alibi.game'), null);
-  assert.equal(state.view, null);
-  assert.deepEqual(state.cases, list);
 });
 
 test('the notebook and the leads take turns', () => {

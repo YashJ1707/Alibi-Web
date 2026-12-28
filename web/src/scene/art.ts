@@ -46,7 +46,7 @@ export interface CaseArt {
   places: Record<string, Place>;
   stands: Record<string, Stand>;
   closeups: Record<string, CloseUpArt>;
-  /** The start screen and the case list. */
+  /** The menu's case files, the ending, and a panel with no picture of its own. */
   cover: (id: string) => ReactNode;
   /** Opening panels, by the name in `intro[].art`. */
   intro: Record<string, (id: string) => ReactNode>;
@@ -54,4 +54,6 @@ export interface CaseArt {
   floors?: { name: string; places: string[] }[];
   /** The street and the car for the closing scene. Left out, it is a plain night street. */
   arrest?: ArrestArt;
+  /** What is heard behind the opening. Left out, a quiet night. */
+  ambience?: 'rain' | 'night';
 }

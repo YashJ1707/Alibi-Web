@@ -21,7 +21,18 @@ export interface Sound {
   door: () => void;
   seal: () => void;
   blip: (suspectId: string) => void;
+  /** The change from one shot of an opening to the next. */
+  cut: () => void;
+  /** The weather behind the menu and the openings, one at a time. null fades it away. `level` is how loud, of 1. */
+  ambience: (kind: Ambience | null, level?: number) => void;
+  /** The page has gone out of sight, or come back. */
+  hidden: (away: boolean) => void;
 }
+
+export type Ambience = 'rain' | 'night';
+
+const FADE = 0.8;
+const PEAK: Record<Ambience, number> = { rain: 0.035, night: 0.03 };
 
 const PITCH: Record<string, number> = { meera: 330, kusum: 270, anand: 150, rohit: 190 };
 
@@ -35,6 +46,83 @@ export function createSound(store: () => Pick<Storage, 'getItem' | 'setItem'> = 
   let ctx: AudioContext | null = null;
   let lastBlip = 0;
   const watchers = new Set<() => void>();
+  let wanted: { kind: Ambience; level: number } | null = null;
+  let playing: { kind: Ambience; level: number; volume: GainNode; sources: (AudioBufferSourceNode | OscillatorNode)[] } | null = null;
+  let away = false;
+
+  function ramp(volume: GainNode, to: number) {
+    const now = ctx!.currentTime;
+    const from = Math.max(volume.gain.value || 0, 0.0001);
+    volume.gain.cancelScheduledValues?.(now);
+    volume.gain.setValueAtTime(from, now);
+    volume.gain.exponentialRampToValueAtTime(to, now + FADE);
+  }
+
+  /** Looped noise through two filters: all of the rain, and the air of the night. */
+  function noise(low: number, high: number, gain: number, into: GainNode): AudioBufferSourceNode {
+    const buffer = ctx!.createBuffer(1, Math.ceil(ctx!.sampleRate * 2), ctx!.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const source = ctx!.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    const volume = ctx!.createGain();
+    volume.gain.setValueAtTime(gain, ctx!.currentTime);
+    let last: AudioNode = source;
+    for (const [type, freq] of [['highpass', low], ['lowpass', high]] as const) {
+      if (!freq) continue;
+      const filter = ctx!.createBiquadFilter();
+      filter.type = type;
+      filter.frequency.value = freq;
+      last = last.connect(filter);
+    }
+    last.connect(volume).connect(into);
+    source.start();
+    return source;
+  }
+
+  function start(kind: Ambience, level: number) {
+    const volume = ctx!.createGain();
+    volume.connect(ctx!.destination);
+    ramp(volume, PEAK[kind] * level);
+    const sources: (AudioBufferSourceNode | OscillatorNode)[] = [];
+    if (kind === 'rain') sources.push(noise(500, 4000, 1, volume));
+    else {
+      sources.push(noise(0, 260, 0.6, volume));
+      // Two low notes a little apart, so that they beat slowly against each other.
+      for (const freq of [98, 98.7]) {
+        const osc = ctx!.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.value = freq;
+        osc.connect(volume);
+        osc.start();
+        sources.push(osc);
+      }
+    }
+    playing = { kind, level, volume, sources };
+  }
+
+  /** Makes what is heard match what is wanted. */
+  function sync() {
+    if (!ctx) return;
+    const target = muted || away ? null : wanted;
+    try {
+      if (playing && playing.kind !== target?.kind) {
+        const old = playing;
+        playing = null;
+        ramp(old.volume, 0.0001);
+        for (const source of old.sources) source.stop(ctx.currentTime + FADE);
+      }
+      if (!target) return;
+      if (!playing) start(target.kind, target.level);
+      else if (playing.level !== target.level) {
+        playing.level = target.level;
+        ramp(playing.volume, PEAK[target.kind] * target.level);
+      }
+    } catch {
+      // Sound is never worth an error.
+    }
+  }
 
   /** A short note, or a burst of filtered noise when `noise` is set. */
   function hit(at: number, length: number, gain: number, freq: number, type: OscillatorType | 'noise') {
@@ -79,6 +167,7 @@ export function createSound(store: () => Pick<Storage, 'getItem' | 'setItem'> = 
       } catch {
         // As above.
       }
+      sync();
       for (const changed of [...watchers]) changed();
     },
     watch(changed) {
@@ -92,6 +181,19 @@ export function createSound(store: () => Pick<Storage, 'getItem' | 'setItem'> = 
       } catch {
         ctx = null;
       }
+      sync();
+    },
+    ambience(kind, level = 1) {
+      wanted = kind && { kind, level };
+      sync();
+    },
+    hidden(value) {
+      away = value;
+      sync();
+    },
+    cut() {
+      hit(0, 0.5, 0.09, 65, 'sine');
+      hit(0, 0.14, 0.05, 240, 'noise');
     },
     footsteps() {
       [0, 0.22, 0.44].forEach((at, i) => hit(at, 0.09, 0.14, i % 2 ? 420 : 320, 'noise'));

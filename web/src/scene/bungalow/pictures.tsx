@@ -1,6 +1,8 @@
-// The cover of the case, and its four opening pictures.
+// The cover of the case, and its opening pictures.
+import type { CSSProperties } from 'react';
 import { FullBody } from '../../art/Portrait.tsx';
 import { BRASS, BRASS_LIT, Room, Shadow, range } from '../bits.tsx';
+import { bedroom } from './bedroom.tsx';
 import { Bundle, Glow, INK, PAPER, Pendant, PulledDrawers, RainGlass, TEAK, TEAK_DARK, TEAK_LIT, Tiles, Wainscot } from './parts.tsx';
 
 function Falling({ n, seed, o = 0.4, long = 34 }: { n: number; seed: number; o?: number; long?: number }) {
@@ -121,6 +123,17 @@ export function Cover({ id }: { id: string }) {
   );
 }
 
+/** A row of joined-up writing that says nothing, from x to about x + w. */
+function lines(x: number, y: number, w: number, seed: number): string {
+  let d = '';
+  for (let at = x, word = 0; at < x + w - 20; word += 1) {
+    const n = Math.min(3 + ((word * 5 + seed * 3) % 5), Math.floor((x + w - at) / 11));
+    d += `M${at} ${y} ${range(n).map((i) => `q4 ${-5 - ((i * 7 + seed + word) % 4) * 3} 6 -1 q2 4 5 1`).join(' ')} `;
+    at += n * 11 + 12;
+  }
+  return d;
+}
+
 /** His portrait on the stairs, with crape on the corner. */
 export function Victim({ id }: { id: string }) {
   return (
@@ -151,6 +164,61 @@ export function Victim({ id }: { id: string }) {
   );
 }
 
+/** The bed as it stands in the bedroom, seen close. */
+export function Bed({ id }: { id: string }) {
+  const { back, mid } = bedroom.paint(0.3, `${id}-room`);
+  return (
+    <g>
+      <rect x="-80" y="-60" width="1760" height="1020" fill="#161c22" />
+      <g transform="translate(-1455 -966) scale(2.75)">{back}{mid}</g>
+      <Glow id={`${id}-spot`} x={800} y={500} r={620} o={0.5} />
+      <radialGradient id={`${id}-dark`} gradientUnits="userSpaceOnUse" cx="800" cy="440" r="900"><stop offset="0.3" stopColor="#0c1417" stopOpacity="0" /><stop offset="1" stopColor="#0c1417" stopOpacity="0.94" /></radialGradient>
+      <rect x="-80" y="-60" width="1760" height="1020" fill={`url(#${id}-dark)`} />
+    </g>
+  );
+}
+
+/** His will: a long paper with a great many clauses, sealed. Nothing on it can be read. */
+export function Will({ id }: { id: string }) {
+  const ink = '#33384e';
+  return (
+    <g>
+      <linearGradient id={`${id}-desk`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#7a4e30" /><stop offset="1" stopColor="#3a251a" /></linearGradient>
+      <rect x="-80" y="-60" width="1760" height="1020" fill={`url(#${id}-desk)`} /><path d={range(9).map((i) => `M-80 ${40 + i * 108} Q500 ${10 + i * 108 + (i % 3) * 22} 900 ${46 + i * 108} T1680 ${30 + i * 108}`).join(' ')} stroke="#2c1a12" strokeWidth="3" fill="none" opacity="0.45" />
+      <path d="M150 -60 H1420 V860 H150Z" fill="#33544a" /><path d="M150 -60 h20 V840 H1400 V-60 h20 V860 H150Z" fill={BRASS} opacity="0.45" /><path d="M150 860 v-110 l110 110Z M1420 860 v-110 l-110 110Z" fill={TEAK_DARK} />
+      <Glow id={`${id}-lamp`} x={800} y={330} r={820} o={0.72} />
+
+      {/* The lid of a deed box: black tin, brass corners, a handle. */}
+      <g transform="translate(330 170) rotate(-9)">
+        <path d="M-196 -170 H214 V176 H-196Z" fill="#10181c" opacity="0.45" /><path d="M-210 -190 H200 V156 H-210Z" fill="#23282d" /><path d="M-192 -172 H182 V138 H-192Z" fill="#30373d" stroke="#15191d" strokeWidth="4" /><path d="M-206 -186 H196" stroke="#66727a" strokeWidth="4" /><path d="M-168 -148 H158 V114 H-168Z" fill="none" stroke={BRASS} strokeWidth="4" opacity="0.8" />
+        <path d="M-210 -190 h56 l-56 56Z M200 -190 h-56 l56 56Z M-210 156 h56 l-56 -56Z M200 156 h-56 l56 -56Z" fill={BRASS} /><path d="M-66 -20 h18 M48 -20 h18" stroke={BRASS} strokeWidth="22" strokeLinecap="round" /><path d="M-58 -20 Q-54 34 -5 36 Q44 34 58 -20" stroke={BRASS_LIT} strokeWidth="11" fill="none" strokeLinecap="round" />
+      </g>
+
+      {/* The paper, opened out of its three folds. */}
+      <g transform="translate(812 330) rotate(4)">
+        <path d="M-226 -420 H262 L250 372 H-232Z" fill="#10181c" opacity="0.42" />
+        <path d="M-240 -440 H232 L226 -170 L234 96 L226 346 H-240 L-232 96 L-240 -170Z" fill="#f3e9cb" /><path d="M-240 -170 H226 L234 96 H-232Z" fill="#fbf4dc" /><path d="M-232 96 H234 L226 346 H-240Z" fill="#eadfbd" />
+        <path d="M-240 -170 H226 M-232 96 H234" stroke="#c2b287" strokeWidth="4" /><path d="M-238 -164 H226 M-231 102 H233" stroke="#fffaea" strokeWidth="3" />
+        <path d="M-176 -440 V346" stroke="#c98a80" strokeWidth="3" />
+        {/* A heading with a flourish, then clause after clause. */}
+        <path d="M-112 -262 q8 -52 34 -44 q18 14 -8 34 q-26 16 -10 24 q22 4 34 -26 q6 -22 18 -20 q6 14 -4 34 q10 10 22 -8 q10 -26 24 -18 q2 20 -8 30 q14 6 28 -16 q16 -36 26 -30 q4 26 -10 44 q18 6 34 -18 q14 -20 26 -12 q0 18 -8 26 q18 6 44 -14" stroke={ink} strokeWidth="7" fill="none" strokeLinecap="round" strokeLinejoin="round" /><path d="M-124 -218 Q0 -238 166 -222" stroke={ink} strokeWidth="3.5" fill="none" strokeLinecap="round" />
+        <path d={range(16).filter((i) => i !== 1 && i !== 11).map((i) => lines(i % 5 === 2 ? -126 : -156, -190 + i * 25, i % 5 === 1 ? 200 : i % 5 === 2 ? 320 : 350, i + 1)).join(' ')} stroke={ink} strokeWidth="3" fill="none" strokeLinecap="round" opacity="0.85" />
+        <path d="M-150 278 q10 -44 28 -30 q6 24 -12 34 q24 8 38 -22 q14 -22 20 -4 q-4 22 8 20 q16 -6 24 -26 q14 -10 12 12 q8 14 30 -8 l34 -4" stroke={ink} strokeWidth="6" fill="none" strokeLinecap="round" strokeLinejoin="round" /><path d="M-160 298 H60" stroke="#a89a74" strokeWidth="2.5" />
+        {/* Ribbon and wax. */}
+        <path d="M130 214 L98 330 L122 318 L136 342 L160 226Z M150 214 L196 336 L172 326 L156 350 L132 226Z" fill="#8e2434" /><path d="M134 226 L112 318 M152 226 L180 322" stroke="#c0505c" strokeWidth="4" />
+        <path d="M146 152 q22 -8 36 8 q26 4 26 28 q14 20 -4 36 q-2 26 -28 26 q-18 16 -36 2 q-26 2 -30 -22 q-20 -16 -6 -36 q-2 -26 22 -28 q8 -12 20 -14Z" fill="#a3201f" /><path d="M120 166 q-16 20 -8 44" stroke="#e0685c" strokeWidth="6" fill="none" strokeLinecap="round" /><circle cx="151" cy="204" r="31" fill="#8a1717" /><circle cx="151" cy="204" r="31" fill="none" stroke="#c43c34" strokeWidth="4" /><path d="M151 184 q14 12 0 38 q-14 -26 0 -38Z M130 200 q18 0 20 22 q-20 -2 -20 -22Z M172 200 q-18 0 -20 22 q20 -2 20 -22Z" fill="#cc4a40" />
+      </g>
+
+      {/* A fountain pen, its cap off, and spectacles. */}
+      <g transform="translate(1130 470) rotate(-58)"><path d="M10 14 H290 l12 12 l-12 14 H36Z" fill="#10181c" opacity="0.4" /><path d="M66 -15 H286 Q304 0 286 15 H66Z" fill="#1d2f2b" /><path d="M72 -7 H282" stroke="#6d9488" strokeWidth="5" strokeLinecap="round" /><path d="M66 -13 L30 -10 V10 L66 13Z" fill="#101a18" /><path d="M30 -11 L-22 0 L30 11Z" fill={BRASS_LIT} /><path d="M-16 0 H12" stroke="#6e4318" strokeWidth="2.5" /><circle cx="14" r="3.5" fill="#6e4318" /><path d="M62 -16 h9 v32 h-9Z M270 -14 h8 v28 h-8Z" fill={BRASS} /></g>
+      <g transform="translate(1352 392) rotate(-52)"><path d="M-72 -13 H64 V13 H-72 Q-86 0 -72 -13Z" fill="#10181c" opacity="0.4" transform="translate(8 14)" /><path d="M-72 -17 H64 V17 H-72 Q-88 0 -72 -17Z" fill="#1d2f2b" /><path d="M-66 -8 H58" stroke="#6d9488" strokeWidth="5" /><path d="M56 -18 h12 v36 h-12Z M-30 -22 h92 v7 h-92Z" fill={BRASS} /></g>
+      <g transform="translate(414 520) rotate(-14)" fill="none" stroke={INK} strokeWidth="9" strokeLinecap="round"><path d="M-52 30 a52 42 0 0 0 98 -4 M72 40 a52 42 0 0 0 52 -34" stroke="#10181c" strokeWidth="11" transform="translate(-26 14)" opacity="0.3" /><path d="M-112 -6 Q-124 -66 -92 -100 H44 M112 -6 Q124 -66 96 -108 H-40" stroke={BRASS} strokeWidth="6" /><ellipse cx="-62" rx="52" ry="42" fill="#dfeef0" fillOpacity="0.22" /><ellipse cx="62" rx="52" ry="42" fill="#dfeef0" fillOpacity="0.22" /><path d="M-10 -8 q10 -14 20 0" /><path d="M-88 -14 q12 -18 30 -18 M36 -14 q12 -18 30 -18" stroke="#fff6dc" strokeWidth="5" opacity="0.8" /></g>
+      <radialGradient id={`${id}-dark`} gradientUnits="userSpaceOnUse" cx="810" cy="350" r="980"><stop offset="0.36" stopColor="#0c1417" stopOpacity="0" /><stop offset="1" stopColor="#0c1417" stopOpacity="0.92" /></radialGradient>
+      <rect x="-80" y="-60" width="1760" height="1020" fill={`url(#${id}-dark)`} />
+    </g>
+  );
+}
+
 /** The night's work: a door, some drawers and a parcel. */
 export function Night({ id }: { id: string }) {
   return (
@@ -167,9 +235,9 @@ export function Night({ id }: { id: string }) {
       <Tiles id={id} y={590} size={112} a="#26373a" aFar="#33474a" b="#6f8283" bFar="#5f7274" line="#1c2a2c" />
       <path d="M1260 596 H1374 L1290 900 H700Z" fill="#b9d3cd" opacity="0.2" />
       <path d="M1160 640 l34 -8 l-8 12Z M1096 664 l40 6 l-34 6Z M1190 684 l28 -14 l2 12Z M1110 712 l36 -6 l-26 14Z" fill="#dfb87f" />
-      <Glow id={`${id}-spot`} x={780} y={700} r={470} o={0.6} />
-      <Bundle x={780} y={840} s={2} light={0.75} />
-      <radialGradient id={`${id}-dark`} cx="0.5" cy="0.62" r="0.68"><stop offset="0.45" stopColor="#0c1417" stopOpacity="0" /><stop offset="1" stopColor="#0c1417" stopOpacity="0.7" /></radialGradient>
+      <Glow id={`${id}-spot`} x={790} y={530} r={440} o={0.6} />
+      <Bundle x={790} y={656} s={1.6} light={0.75} />
+      <radialGradient id={`${id}-dark`} cx="0.5" cy="0.52" r="0.72"><stop offset="0.45" stopColor="#0c1417" stopOpacity="0" /><stop offset="1" stopColor="#0c1417" stopOpacity="0.7" /></radialGradient>
       <rect width="1600" height="900" fill={`url(#${id}-dark)`} />
     </g>
   );
@@ -187,7 +255,7 @@ export function People({ id }: { id: string }) {
       <Pendant id={id} x={330} y={110} light={0.2} s={1.2} /><Pendant id={`${id}-b`} x={1270} y={110} light={0.2} s={1.2} />
       <g fill="none" stroke={TEAK_DARK} strokeLinecap="round"><path d="M1466 856 V250" strokeWidth="22" /><path d="M1466 780 Q1410 812 1398 862 M1466 780 Q1522 812 1534 862" strokeWidth="16" /><path d="M1466 330 Q1396 334 1392 262 M1466 330 Q1536 334 1540 262 M1466 276 Q1424 272 1424 220 M1466 276 Q1508 272 1508 220" strokeWidth="14" /></g>
       <path d="M1356 258 q38 -14 76 0 q-6 14 -38 14 q-32 0 -38 -14Z M1366 252 q0 -46 28 -46 q28 0 28 46Z" fill="#e6dcbc" />
-      {([['dinbai', 250], ['caetano', 600], ['leela', 950], ['baban', 1290]] as const).map(([look, x]) => <g key={look} transform={`translate(${x - 141} 116) scale(1.18)`}><Shadow x={120} y={634} rx={84} /><FullBody look={look} mood="calm" /></g>)}
+      {([['dinbai', 250], ['caetano', 600], ['leela', 950], ['baban', 1290]] as const).map(([look, x], i) => <g key={look} className="opening-figure" style={{ '--n': i } as CSSProperties}><g transform={`translate(${x - 141} 116) scale(1.18)`}><Shadow x={120} y={634} rx={84} /><FullBody look={look} mood="calm" /></g></g>)}
       <circle cx="1466" cy="446" r="22" fill="none" stroke="#c4ccce" strokeWidth="8" /><path d="M1447 457 Q1430 456 1427 427" stroke="#c4ccce" strokeWidth="8" strokeDasharray="11 6" fill="none" />
     </g>
   );

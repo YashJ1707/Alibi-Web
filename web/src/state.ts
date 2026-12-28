@@ -1,6 +1,7 @@
 // What the screen is showing. Game facts come only from the server's view.
 import type { PlayerView } from '../../engine/view.ts';
 import type { Board } from './board/board.ts';
+import type { Records } from './records.ts';
 import type { Answer, CaseList, CaseSummary } from './api.ts';
 
 export type Notice = PlayerView['notices'][number];
@@ -23,10 +24,17 @@ export interface News {
   sudden?: true;
 }
 
+/** The unfinished game the menu offers to go back to. */
+export interface Resume { id: string; caseId: string; title: string; questionsLeft: number }
+
 export interface UiState {
   view: PlayerView | null;
   /** The cases to choose from, while none is chosen. */
   cases: CaseSummary[] | null;
+  resume: Resume | null;
+  /** A case chosen before the menu knew of the unfinished game it would replace. */
+  ask: string | null;
+  records: Records;
   wrongAccusationCost: number;
   /** The server says its suspects are scripted. Outlives a new game. */
   testMode: boolean;
@@ -74,14 +82,16 @@ export const MAX_QUESTION = 500;
 const MAX_NEWS = 2;
 
 export const initialState: UiState = {
-  view: null, cases: null, wrongAccusationCost: 0, testMode: false, voiceReady: false, listenReady: false, opened: false, visiting: null, pending: null, error: null,
+  view: null, cases: null, resume: null, ask: null, records: {}, wrongAccusationCost: 0, testMode: false, voiceReady: false, listenReady: false, opened: false, visiting: null, pending: null, error: null,
   drafts: {}, attached: {}, fresh: [], afterwards: null, accusing: false,
   at: null, closeup: null, found: {}, notebook: false, leads: false, news: [], board: null, boardOpen: false, hushed: false, finale: null,
 };
 
 export type Action =
-  | ({ type: 'cases' } & CaseList)
+  | ({ type: 'cases'; resume?: Resume | null; records?: Records } & CaseList)
   | { type: 'loaded'; answer: Answer; opened: boolean; at?: string | null; found?: Record<string, string[]>; since?: number }
+  | { type: 'ask'; caseId: string; resume: Resume }
+  | { type: 'unask' }
   | { type: 'open' }
   | { type: 'visit'; suspectId: string; place: string }
   | { type: 'go'; placeId: string }
@@ -181,7 +191,7 @@ function done(state: UiState, answer: Answer): UiState {
 export function reducer(state: UiState, action: Action): UiState {
   switch (action.type) {
     case 'cases':
-      return { ...initialState, cases: action.cases, testMode: action.testMode };
+      return { ...initialState, cases: action.cases, testMode: action.testMode, resume: action.resume ?? null, records: action.records ?? {} };
     case 'loaded':
       return {
         ...initialState, view: action.answer.view, wrongAccusationCost: action.answer.wrongAccusationCost,
@@ -192,6 +202,10 @@ export function reducer(state: UiState, action: Action): UiState {
         // The page was reloaded while the others were talking: show what came of it, this once.
         afterwards: action.since === undefined ? null : action.answer.view.notices.filter((n) => n.id > action.since!),
       };
+    case 'ask':
+      return { ...state, ask: action.caseId, resume: action.resume, error: null };
+    case 'unask':
+      return { ...state, ask: null };
     case 'open':
       return { ...state, opened: true };
     case 'visit':

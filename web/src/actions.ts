@@ -2,7 +2,7 @@
 import type { Actions } from './components/Game.tsx';
 import { firstBoard, readBoard } from './board/board.ts';
 import { itemsOf } from './board/items.ts';
-import { act, chooseCase, keepBoard, keepFound, keepPlace, load, newGame, openCase, savedBoard } from './game.ts';
+import { act, chooseCase, continueGame, keepBoard, keepFound, keepPlace, load, openCase, savedBoard, toMenu } from './game.ts';
 import type { Deps } from './game.ts';
 import type { PlayerView } from '../../engine/view.ts';
 import type { Pending, UiState } from './state.ts';
@@ -26,23 +26,29 @@ export function createActions(deps: Deps, get: () => UiState): Actions {
     run((id) => [{ kind: 'examine', propId }, async () => {
       const answer = await api.examine(id, propId);
       const found = answer.view.notebook.clues.filter((c) => !had.has(c.id)).map((c) => c.id);
-      if (found.length) keepFound(store, propId, found);
+      if (found.length) keepFound(store, view.gameId, propId, found);
       return answer;
     }]);
   };
   return {
-    choose: (caseId) => {
+    choose: (caseId, replacing) => {
       if (working) return;
       working = true;
-      void chooseCase(deps, caseId).finally(() => { working = false; });
+      void chooseCase(deps, caseId, replacing).finally(() => { working = false; });
+    },
+    stay: () => dispatch({ type: 'unask' }),
+    continueGame: (gameId) => {
+      if (working) return;
+      working = true;
+      void continueGame(deps, gameId).finally(() => { working = false; });
     },
     open: () => openCase(deps, get().view!.gameId),
     visit: (suspectId, place) => {
-      keepPlace(store, place);
+      keepPlace(store, get().view!.gameId, place);
       dispatch({ type: 'visit', suspectId, place });
     },
     go: (placeId) => {
-      keepPlace(store, placeId);
+      keepPlace(store, get().view!.gameId, placeId);
       dispatch({ type: 'go', placeId });
     },
     leave: () => dispatch({ type: 'leave' }),
@@ -92,7 +98,7 @@ export function createActions(deps: Deps, get: () => UiState): Actions {
     }),
     end: (place) => run((id) => [{ kind: 'end', suspectId: get().view!.activeSuspectId!, place }, () => api.end(id)]),
     accuse: (suspectId, motiveId) => run((id) => [{ kind: 'accuse' }, () => api.accuse(id, suspectId, motiveId)]),
-    newGame: () => void newGame(deps),
+    toMenu: () => void toMenu(deps),
     retry: () => { dispatch({ type: 'reset' }); void load(deps); },
   };
 }

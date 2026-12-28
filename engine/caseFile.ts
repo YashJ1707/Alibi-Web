@@ -243,7 +243,7 @@ export function referenceErrors(c: CaseDraft): string[] {
     }
   }
   need(placeIds, [c.startPlaceId], 'startPlaceId');
-  if (c.intro.length < 3 || c.intro.length > 5) errors.push('intro needs 3 to 5 panels');
+  if (c.intro.length < 3 || c.intro.length > 8) errors.push('intro needs 3 to 8 panels');
   c.intro.forEach((x) => need(suspectIds, x.suspectIds ?? [], `intro panel ${x.id}`));
   for (const x of c.leads) {
     for (const [field, value] of [['opens', x.opens], ['closes', x.closes]] as const) {

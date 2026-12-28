@@ -14,7 +14,9 @@ import { voiceChoice, voiceDriver, webPlayer } from './voice.ts';
 export function App() {
   const [state, dispatch] = useReducer(reducer, initialState);
   const api = useMemo(() => createApi(), []);
-  const deps = useMemo<Deps>(() => ({ api, store: safeStore(() => sessionStorage), dispatch }), [api]);
+  const deps = useMemo<Deps>(() => ({
+    api, store: safeStore(() => localStorage), tab: safeStore(() => sessionStorage), dispatch,
+  }), [api]);
   const sound = useMemo(() => createSound(), []);
   const [muted, setMuted] = useState(sound.muted);
   const latest = useRef(state);
@@ -49,14 +51,17 @@ export function App() {
   }, [sound, player]);
   // Nobody is left talking to a page out of sight.
   useEffect(() => {
-    const hidden = () => { if (document.visibilityState === 'hidden') voice.hush(); };
+    const hidden = () => {
+      sound.hidden(document.visibilityState === 'hidden');
+      if (document.visibilityState === 'hidden') voice.hush();
+    };
     window.addEventListener('visibilitychange', hidden);
     window.addEventListener('pagehide', voice.hush);
     return () => {
       window.removeEventListener('visibilitychange', hidden);
       window.removeEventListener('pagehide', voice.hush);
     };
-  }, [voice]);
+  }, [voice, sound]);
   useEffect(() => {
     if (state.closeup?.found.length) sound.paper();
   }, [sound, state.closeup?.found]);
@@ -81,6 +86,8 @@ export function App() {
     onWalk: sound.footsteps,
     onStamp: (kind) => (kind === 'confession' ? sound.chord() : sound.sting()),
     onCue: (cue) => sound[cue](),
+    onAmbience: sound.ambience,
+    onCut: sound.cut,
   }), [muted, sound, voice, voiceOn, choice]);
 
   const mic = (suspectId: string) => (

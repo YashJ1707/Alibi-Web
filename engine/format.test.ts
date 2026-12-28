@@ -149,7 +149,9 @@ test('validate-case adds its rules', () => {
   assert.match(errors((c) => { c.suspects[0]!.home = 'attic'; }), /home refers to unknown id "attic"/);
   assert.match(errors((c) => { c.places[0]!.props[0]!.after = 'attic'; }), /is after "attic"/);
   assert.match(errors((c) => { c.places.forEach((p) => { p.exits = p.exits.filter((x) => x !== 'roof'); }); }), /place roof cannot be walked to/);
-  assert.match(errors((c) => { c.intro = c.intro.slice(0, 2); }), /3 to 5 panels/);
+  const panels = (n: number) => errors((c) => { c.intro = Array.from({ length: n }, (_, i) => ({ id: `p${i}`, title: 't', text: 't' })); });
+  for (const n of [2, 9]) assert.match(panels(n), /intro needs 3 to 8 panels/, `${n} panels`);
+  for (const n of [3, 8]) assert.equal(panels(n), '', `${n} panels`);
   assert.match(errors((c) => { c.solution.explain.pop(); }), /does not cover proof/);
   assert.match(errors((c) => { c.common.push(c.claims.find((x) => x.id === 'a-confess')!.text); }), /common contains locked claim/);
 

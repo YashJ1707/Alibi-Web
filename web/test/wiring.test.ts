@@ -317,6 +317,36 @@ test('the app plays the chord under a confession, the sting under other stamps, 
   }
 });
 
+test("the app joins the sound to the openings' weather and cuts, and to the page going out of sight", async () => {
+  const App = await load('/src/App.tsx', 'App');
+  const { createSound } = await vite.ssrLoadModule('/src/sound.ts');
+  const card = soundCard();
+  Object.assign(globalThis, { AudioContext: card.Card });
+  const page = document as unknown as { visibilityState?: string };
+  try {
+    let game!: Element;
+    const app = await mount(() => {
+      game = App({}) as Element;
+      return null;
+    });
+    listeners.get('pointerdown')!.forEach((unlock) => unlock());
+    const audio = (game.props as unknown as { audio: Required<Audio> }).audio;
+    const sound = createSound();
+    sound.unlock();
+    const cut = card.heard(sound.cut);
+    assert.ok(cut);
+    assert.equal(card.heard(() => audio.onCut()), cut);
+    assert.match(card.heard(() => audio.onAmbience('night')), /tone 98/);
+    const look = (state: string) => () => { page.visibilityState = state; listeners.get('visibilitychange')!.forEach((f) => f()); };
+    assert.equal(card.heard(look('hidden')), '');
+    assert.match(card.heard(look('visible')), /tone 98/, 'stopped while away, and started again');
+    await app.unmount();
+  } finally {
+    delete page.visibilityState;
+    delete (globalThis as { AudioContext?: unknown }).AudioContext;
+  }
+});
+
 test("the app gives the game its voice, hushed by the microphone, and never the browser's own", async () => {
   const App = await load('/src/App.tsx', 'App');
   let game!: Element;
@@ -563,33 +593,188 @@ test('evidence opens large when pressed, and is put back', async () => {
   await thumb.unmount();
 });
 
-test('the opening goes panel by panel, forward and back, and can be skipped', async () => {
+/** The opening, live, with what it asks of the sound written down and keys that can be sent to it. */
+async function liveIntro() {
   const Intro = await load('/src/components/Intro.tsx', 'Intro');
   const view = fixtureSession().s.view;
-  let opened = 0;
-  let left = 0;
+  const seen = { opened: 0, left: 0, heard: [] as (string | null)[], cuts: 0 };
+  const audio = { onAmbience: (kind: string | null) => seen.heard.push(kind), onCut: () => seen.cuts++ };
+  const props = { view, audio, onOpen: () => seen.opened++, onLeave: () => seen.left++ };
   let tree: ReactNode = null;
-  const intro = await mount(() => {
-    tree = Intro({ view, onOpen: () => opened++, onLeave: () => left++ });
+  const mounted = await mount(() => {
+    tree = Intro(props);
     return null;
   });
   const title = () => find(tree, (e) => e.type === 'h1')!.props.children;
+  const has = (label: string) => find(tree, (e) => e.type === 'button' && e.props.children === label) !== undefined;
   const press = (label: string, detail = 1) => act(async () => button(tree, label).onClick({ detail }));
-  await press('All cases');
-  assert.equal(left, 1);
-  await press('Next');
-  assert.equal(title(), view.intro[1]!.title);
-  await press('Back');
-  assert.equal(title(), view.intro[0]!.title);
-  await press('Skip');
-  assert.equal(opened, 1);
-  for (let i = 1; i < view.intro.length; i++) await press('Next', 2);
-  assert.equal(title(), view.intro.at(-1)!.title);
-  await press('Open the case', 2);
-  assert.equal(opened, 1, 'the tail of a fast click does not open the case');
-  await press('Open the case');
-  assert.equal(opened, 2);
+  const key = async (name: string, more: object = {}) => {
+    let prevented = false;
+    await act(async () => (find(tree, (e) => e.type === 'main')!.props.onKeyDown as (e: object) => void)({
+      key: name, repeat: false, target: { closest: () => null }, preventDefault: () => { prevented = true; }, ...more,
+    }));
+    return prevented;
+  };
+  const paused = () => String(find(tree, (e) => e.type === 'main')!.props.className).includes('paused');
+  return { ...mounted, view, seen, title, has, press, key, paused, tree: () => tree };
+}
+
+test('the opening goes shot by shot, forward and back, and only says open when told to', async () => {
+  const run = await liveIntro();
+  const titles = [run.view.title, ...run.view.intro.map((p) => p.title)];
+  assert.equal(run.title(), titles[0], 'a title card first');
+  await run.press('Main menu');
+  assert.equal(run.seen.left, 1);
+  await run.press('Main menu', 2);
+  assert.equal(run.seen.left, 1, 'the second click of a double click on "Back" does not leave');
+  const which = () => find(run.tree(), (e) => e.type === 'button' && ['Back', 'Main menu'].includes(e.props.children as string))!.key;
+  const first = which();
+  await run.press('Next');
+  assert.notEqual(which(), first, 'and it is another button, not the same one reworded');
+  await run.press('Back');
+  await run.press('Next');
+  assert.equal(run.title(), titles[1]);
+  await run.press('Back');
+  assert.equal(run.title(), titles[0]);
+  await run.press('Skip');
+  assert.equal(run.seen.opened, 1);
+  await run.press('Skip', 2);
+  assert.equal(run.seen.opened, 1);
+  for (let i = 1; i < titles.length; i++) await run.press('Next', 2);
+  assert.equal(run.title(), titles.at(-1));
+  assert.ok(!run.has('Next') && !run.has('Pause'));
+  await run.press('Open the case', 2);
+  assert.equal(run.seen.opened, 1, 'the tail of a fast click does not open the case');
+  await run.press('Open the case');
+  assert.equal(run.seen.opened, 2);
+  await run.unmount();
+});
+
+test("the title card's credit is announced once", async () => {
+  const Intro = await load('/src/components/Intro.tsx', 'Intro');
+  const view = fixtureSession().s.view;
+  view.basedOn = 'Inspired by a real case';
+  const { tree } = inspect(Intro, { view, onOpen: noop, onLeave: noop });
+  assert.equal(find(tree, (e) => e.props.className === 'based')!.props['aria-hidden'], 'true');
+  assert.equal(find(tree, (e) => e.props.role === 'status')!.props.children, view.basedOn);
+});
+
+test('a case with no panels has its brief as the one shot', async () => {
+  const Intro = await load('/src/components/Intro.tsx', 'Intro');
+  const view = fixtureSession().s.view;
+  view.intro = [];
+  let tree: ReactNode = null;
+  const intro = await mount(() => {
+    tree = Intro({ view, onOpen: noop, onLeave: noop });
+    return null;
+  });
+  await act(async () => button(tree, 'Next').onClick({ detail: 1 }));
+  assert.equal(find(tree, (e) => e.props.role === 'status')!.props.children, view.brief.text);
+  assert.ok(button(tree, 'Open the case'));
   await intro.unmount();
+});
+
+test('the opening is worked by keys and by a click on the picture', async () => {
+  const run = await liveIntro();
+  const title = run.title();
+  await run.key('ArrowRight');
+  assert.equal(run.title(), run.view.intro[0]!.title);
+  await run.key('ArrowLeft');
+  assert.equal(run.title(), title);
+  await run.key(' ');
+  assert.equal(run.title(), run.view.intro[0]!.title);
+  await act(async () => (find(run.tree(), (e) => e.props.onClick !== undefined && String(e.props.className).startsWith('intro-picture'))!.props.onClick as () => void)());
+  const second = run.title();
+  assert.notEqual(second, run.view.intro[0]!.title);
+  await run.key(' ', { target: { closest: () => ({}) } });
+  await run.key('ArrowRight', { altKey: true });
+  assert.equal(await run.key('ArrowRight', { repeat: true }), true);
+  assert.equal(await run.key('Enter', { repeat: true }), true, 'a held key does not press a button over and over');
+  assert.equal(run.title(), second);
+  for (let i = 0; i < 9; i++) await run.key('ArrowRight');
+  assert.equal(run.title(), run.view.intro.at(-1)!.title);
+  assert.equal(run.seen.opened, 0, 'the arrows never open the case');
+  await run.key('Escape');
+  assert.equal(run.seen.opened, 1);
+  await run.unmount();
+});
+
+test('the opening plays by itself, holds while paused or out of sight, and has its weather and its cuts', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const { shotMs } = await vite.ssrLoadModule('/src/opening/timing.ts');
+  const run = await liveIntro();
+  const tick = (ms: number) => act(async () => t.mock.timers.tick(ms));
+  const card = shotMs(`${run.view.title}. ${run.view.basedOn ?? ''}`);
+  assert.deepEqual([run.seen.heard, run.seen.cuts], [['night'], 0]);
+  await tick(card - 1000);
+  await run.press('Pause');
+  assert.ok(run.paused());
+  await tick(60_000);
+  assert.equal(run.title(), run.view.title);
+  await run.press('Play');
+  await tick(999);
+  assert.equal(run.title(), run.view.title);
+  await tick(1);
+  assert.equal(run.title(), run.view.intro[0]!.title, 'time already spent counts');
+  assert.equal(run.seen.cuts, 1);
+
+  const page = document as unknown as { visibilityState?: string };
+  const look = (state: string) => act(async () => { page.visibilityState = state; listeners.get('visibilitychange')!.forEach((f) => f()); });
+  const length = shotMs(run.view.intro[0]!.text);
+  await tick(2000);
+  await look('hidden');
+  assert.ok(run.paused());
+  await tick(60_000);
+  assert.equal(run.title(), run.view.intro[0]!.title);
+  await look('visible');
+  await tick(length - 2001);
+  assert.equal(run.title(), run.view.intro[0]!.title);
+  await tick(1);
+  assert.equal(run.title(), run.view.intro[1]!.title);
+
+  for (let i = 0; i < 9; i++) await tick(60_000);
+  assert.equal(run.title(), run.view.intro.at(-1)!.title, 'the last one waits');
+  assert.equal(run.seen.opened, 0);
+  delete page.visibilityState;
+  await run.unmount();
+  assert.equal(run.seen.heard.at(-1), null, 'leaving the opening stops the weather');
+});
+
+test('a shot come to while paused is shown whole, not held on black', async () => {
+  const run = await liveIntro();
+  const set = () => String(find(run.tree(), (e) => e.type === 'main')!.props.className).split(' ').includes('set');
+  await run.press('Pause');
+  assert.equal(set(), false, 'the shot that was playing just stops');
+  await run.press('Next');
+  assert.deepEqual([set(), run.paused()], [true, true]);
+  await run.press('Play');
+  assert.deepEqual([set(), run.paused()], [false, false]);
+  await run.press('Pause');
+  await run.press('Back');
+  assert.equal(set(), true);
+  // The last shot has no Play to press, so it must not need one.
+  for (let i = 0; i < run.view.intro.length; i++) await run.press('Next');
+  assert.ok(set() && run.has('Open the case') && !run.has('Play'));
+  await run.unmount();
+});
+
+test('without movement the opening waits to be taken on', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const real = globalThis.matchMedia;
+  reduced = true;
+  Object.assign(globalThis, { matchMedia: () => ({ matches: true, addEventListener() {}, removeEventListener() {} }) });
+  try {
+    const run = await liveIntro();
+    await act(async () => t.mock.timers.tick(600_000));
+    assert.equal(run.title(), run.view.title);
+    assert.ok(!run.has('Pause'));
+    await run.press('Next');
+    assert.equal(run.title(), run.view.intro[0]!.title);
+    await run.unmount();
+  } finally {
+    reduced = false;
+    Object.assign(globalThis, { matchMedia: real });
+  }
 });
 
 test('a hint is behind its button, and an answered question has none', async () => {
@@ -737,42 +922,17 @@ test('finds are pinned by the player, tidying joins nothing, and Escape steps ba
   await run.unmount();
 });
 
-test('a case is chosen by its button', async () => {
-  const CaseList = await load('/src/components/CaseList.tsx', 'CaseList');
-  const chosen: string[] = [];
-  const cases = ['one', 'two'].map((id) => ({ id, title: id, tagline: 't', basedOn: null }));
-  const { tree } = inspect(CaseList, { cases, error: null, onChoose: (id: string) => chosen.push(id) });
-  (find(tree, (e) => e.props['aria-labelledby'] === 'case-two')!.props.onClick as () => void)();
-  assert.deepEqual(chosen, ['two']);
-});
-
-test('a case is left from the notebook, but only after saying so', async () => {
+test('the notebook goes to the main menu at once, but not while an answer is on its way', async () => {
   const { view, state } = await talking();
   let left = 0;
   const World = await load('/src/components/World.tsx', 'World');
-  const leaving = new Proxy({}, { get: (_, name) => (name === 'newGame' ? () => { left++; } : noop) });
-  const shown = (change: object) => find(inspect(World, { view, state: { ...state, notebook: true, ...change }, actions: leaving }).tree, (e) => 'onLeave' in e.props)!.props;
-  assert.equal(shown({ pending: { kind: 'talk', suspectId: 'kusum', question: 'q', shownIds: [] } }).onLeave, null, 'not while an answer is on its way');
-  const { onLeave } = shown({});
+  const leaving = new Proxy({}, { get: (_, name) => (name === 'toMenu' ? () => { left++; } : noop) });
+  const shown = (change: object) => find(inspect(World, { view, state: { ...state, notebook: true, ...change }, actions: leaving }).tree, (e) => 'onMenu' in e.props)!.props;
+  assert.equal(shown({ pending: { kind: 'talk', suspectId: 'kusum', question: 'q', shownIds: [] } }).onMenu, null);
+  const { onMenu } = shown({});
 
   const Notebook = await load('/src/components/Notebook.tsx', 'Notebook');
-  let tree: ReactNode = null;
-  const book = await mount(() => {
-    tree = Notebook({ view, onLeave });
-    return null;
-  });
-  const asking = () => find(tree, (e) => 'onStay' in e.props);
-  assert.equal(asking(), undefined);
-  await act(async () => button(tree, 'Other cases').onClick({}));
-  assert.equal(left, 0);
-  const Leave = await load('/src/components/Leave.tsx', 'Leave');
-  const dialog = inspect(Leave, asking()!.props);
-  assert.match(dialog.html, /Only one game is kept.*is lost/);
-  button(dialog.tree, 'Leave and lose this game').onClick({ detail: 2 });
-  assert.equal(left, 0, 'a double click is not an answer');
-  await act(async () => button(dialog.tree, 'Stay').onClick({}));
-  assert.equal(asking(), undefined);
-  button(dialog.tree, 'Leave and lose this game').onClick({ detail: 1 });
+  const { tree } = inspect(Notebook, { view, onMenu });
+  button(tree, 'Main menu').onClick({});
   assert.equal(left, 1);
-  await book.unmount();
 });
