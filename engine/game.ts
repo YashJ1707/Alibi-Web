@@ -76,6 +76,7 @@ export function beginQuestion(
   const notebook = [...state.notebook.clueIds, ...state.notebook.claimIds];
   if (!shownIds.every((id) => notebook.includes(id))) throw new GameError('You can only show what is in your notebook.');
 
+  // A confession now ends the case, but a game saved before it did may still be playing with one noted.
   if (suspectId !== c.solution.culpritId && shownIds.some((id) => isConfession(c, c.claims.find((x) => x.id === id)))) {
     throw new GameError('Keep the confession for your accusation.');
   }
@@ -142,7 +143,7 @@ function storyNotice(c: CaseFile, state: GameState, claim: Claim, shownIds: stri
   return `${who}'s story changed.`;
 }
 
-/** Records a validated reply to a question started with beginQuestion. */
+/** Records a validated reply to a question started with beginQuestion. A confession ends the case. */
 export function applyReply(
   c: CaseFile, state: GameState, suspectId: string, question: string, shownIds: string[], reply: Reply,
   { charge = true }: { charge?: boolean } = {},
@@ -150,11 +151,13 @@ export function applyReply(
   const next = structuredClone(state);
   const s = suspectState(next, suspectId);
   let changed: Claim | undefined;
+  let confessed = false;
   const revealedIds: string[] = [];
   for (const id of reply.claimIds) {
     const claim = c.claims.find((x) => x.id === id)!;
     if (next.notebook.claimIds.includes(id)) continue;
     next.notebook.claimIds.push(id);
+    confessed ||= isConfession(c, claim);
     s.known[id] ??= { via: 'said' };
     for (const clueId of claim.reveals ?? []) {
       s.known[clueId] ??= { via: 'said' };
@@ -169,11 +172,18 @@ export function applyReply(
       if (claim.replaces.some((old) => state.notebook.claimIds.includes(old))) changed ??= claim;
     }
   }
-  if (changed) push(next, 'story', storyNotice(c, next, changed, shownIds));
+  // A confession is its own news: no story notice beside it, even if the old story was never heard.
+  if (confessed) push(next, 'confession', `${shortName(suspect(c, suspectId))} has confessed.`);
+  else if (changed) push(next, 'story', storyNotice(c, next, changed, shownIds));
   s.history.push({ question, shownIds: [...shownIds], line: reply.line, move: reply.move, claimIds: [...reply.claimIds], revealedIds });
   if (charge) {
     next.questionsLeft -= 1;
     if (next.active) next.active.asked += 1;
+  }
+  // The case is over: there is no interrogation to end and no message round to run.
+  if (confessed) {
+    next.status = 'solved';
+    next.active = null;
   }
   return next;
 }

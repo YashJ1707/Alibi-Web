@@ -2,8 +2,12 @@
 import { openLeads } from './leads.ts';
 import type { OpenLead } from './leads.ts';
 import { visibleProps } from './props.ts';
-import { isWithdrawn, MAX_SHOWN } from './rules.ts';
+import { detectiveReport, howSolved } from './report.ts';
+import type { How, Report } from './report.ts';
+import { isConfession, isWithdrawn, MAX_SHOWN } from './rules.ts';
 import type { CaseFile, Clue, Exhibit, GameState, IntroPanel, Notice, Status } from './types.ts';
+
+export type { How, Rank, Report } from './report.ts';
 
 export type Mood = 'calm' | 'nervous' | 'angry' | 'sad';
 
@@ -47,7 +51,16 @@ export interface PlayerView {
   leads: OpenLead[];
   notices: Notice[];
   activeSuspectId: string | null;
-  ending: { timeline: { time: string; text: string }[]; explain: Explained[] } | null;
+  /** null while playing. */
+  ending: {
+    /** null when the case was lost. */
+    how: How | null;
+    /** A suspect id; only when solved. */
+    arrested: string | null;
+    report: Report;
+    timeline: { time: string; text: string }[];
+    explain: Explained[];
+  } | null;
 }
 
 const DEFAULT_START = '06:40';
@@ -63,8 +76,10 @@ function explained(c: CaseFile, state: GameState, { id, text }: { id: string; te
 
 /** Derived only from things the player has already seen. */
 function mood(c: CaseFile, state: GameState, suspectId: string): Mood {
-  if (state.wronglyAccused.includes(suspectId)) return 'angry';
   const said = c.claims.filter((x) => x.speakerId === suspectId && state.notebook.claimIds.includes(x.id));
+  // Above all else: a culprit first accused for the wrong reason may still confess.
+  if (said.some((x) => isConfession(c, x))) return 'sad';
+  if (state.wronglyAccused.includes(suspectId)) return 'angry';
   if (said.some((x) => x.replaces?.some((old) => state.notebook.claimIds.includes(old)))) return 'sad';
   const history = state.suspects[suspectId]?.history ?? [];
   if (said.some((x) => state.broken.includes(x.id)) || history.some((h) => h.shownIds.length)) return 'nervous';
@@ -143,6 +158,9 @@ export function toPlayerView(c: CaseFile, state: GameState): PlayerView {
     })),
     activeSuspectId: state.active?.suspectId ?? null,
     ending: state.status === 'playing' ? null : {
+      how: howSolved(state),
+      arrested: state.status === 'solved' ? c.solution.culpritId : null,
+      report: detectiveReport(c, state),
       timeline: c.timeline.map((t) => ({ time: t.time, text: t.text })),
       explain: c.solution.explain.map((e) => explained(c, state, e)),
     },

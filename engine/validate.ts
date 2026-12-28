@@ -31,26 +31,29 @@ function walkable(c: CaseFile): Set<string> {
   return seen;
 }
 
+/** A gated claim opens only through a conjunction of ids already held (never msg:). */
+function isOpen(claim: Claim, reach: ReadonlySet<string>): boolean {
+  return !isGated(claim) || claim.unlock!.some((conj) =>
+    conj.every((id) => !isMsg(id) && reach.has(id) && !claim.brokenBy?.includes(id)));
+}
+
 /**
- * Fixpoint of notebook ids the player can obtain. Ungated claims count as reachable;
- * gated claims only via a conjunction of already reachable ids (never msg:).
+ * Fixpoint of notebook ids the player can obtain while the game is still on. Ungated claims count
+ * as reachable. A confession ends the game, so neither it nor what it reveals is in here: nothing
+ * may depend on them.
  */
 export function reachableIds(c: CaseFile): Set<string> {
   const reach = new Set<string>([...c.startClueIds, ...c.places.flatMap((p) => examinable(p).flatMap((x) => x.clueIds))]);
   const claims = new Map(c.claims.map((x) => [x.id, x]));
-  // A confession can only be shown to the one who made it.
-  const showable = (id: string, to: string) => !isConfession(c, claims.get(id)) || claims.get(id)!.speakerId === to;
   let grew = true;
   while (grew) {
     grew = false;
     for (const claim of c.claims) {
-      if (reach.has(claim.id)) continue;
-      const open = !isGated(claim) || claim.unlock!.some((conj) =>
-        conj.every((id) => !isMsg(id) && reach.has(id) && !claim.brokenBy?.includes(id) && showable(id, claim.speakerId)));
+      if (reach.has(claim.id) || isConfession(c, claim)) continue;
       // A gate forces its change_story. Without one, the old story must have been told or broken.
       const replaceable = isGated(claim) || !claim.replaces?.length || claim.replaces.some((id) =>
         reach.has(id) || claims.get(id)?.brokenBy?.some((b) => reach.has(b)));
-      if (!open || !replaceable) continue;
+      if (!isOpen(claim, reach) || !replaceable) continue;
       reach.add(claim.id);
       claim.reveals?.forEach((id) => reach.add(id));
       grew = true;
@@ -63,12 +66,19 @@ export function validateCase(c: CaseFile, blocks: CastBlocks = readBlocks()): Ca
   const errors = [...referenceErrors(c), ...castErrors(c.suspects, blocks)];
   const warnings: string[] = [];
   const reach = reachableIds(c);
+  const confessions = c.claims.filter((x) => isConfession(c, x));
+  if (confessions.length !== 1) {
+    errors.push(`there must be exactly one confession (a true change_story of the culprit), found ${confessions.length}`);
+  }
+  // What the notebook can hold once the game has ended in a confession.
+  const atEnd = new Set(reach);
+  for (const x of confessions.filter((claim) => isOpen(claim, reach))) [x.id, ...(x.reveals ?? [])].forEach((id) => atEnd.add(id));
 
   for (const claim of c.claims) {
-    if (!claim.truth && claim.brokenBy?.length && !claim.brokenBy.some((id) => reach.has(id) && !isConfession(c, c.claims.find((x) => x.id === id)))) {
+    if (!claim.truth && claim.brokenBy?.length && !claim.brokenBy.some((id) => reach.has(id))) {
       errors.push(`lie ${claim.id} has no reachable breaker (${claim.brokenBy.join(', ')})`);
     }
-    if (reach.has(claim.id)) continue;
+    if (reach.has(claim.id) || (isConfession(c, claim) && atEnd.has(claim.id))) continue;
     if (claim.unlock?.some((conj) => conj.some(isMsg))) {
       warnings.push(`claim ${claim.id} is only reachable through messages between suspects`);
     } else {
@@ -93,7 +103,8 @@ export function validateCase(c: CaseFile, blocks: CastBlocks = readBlocks()): Ca
   }
   for (const lead of c.leads) {
     if (lead.opens && !gateMet(lead.opens, reach)) errors.push(`lead ${lead.id} can never be opened by looking and showing`);
-    if (!gateMet(lead.closes, reach)) errors.push(`lead ${lead.id} can never be closed by looking and showing`);
+    // A lead may close on the confession itself: the ending shows it answered.
+    if (!gateMet(lead.closes, atEnd)) errors.push(`lead ${lead.id} can never be closed by looking and showing`);
   }
 
   for (const claim of c.claims) {

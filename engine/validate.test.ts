@@ -136,3 +136,22 @@ test('loading refuses a case that names an unknown cast id', (t) => {
   write();
   assert.throws(() => loadCase('fixture', dir, FIXTURE_CAST), /unknown traits id "no-such-trait"/);
 });
+
+test('a case has exactly one confession', () => {
+  assert.match(errorsAfter((c) => { claim(c, 'a-confess').truth = false; }), /exactly one confession .*found 0/);
+  assert.match(errorsAfter((c) => { claim(c, 'a-visit').truth = true; }), /exactly one confession .*found 2/);
+});
+
+test('nothing but a lead\'s closes may depend on the confession, which ends the game', () => {
+  assert.match(errorsAfter((c) => { claim(c, 'b-scarf').unlock = [['a-confess']]; claim(c, 'b-scarf').speakerId = 'asha'; }),
+    /b-scarf can never be reached/, 'not even a gate of the culprit\'s own');
+  assert.match(errorsAfter((c) => { claim(c, 'a-bed').brokenBy = ['a-confess']; }), /lie a-bed has no reachable breaker/);
+  assert.match(errorsAfter((c) => { c.leads[0]!.opens = [['a-confess']]; }), /can never be opened/);
+  const revealed = errorsAfter((c) => {
+    claim(c, 'a-confess').reveals = ['C-photo'];
+    claim(c, 'd-photo').unlock = [['msg:asha']];
+  });
+  assert.match(revealed, /proof C-photo is not reachable/);
+  assert.match(errorsAfter((c) => { c.solution.proofIds.push('a-confess'); }), /proof a-confess is not reachable/);
+  assert.equal(errorsAfter((c) => { c.leads[0]!.closes = c.leads[0]!.closes.map((conj) => [...conj, 'a-confess']); }), '');
+});

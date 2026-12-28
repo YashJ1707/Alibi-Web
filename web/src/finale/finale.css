@@ -1,0 +1,69 @@
+/* The closing scene. Every element's own style is how the scene ends; the animations only lead up to it,
+   so with none of them running the last frame is what shows. */
+.finale-scene { position: absolute; inset: 0; overflow: hidden; background: #0d1122; container-type: size; }
+.finale-scene > svg { display: block; width: 100%; height: 100%; }
+.finale-scene text { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+
+/* Shots that are over by the end, and things that only pass through. */
+.finale-shot,
+.finale-gone { opacity: 0; }
+
+/* A picture does not blink or breathe. */
+.finale-photo .ch-blink,
+.finale-photo .ch-breathe { animation: none; }
+.finale-bowed .ch-head { transform: translateY(25px) rotate(5deg) scaleY(0.95); }
+.finale-stiff .ch-head { transform: translateY(-3px); }
+
+.finale-hinge { transform-origin: 706px 520px; }
+.finale-board { transform-origin: 600px 838px; }
+.finale-wheel { transform-box: fill-box; transform-origin: center; }
+.finale-feet { transform-box: fill-box; transform-origin: 50% 100%; }
+.finale-mid { transform-box: fill-box; transform-origin: center; }
+
+/* The last frame. In a tall window the seal goes below the photograph, and the car moves over to keep its door in sight. */
+.finale-photo { transform: translate(610px, 430px) rotate(-3deg); }
+.finale-seal { transform: translate(1010px, 470px) rotate(-7deg); }
+@container (max-aspect-ratio: 1/1) {
+  .finale-by-car { transform: translateX(170px); }
+  .finale-photo { transform: translate(800px, 318px) rotate(-2deg) scale(0.88); }
+  .finale-seal { transform: translate(800px, 716px) rotate(-6deg) scale(0.84); }
+}
+
+@keyframes finale-show { 0% { opacity: 0; } 8%, 92% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes finale-first { 0%, 92% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes finale-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes finale-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes finale-write { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes finale-follow { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+@keyframes finale-caption { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+/* The rubber stamp comes down, rests, and is lifted away. */
+@keyframes finale-stamp { 0% { transform: translate(60px, -520px) rotate(8deg); } 36% { transform: none; } 58% { transform: none; } 100% { transform: translate(260px, -760px) rotate(12deg); } }
+@keyframes finale-push { from { transform: scale(1); } to { transform: scale(1.05); } }
+
+@keyframes finale-street { from { transform: translateX(190px); } to { transform: translateX(-190px); } }
+@keyframes finale-along { from { transform: translateX(-46px); } to { transform: translateX(30px); } }
+@keyframes finale-trudge { 0%, 100% { transform: translateY(0) rotate(-1.1deg); } 25%, 75% { transform: translateY(9px) rotate(0deg); } 50% { transform: translateY(0) rotate(1.1deg); } }
+@keyframes finale-march { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(7px); } }
+
+@keyframes finale-board { 0% { opacity: 1; transform: translate(-22px, 26px) scale(1.07); } 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+@keyframes finale-shut { from { transform: scaleX(-0.42); } to { transform: scaleX(1); } }
+@keyframes finale-leave { 0% { transform: translateX(0); } 8% { transform: translateX(-5px); } 100% { transform: translateX(1500px); } }
+@keyframes finale-roll { from { transform: rotate(0deg); } to { transform: rotate(900deg); } }
+/* A slow turn of the lamp, not a strobe. */
+@keyframes finale-lamp { 0%, 100% { opacity: 0.15; transform: scaleX(0.35); } 50% { opacity: 0.6; transform: scaleX(1); } }
+@keyframes finale-flash { 0% { opacity: 0; } 18% { opacity: 0.75; } 100% { opacity: 0; } }
+@keyframes finale-rain { from { transform: translate(28px, -110px); } to { transform: translate(0, 0); } }
+
+@keyframes finale-lay { from { opacity: 0; transform: translate(-60px, -130px) rotate(-9deg) scale(1.12); } to { opacity: 1; transform: none; } }
+@keyframes finale-seal { 0% { opacity: 0; transform: scale(1.7); } 45% { opacity: 1; } 70% { transform: scale(0.97); } 100% { opacity: 1; transform: none; } }
+/* Paper slips from side to side as it comes down. */
+@keyframes finale-paper { 0% { transform: translate(var(--sway), -1050px) rotate(var(--spin)); } 35% { transform: translate(calc(var(--sway) * -0.7), -640px) rotate(calc(var(--spin) * -0.5)); } 70% { transform: translate(calc(var(--sway) * 0.4), -240px) rotate(calc(var(--spin) * 0.35)); } 100% { transform: none; } }
+@keyframes finale-fleck { from { transform: translate(var(--sway), -1000px) rotate(var(--spin)); } to { transform: none; } }
+
+@keyframes finale-file { 0% { transform: translateY(-560px) rotate(-3deg); opacity: 0; } 18% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes finale-drawer { from { transform: translateY(104px) scale(1.09); } to { transform: none; } }
+@keyframes finale-inside { from { opacity: 1; transform: none; } to { opacity: 0; transform: scaleY(0.05); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .finale-scene * { animation: none !important; }
+}

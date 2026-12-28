@@ -43,7 +43,8 @@ export const edulji: Figure = {
 
 export const eduljiStanding: Standing = {
   crown: 30,
-  body: (skin) => (
+  sleeves: { y: 126, out: 46, lit: VELVET.lit, dark: VELVET.deep, trim: SATIN, to: 'wrist' },
+  body: (skin, cuffed) => (
     <g>
       <path d="M80 400 H160 L152 616 H126 L120 450 L114 616 H88Z" fill="#4b4656" /><path d="M120 450 L126 616 H152 L160 400 H142 L138 610Z" fill={SHADE} opacity="0.4" />
       <path d="M86 612 h28 v20 q-22 8 -36 0 q0 -12 8 -20Z M126 612 h28 q8 8 8 20 q-14 8 -36 0Z" fill={VELVET.deep} /><path d="M88 622 q8 -7 16 0 M136 622 q8 -7 16 0" fill="none" stroke="#c49a45" strokeWidth="2.4" />
@@ -53,9 +54,13 @@ export const eduljiStanding: Standing = {
       <path d="M103 116 C84 134 88 200 118 274 L106 278 C70 216 68 146 92 120Z M137 116 C156 134 152 200 122 274 L134 278 C170 216 172 146 148 120Z" fill={SATIN} /><path d="M84 140 L96 162 M80 162 L100 192 M84 190 L106 224 M98 138 L80 168 M94 170 L84 196 M102 204 L92 226 M156 140 L144 162 M160 162 L140 192 M156 190 L134 224 M142 138 L160 168 M146 170 L156 196 M138 204 L148 226" stroke="#5b5168" strokeWidth="1.4" />
       <path d="M100 292 h40 M100 330 h40" stroke={SATIN} strokeWidth="5" /><g fill="none" stroke={SATIN} strokeWidth="3"><circle cx="97" cy="292" r="5" /><circle cx="143" cy="292" r="5" /><circle cx="97" cy="330" r="5" /><circle cx="143" cy="330" r="5" /></g><path d="M120 276 V430" stroke={VELVET.deep} strokeWidth="2.4" />
       <path d="M66 346 h30 v8 h-30Z M144 346 h30 v8 h-30Z" fill={SATIN} />
-      <path d="M82 126 C62 128 48 140 46 158 C40 214 40 272 42 330 H68 C68 280 76 226 88 184Z" fill={VELVET.lit} /><path d="M158 126 C178 128 192 140 194 158 C200 214 200 272 198 330 H172 C172 280 164 226 152 184Z" fill={VELVET.deep} /><path d="M41 316 h28 v14 h-28Z M171 316 h28 v14 h-28Z" fill={SATIN} />
-      <path d="M46 248 l14 -3 l1 18 l-14 2Z" fill={VELVET.mid} stroke="#d9b98a" strokeWidth="1.4" strokeDasharray="3 2.4" /><path d="M58 170 C52 210 51 234 52 244" fill="none" stroke={LAMP} strokeWidth="3" opacity="0.35" strokeLinecap="round" />
-      <Hand x={55} y={332} side={-1} skin={skin} /><Hand x={185} y={332} side={1} skin={skin} />
+      {!cuffed && (
+        <g>
+          <path d="M82 126 C62 128 48 140 46 158 C40 214 40 272 42 330 H68 C68 280 76 226 88 184Z" fill={VELVET.lit} /><path d="M158 126 C178 128 192 140 194 158 C200 214 200 272 198 330 H172 C172 280 164 226 152 184Z" fill={VELVET.deep} /><path d="M41 316 h28 v14 h-28Z M171 316 h28 v14 h-28Z" fill={SATIN} />
+          <path d="M46 248 l14 -3 l1 18 l-14 2Z" fill={VELVET.mid} stroke="#d9b98a" strokeWidth="1.4" strokeDasharray="3 2.4" /><path d="M58 170 C52 210 51 234 52 244" fill="none" stroke={LAMP} strokeWidth="3" opacity="0.35" strokeLinecap="round" />
+          <Hand x={55} y={332} side={-1} skin={skin} /><Hand x={185} y={332} side={1} skin={skin} />
+        </g>
+      )}
     </g>
   ),
 };

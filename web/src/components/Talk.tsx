@@ -3,10 +3,10 @@ import type { ReactNode } from 'react';
 import type { PlayerView } from '../../../engine/view.ts';
 import { Bust } from '../art/Portrait.tsx';
 import { MAX_QUESTION } from '../state.ts';
-import type { UiState } from '../state.ts';
+import type { Notice, UiState } from '../state.ts';
 import type { Mouth, Speech, SpeechDriver } from '../speaking.ts';
 import { useSpeech } from '../useSpeech.ts';
-import { Drama, isDramatic } from './Drama.tsx';
+import { Drama, isDramatic, waitsForLine } from './Drama.tsx';
 import { Thumb } from './Evidence.tsx';
 import { LeadNews } from './Leads.tsx';
 import { follows, saidUpTo } from './rules.ts';
@@ -21,6 +21,8 @@ export interface TalkActions {
   leave: () => void;
   notebook: (open: boolean) => void;
   newsRead: () => void;
+  /** From the confession to the closing scene. */
+  takeIn: () => void;
 }
 
 interface Props {
@@ -31,6 +33,8 @@ interface Props {
   place: string;
   actions: TalkActions;
   onMouth?: (suspectId: string) => void;
+  /** A stamp has just fallen. */
+  onStamp?: (kind: Notice['kind']) => void;
   /** Says the lines aloud; without it they are only shown. */
   voice?: SpeechDriver;
   /** The newest line can be asked for again. */
@@ -57,13 +61,13 @@ interface VoiceProps {
  * unmounting it stops them.
  */
 function Voice({ line, instant, driver, speaker, exchange, onMouth, onSpeech }: VoiceProps) {
-  const { chars, mouth, speaking, skip } = useSpeech(line, { instant, onMouth, driver, speaker, exchange });
+  const { chars, mouth, speaking, heard, skip } = useSpeech(line, { instant, onMouth, driver, speaker, exchange });
   // Before paint, so a new line never flashes up whole.
-  useLayoutEffect(() => onSpeech({ chars, mouth, speaking, skip }), [chars, mouth, speaking, skip, onSpeech]);
+  useLayoutEffect(() => onSpeech({ chars, mouth, speaking, heard, skip }), [chars, mouth, speaking, heard, skip, onSpeech]);
   return null;
 }
 
-export function Talk({ view, state, suspect, place, actions, onMouth, voice, canReplay, extra }: Props) {
+export function Talk({ view, state, suspect, place, actions, onMouth, voice, canReplay, extra, onStamp }: Props) {
   const who = shortName(suspect);
   const draft = state.drafts[suspect.id] ?? '';
   const attached = state.attached[suspect.id] ?? [];
@@ -72,6 +76,8 @@ export function Talk({ view, state, suspect, place, actions, onMouth, voice, can
   const busy = state.pending !== null;
   const spent = view.questionsLeft === 0;
   const interrogating = view.activeSuspectId === suspect.id;
+  // The case has just ended here: nothing is left to do but hear it out.
+  const confessed = state.finale === 'room';
 
   // A line is played once: only when it arrives while we watch, never again after a failed question.
   const said = useRef(history.length);
@@ -102,10 +108,31 @@ export function Talk({ view, state, suspect, place, actions, onMouth, voice, can
   const lastTop = useRef(0);
   const spoken = asking !== null || times > 0 || speech.chars >= (latest?.length ?? 0);
   const finished = !speech.speaking && speech.chars >= (latest?.length ?? 0);
+  // What is said about the line waits for its end, and hearing it again does not take that back.
+  const [saidOut, setSaidOut] = useState(-1);
+  const through = !asking && (saidOut === index || (finished && speech.heard !== false));
+  useEffect(() => {
+    if (through) setSaidOut(index);
+  }, [through, index]);
+  // The way on comes with the confession's stamp, which may have to wait for another to clear.
+  const [sealed, setSealed] = useState(false);
+  const stamped = (kind: Notice['kind']) => {
+    if (kind === 'confession') setSealed(true);
+    onStamp?.(kind);
+  };
+  const wayOn = confessed && through && (sealed || !state.fresh.some((n) => n.kind === 'confession'));
+  const custody = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (wayOn) custody.current?.focus({ preventScroll: true });
+  }, [wayOn]);
+  // What the player showed is stamped at once; what the suspect says, once it has been said.
+  const atOnce = state.fresh.filter((n) => isDramatic(n) && !waitsForLine(n));
+  const stamps = through ? [...atOnce, ...state.fresh.filter(waitsForLine)] : atOnce;
+  const notices = state.fresh.filter((n) => (waitsForLine(n) ? through : n.kind === 'broken' || spoken));
   // A thing is held out once the words that go with it have been said, and only while we watch.
   const [putAway, setPutAway] = useState(0);
   const told = !isNew || finished || times > 0;
-  const given = isNew && told && putAway !== index
+  const given = isNew && told && !confessed && putAway !== index
     ? view.notebook.clues.filter((c) => history.at(-1)!.revealedIds.includes(c.id)) : [];
   // Nothing to read yet: the voice is still being made.
   const waiting = speech.speaking && speech.chars === 0 && times === 0;
@@ -113,15 +140,21 @@ export function Talk({ view, state, suspect, place, actions, onMouth, voice, can
   useEffect(() => { stuck.current = true; }, [history.length, asking]);
   useEffect(() => {
     if (log.current && stuck.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [history.length, asking, state.fresh.length, speech.chars, spoken]);
+  }, [history.length, asking, state.fresh.length, speech.chars, spoken, through]);
   // Disabling the box while waiting drops focus; give it back. Phones are left alone, so no keyboard jumps up.
   useEffect(() => {
     if (!busy && window.matchMedia('(pointer: fine)').matches) box.current?.focus({ preventScroll: true });
   }, [busy]);
+  // While this is true, a key that skips the line must do nothing else: a button is about to take the focus.
+  const holding = useRef(false);
+  holding.current = confessed && !through;
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLElement && e.target.closest('textarea, input, button, dialog');
-      if (e.key === 'Escape' || (!typing && (e.key === ' ' || e.key === 'Enter'))) skip.current();
+      if (e.key === 'Escape' || (!typing && (e.key === ' ' || e.key === 'Enter'))) {
+        if (holding.current && !typing) e.preventDefault();
+        skip.current();
+      }
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
@@ -198,17 +231,27 @@ export function Talk({ view, state, suspect, place, actions, onMouth, voice, can
               )}
             </div>
           )}
-          {spoken && state.fresh.map((n) => <p key={n.id} className={`notice ${n.kind}`}>{n.text}</p>)}
+          {notices.map((n) => <p key={n.id} className={`notice ${n.kind}`}>{n.text}</p>)}
         </div>
         <div className="sr-only" aria-live="polite">
           {isNew && latest !== null && <p key={history.length}>{who}: {latest}</p>}
-          {state.fresh.map((n) => <p key={n.id}>{n.text}</p>)}
+          {state.fresh.filter((n) => through || !waitsForLine(n)).map((n) => <p key={n.id}>{n.text}</p>)}
           {given.map((c) => <p key={c.id}>{who} hands you: {c.name}</p>)}
         </div>
-        {!asking && told && !state.boardOpen && <LeadNews news={state.news} onRead={actions.newsRead} />}
+        {!asking && told && !confessed && !state.boardOpen && <LeadNews news={state.news} onRead={actions.newsRead} />}
 
         {state.error && <p className="error" role="alert">{state.error}</p>}
 
+        {confessed ? (
+          <div className="custody">
+            {wayOn && (
+              <button type="button" ref={custody} className="primary"
+                // Neither a held key nor the second half of a double click counts as pressing it.
+                onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }}
+                onClick={(e) => { if (e.detail <= 1) actions.takeIn(); }}>Take {who} into custody</button>
+            )}
+          </div>
+        ) : (
         <form className="composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
           {attached.length > 0 && (
             <ul className="attached" aria-label="Showing with this question">
@@ -249,8 +292,9 @@ export function Talk({ view, state, suspect, place, actions, onMouth, voice, can
           </div>
           {interrogating && <p className="quiet parting">When you leave, the household gets a chance to talk among themselves.</p>}
         </form>
+        )}
       </section>
-      <Drama key={state.fresh.filter(isDramatic).map((n) => n.id).join()} notices={state.fresh.filter(isDramatic)} />
+      <Drama notices={stamps} onStamp={stamped} />
     </main>
   );
 }

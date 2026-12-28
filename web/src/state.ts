@@ -63,6 +63,11 @@ export interface UiState {
   /** The pairs seen talking have been left behind: no more bubbles over them. */
   hushed: boolean;
   accusing: boolean;
+  /**
+   * The end of a case as it is being watched: still in the room while the confession is heard, then the
+   * closing scene. null at any other time, so a reloaded game opens on the report.
+   */
+  finale: 'room' | 'scene' | null;
 }
 
 export const MAX_QUESTION = 500;
@@ -71,7 +76,7 @@ const MAX_NEWS = 2;
 export const initialState: UiState = {
   view: null, cases: null, wrongAccusationCost: 0, testMode: false, voiceReady: false, listenReady: false, opened: false, visiting: null, pending: null, error: null,
   drafts: {}, attached: {}, fresh: [], afterwards: null, accusing: false,
-  at: null, closeup: null, found: {}, notebook: false, leads: false, news: [], board: null, boardOpen: false, hushed: false,
+  at: null, closeup: null, found: {}, notebook: false, leads: false, news: [], board: null, boardOpen: false, hushed: false, finale: null,
 };
 
 export type Action =
@@ -99,6 +104,9 @@ export type Action =
   | { type: 'failed'; message: string; answer?: Answer }
   | { type: 'dismissAfterwards' }
   | { type: 'accusing'; open: boolean }
+  | { type: 'takeIn' }
+  | { type: 'finaleDone' }
+  | { type: 'watchAgain' }
   | { type: 'reset' };
 
 /** Who is being talked to: an interrogation in progress always wins. */
@@ -161,6 +169,12 @@ function done(state: UiState, answer: Answer): UiState {
     if (found.length) next.found = { ...state.found, [pending.propId]: found };
   }
   if (pending?.kind === 'accuse') next.accusing = false;
+  if (before?.status === 'playing' && view.status !== 'playing') {
+    // A confession is heard out where it is made; any other end goes straight to the scene. So does
+    // one found to have been made already, while someone else was being asked.
+    next.finale = pending?.kind === 'talk' && pending.suspectId === view.ending?.arrested ? 'room' : 'scene';
+    Object.assign(next, { news: [], notebook: false, leads: false, boardOpen: false, accusing: false, closeup: null });
+  }
   return next;
 }
 
@@ -229,6 +243,8 @@ export function reducer(state: UiState, action: Action): UiState {
     case 'done':
       return done(state, action.answer);
     case 'failed':
+      // The reply was lost on the way, and it ended the case: take it as if it had arrived.
+      if (state.view?.status === 'playing' && action.answer && action.answer.view.status !== 'playing') return done(state, action.answer);
       return {
         ...state, pending: null, error: action.message, accusing: false,
         closeup: state.pending?.kind === 'examine' ? null : state.closeup,
@@ -238,6 +254,12 @@ export function reducer(state: UiState, action: Action): UiState {
       return { ...state, afterwards: null };
     case 'accusing':
       return { ...state, accusing: action.open, notebook: false, leads: false };
+    case 'takeIn':
+      return state.finale === 'room' ? { ...state, finale: 'scene', fresh: [] } : state;
+    case 'finaleDone':
+      return state.finale === 'scene' ? { ...state, finale: null } : state;
+    case 'watchAgain':
+      return state.view?.ending && state.finale === null ? { ...state, finale: 'scene', boardOpen: false } : state;
     case 'reset':
       return { ...initialState, testMode: state.testMode };
   }

@@ -96,3 +96,11 @@ test('the terminal never prints anything the player has not found', async () => 
   assert.match(printed, /were seen talking|speaking quietly|aside/);
   for (const text of hidden) assert.ok(!printed.includes(text), `printed: ${text}`);
 });
+
+test('a confession ends the terminal game: the report is printed and nothing more is read', async () => {
+  const session = new GameSession({ caseFile: fixtureCase(), client: new FakeLlmClient(), logger: () => {} });
+  const printed = await typed(session, 'look desk\nlook basket\nlook tank\ntalk dev\nshow C-cans\nTerrace?\nshow d-roof\nAnd?\n'
+    + 'talk asha\nshow C-scarf,C-photo,C-note\nExplain.\nnotebook\n');
+  assert.match(printed, /\* Asha has confessed\.[\s\S]*\nCONFESSION\n\nCASE SOLVED[\s\S]*Detective's report[\s\S]*Rank: /);
+  assert.doesNotMatch(printed, /Statements:/);
+});

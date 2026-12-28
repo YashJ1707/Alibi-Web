@@ -59,7 +59,8 @@ export const leela: Figure = {
 
 export const leelaStanding: Standing = {
   crown: 36,
-  body: (skin) => (
+  sleeves: { y: 134, out: 64, lit: '#e8e3dc', dark: '#cfc8c4', trim: '#a79f9c', to: 'elbow' },
+  body: (skin, cuffed) => (
     <g>
       <Foot x={109} side={-1} skin={skin} /><Foot x={131} side={1} skin={skin} />
       <path d="M99 630 q8 -9 18 0 M123 630 q8 -9 18 0" fill="none" stroke="#2b2430" strokeWidth="4" />
@@ -74,17 +75,21 @@ export const leelaStanding: Standing = {
       <path d="M138 124 C156 130 168 136 172 150 C174 184 168 222 160 250 C138 270 110 278 84 280 L82 256 C112 234 132 180 138 124Z" fill="#8b8a98" />
       <path d="M138 124 C132 180 112 234 82 256 L84 268 C120 246 142 190 149 128Z" fill="#474556" /><path d="M143 126 C137 184 116 236 84 261" fill="none" stroke="#c9c5d2" strokeWidth="1.5" />
       <path d="M156 132 C152 190 130 244 96 276 M166 140 C162 196 146 244 118 272" fill="none" stroke="#5f5d6e" strokeWidth="1.8" />
-      {/* One arm at her side; the other holds a shorthand book. */}
-      <path d="M67 232 L84 234 C82 276 79 310 76 334 L65 333 C65 300 65 264 67 232Z" fill={skin} />
-      <path d="M88 134 C72 136 64 148 64 162 C61 190 63 214 65 238 L86 240 C87 210 91 188 94 166Z" fill="#e8e3dc" /><path d="M65 234 L86 236" stroke="#a79f9c" strokeWidth="3" />
-      <Hand x={70.5} y={333} side={-1} skin={skin} />
-      <path d="M154 134 C168 136 176 148 176 162 C180 194 178 222 172 246 L152 242 C152 210 149 188 146 166Z" fill="#cfc8c4" />
-      <g transform="translate(118 232) rotate(-10)">
-        <path d="M-20 -30 h40 v56 h-40Z" fill="#2b2430" /><path d="M-17 -27 h34 v50 h-34Z" fill="#f4ecd8" />
-        <path d="M-12 -16 h24 M-12 -8 h20 M-12 0 h24 M-12 8 h16" stroke="#7a7488" strokeWidth="2" /><path d="M-15 -30 h30" stroke="#d9d5e0" strokeWidth="4" strokeDasharray="2 3" />
-      </g>
-      <path d="M173 240 L156 236 C150 246 142 250 128 252 L130 266 C152 266 168 258 173 240Z" fill={skin} />
-      <path d="M134 250 q-12 -4 -20 1 q-5 5 0 9 q-2 5 3 6 q8 4 18 0Z" fill={skin} /><path d="M114 252 l10 2 M113 259 l11 1" stroke="#6e3524" strokeWidth="1.2" opacity="0.6" />
+      {!cuffed && (
+        <g>
+          {/* One arm at her side; the other holds a shorthand book. */}
+          <path d="M67 232 L84 234 C82 276 79 310 76 334 L65 333 C65 300 65 264 67 232Z" fill={skin} />
+          <path d="M88 134 C72 136 64 148 64 162 C61 190 63 214 65 238 L86 240 C87 210 91 188 94 166Z" fill="#e8e3dc" /><path d="M65 234 L86 236" stroke="#a79f9c" strokeWidth="3" />
+          <Hand x={70.5} y={333} side={-1} skin={skin} />
+          <path d="M154 134 C168 136 176 148 176 162 C180 194 178 222 172 246 L152 242 C152 210 149 188 146 166Z" fill="#cfc8c4" />
+          <g transform="translate(118 232) rotate(-10)">
+            <path d="M-20 -30 h40 v56 h-40Z" fill="#2b2430" /><path d="M-17 -27 h34 v50 h-34Z" fill="#f4ecd8" />
+            <path d="M-12 -16 h24 M-12 -8 h20 M-12 0 h24 M-12 8 h16" stroke="#7a7488" strokeWidth="2" /><path d="M-15 -30 h30" stroke="#d9d5e0" strokeWidth="4" strokeDasharray="2 3" />
+          </g>
+          <path d="M173 240 L156 236 C150 246 142 250 128 252 L130 266 C152 266 168 258 173 240Z" fill={skin} />
+          <path d="M134 250 q-12 -4 -20 1 q-5 5 0 9 q-2 5 3 6 q8 4 18 0Z" fill={skin} /><path d="M114 252 l10 2 M113 259 l11 1" stroke="#6e3524" strokeWidth="1.2" opacity="0.6" />
+        </g>
+      )}
     </g>
   ),
 };

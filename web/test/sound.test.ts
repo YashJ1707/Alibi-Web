@@ -16,5 +16,6 @@ test('mute is remembered, and a browser without sound or storage stays quiet', (
   bare.footsteps();
   bare.paper();
   bare.sting();
+  for (const cue of ['chord', 'signature', 'stamp', 'camera', 'door', 'seal'] as const) bare[cue]();
   bare.blip('meera');
 });

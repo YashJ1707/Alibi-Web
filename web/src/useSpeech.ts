@@ -60,5 +60,7 @@ export function useSpeech(line: string | null, options: Options = {}): Speech {
   }, [frame.mouth, frame.voiced]);
 
   const skip = useCallback(() => utterance.current?.skip(), []);
-  return { ...frame, skip };
+  // Under reduced motion the words are all there at once, so `frame` cannot say whether they are over.
+  const heard = line === null || old || (played?.line === line && !played.frame.speaking);
+  return { ...frame, heard, skip };
 }

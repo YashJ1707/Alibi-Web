@@ -44,9 +44,23 @@ export function Foot({ x, side, skin }: { x: number; side: 1 | -1; skin: string 
   );
 }
 
+/** What the arms are dressed in, for a pose that draws them somewhere else. */
+export interface Sleeves {
+  /** The top of the shoulder, and how far out it reaches on the left of the drawing. */
+  y: number;
+  out: number;
+  lit: string;
+  dark: string;
+  trim: string;
+  /** How far down the arm the cloth goes. */
+  to: 'elbow' | 'forearm' | 'wrist';
+  glove?: string;
+}
+
 export interface Standing {
   /** Where the top of the head (without hair) sits: it sets the person's height. */
   crown: number;
-  /** Everything below the chin, in the 240 x 640 box. */
-  body: (skin: string) => ReactNode;
+  sleeves: Sleeves;
+  /** Everything below the chin, in the 240 x 640 box. In handcuffs, without the arms or anything held or carried. */
+  body: (skin: string, cuffed: boolean) => ReactNode;
 }

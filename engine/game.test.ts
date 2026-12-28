@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { searchAll, turn } from '../testing/support.ts';
 import { fixtureCase } from '../testing/fixture.ts';
 import { accuse, applyMessageRound, beginQuestion, endInterrogation, examine, newGame } from './game.ts';
+import { checkState } from './save.ts';
 import type { GameState, Message } from './types.ts';
 
 const c = fixtureCase();
@@ -255,4 +256,50 @@ test('two statements by one speaker are named once when neither fits', () => {
   state.notebook.claimIds.push('b-voices', 'b-scarf');
   const caught = beginQuestion(custom, state, 'asha', ['b-voices', 'b-scarf']).state;
   assert.match(texts(caught).at(-1)!, /^What Bela said does not fit what Asha told you earlier: /);
+});
+
+/** Everything looked at, with the roof photo got out of Dev, so that the confession is one question off. */
+function readyToConfess(): GameState {
+  let state = searchAll(c, fresh(), 'office', 'wash', 'roof');
+  state = turn(c, state, 'dev', ['C-cans'], ['d-roof']);
+  return turn(c, state, 'dev', ['d-roof'], ['d-photo']);
+}
+const PRESS = ['C-scarf', 'C-photo', 'C-note'];
+
+test('a confession solves the case, is charged, and raises only its own notice', () => {
+  // The old story has been told, so a story notice would otherwise be due.
+  const told = turn(c, readyToConfess(), 'asha', [], ['a-bed']);
+  const state = turn(c, told, 'asha', PRESS, ['a-confess']);
+  assert.equal(state.status, 'solved');
+  assert.equal(state.active, null);
+  assert.equal(state.questionsLeft, told.questionsLeft - 1);
+  assert.equal(state.suspects.asha!.history.length, told.suspects.asha!.history.length + 1);
+  assert.deepEqual(state.notices.slice(told.notices.length).map((n) => [n.kind, n.text]), [['confession', 'Asha has confessed.']]);
+  assert.throws(() => beginQuestion(c, state, 'asha', []), { code: 'over', message: 'This case is closed.' });
+  assert.throws(() => accuse(c, state, 'asha', 'm-forgery'), { code: 'over' });
+  assert.throws(() => examine(c, state, 'shelf'), { code: 'over' });
+  assert.throws(() => endInterrogation(state), { code: 'over' });
+  assert.deepEqual(checkState(c, JSON.parse(JSON.stringify(state))), state, 'and it saves and loads');
+});
+
+test('a confession ends the case even if the old story was never heard', () => {
+  const state = turn(c, readyToConfess(), 'asha', PRESS, ['a-confess']);
+  assert.equal(state.status, 'solved');
+  assert.deepEqual(state.notices.map((n) => n.kind), ['confession']);
+});
+
+test('what was shown with the question that forced it is still marked as not fitting', () => {
+  const custom = fixtureCase();
+  custom.claims.find((x) => x.id === 'a-bed')!.brokenBy = ['C-note'];
+  const told = turn(custom, readyToConfess(), 'asha', [], ['a-bed']);
+  const state = turn(custom, told, 'asha', PRESS, ['a-confess']);
+  assert.deepEqual(state.notices.slice(told.notices.length).map((n) => n.kind), ['broken', 'confession']);
+});
+
+test('a partial admission does not end the game', () => {
+  const told = turn(c, readyToConfess(), 'asha', [], ['a-bed']);
+  const state = turn(c, told, 'asha', ['C-log'], ['a-visit']);
+  assert.equal(state.status, 'playing');
+  assert.equal(state.active!.suspectId, 'asha');
+  assert.equal(state.notices.at(-1)!.kind, 'story');
 });

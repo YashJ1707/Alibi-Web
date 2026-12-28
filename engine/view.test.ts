@@ -137,3 +137,30 @@ test('the clock starts at the case\'s time, or at 06:40 when the case gives none
   assert.equal(start(c.brief), '06:40');
   assert.equal(start({ ...c.brief, startTime: '09:00' }), '09:00');
 });
+
+test('how it was solved, who was arrested and the report are in no view while playing', async () => {
+  const { s } = session();
+  lookAround(s, 'office', 'wash', 'roof');
+  const playing = () => {
+    assert.equal(s.view.ending, null);
+    for (const key of ['how', 'arrested', 'report', 'rank']) assert.ok(!JSON.stringify(s.view).includes(`"${key}":`), key);
+  };
+  playing();
+  await s.talk('dev', 'Terrace?', ['C-cans']);
+  await s.talk('dev', 'And?', ['d-roof']);
+  s.accuse('asha', 'm-will'); // the right one, for the wrong reason
+  playing();
+  assert.equal(s.view.suspects.find((x) => x.id === 'asha')!.mood, 'angry');
+  await s.talk('asha', 'Explain.', ['C-scarf', 'C-photo', 'C-note']);
+  assert.equal(s.view.suspects.find((x) => x.id === 'asha')!.mood, 'sad');
+  const { how, arrested, report } = s.view.ending!;
+  assert.deepEqual([how, arrested, report.wrongAccusations, report.rank], ['confession', 'asha', 1, 'Sub-inspector']);
+});
+
+test('a lost case arrests nobody and gives no rank', () => {
+  const { s } = session();
+  s.accuse('chet', 'm-dues');
+  s.accuse('dev', 'm-dues');
+  const { how, arrested, report } = s.view.ending!;
+  assert.deepEqual([how, arrested, report.rank, report.wrongAccusations], [null, null, null, 2]);
+});

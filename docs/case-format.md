@@ -45,6 +45,9 @@ A claim's `reveals` means the suspect hands the clue over. The exchange records 
 ## Claims
 Unchanged. A truthful claim that hides nothing has no `unlock`.
 
+## The confession
+A claim is the confession if it is true, is the culprit's, and has the move `change_story`. A case has exactly one. Saying it solves the case and ends the game, so nothing may depend on it: no gate, `brokenBy` or lead `opens` may need it or a clue it `reveals`, and neither counts as a proof. A lead's `closes` may name it, and then reads as answered at the end. Partial admissions before it are `truth: false` stories.
+
 ## Leads
 `lead: {id, question, hint, opens?: gate, closes: gate}` using the same gates as claims (OR of ANDs over clue and claim ids). `msg:` is not allowed.
 Open once `opens` is met by the notebook (absent: from the start), closed once `closes` is. Derived from the notebook, never stored. The browser gets only leads that have opened: `{id, question, hint, closed}`. A question or hint never names the culprit or an undiscovered item.
@@ -53,6 +56,8 @@ Open once `opens` is met by the notebook (absent: from the start), closed once `
 `{culpritId, motiveId, proofIds, explain: [{id, text}]}`. `explain` covers each proof in plain words, sent only when the game is over. The player may never have heard any of it, so `explain` states what was so on the night ("There is only one key"), never what anybody said or did under questioning ("She had to take it back"). The browser gets each entry as `{id, kind, name, found, text}`: `kind` is `clue` or `claim`, and `found` says whether it was in the notebook, so that unfound ones are shown as missed.
 
 ## What validate-case adds
+- Error: not exactly one confession.
+- Error: anything but a lead's `closes` that needs the confession.
 - Error: no proof is a clue (physical evidence).
 - Error: a proof that no lead's `closes` mentions.
 - Error: a lead that cannot be opened or closed by looking and showing.

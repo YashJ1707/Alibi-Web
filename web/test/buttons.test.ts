@@ -256,9 +256,14 @@ test('the accusation', async () => {
 });
 
 test('the ending', async () => {
-  const over = { status: 'solved' as const, ending: { timeline: [], explain: [] } };
+  const over = { status: 'solved' as const, ending: { how: null, arrested: null, report: { questionsLeft: 0, questionsTotal: 0, wrongAccusations: 0, keyFound: 0, keyTotal: 0, rank: null }, timeline: [], explain: [] } };
   await table({}, { 'Look at your board': 'board true', 'New game': 'newGame' }, over);
   await table({ board: drawnBoard(view()), boardOpen: true }, { Close: 'board false' }, over);
+  await table({}, { 'Watch again': 'watchAgain' }, over);
+  // The page here asks for no movement, so the scene waits to be left.
+  await table({ finale: 'scene' }, { 'Read the report': 'finaleDone' }, over);
+  const said = { question: 'q?', shownIds: [], line: 'It was me.', revealedIds: [] };
+  await table({ finale: 'room', visiting: asha }, { 'Take Asha into custody': 'takeIn' }, { ...over, transcripts: { [asha]: [said] } });
 });
 
 test('the bar over the board', async () => {

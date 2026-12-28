@@ -236,7 +236,7 @@ test('a person answers a click and the keyboard, unless the house is busy', asyn
 
 test('the test-mode banner is on every screen, and on none in the real game', async () => {
   const playing = session().s.view;
-  const solved = { ...playing, status: 'solved' as const, ending: { timeline: [], explain: [] } };
+  const solved = { ...playing, status: 'solved' as const, ending: { how: null, arrested: null, report: { questionsLeft: 0, questionsTotal: 0, wrongAccusations: 0, keyFound: 0, keyTotal: 0, rank: null }, timeline: [], explain: [] } };
   const screens: Partial<UiState>[] = [
     {}, { error: 'No server.' }, { view: playing }, { view: playing, opened: true },
     { view: playing, opened: true, visiting: 'kusum' }, { view: playing, opened: true, accusing: true },
@@ -508,7 +508,7 @@ test('the board is opened from the header, the notebook and the ending', async (
   const state = await boardState();
   assert.match(await game({ ...state, boardOpen: false }), />Board<\/button>/);
   assert.match(await game({ ...state, boardOpen: false, notebook: true }), /Open the evidence board/);
-  const view = { ...state.view!, status: 'solved' as const, ending: { timeline: [], explain: [] } };
+  const view = { ...state.view!, status: 'solved' as const, ending: { how: null, arrested: null, report: { questionsLeft: 0, questionsTotal: 0, wrongAccusations: 0, keyFound: 0, keyTotal: 0, rank: null }, timeline: [], explain: [] } };
   const over = await game({ ...state, view, boardOpen: false });
   assert.match(over, /Look at your board/);
   assert.doesNotMatch(over, /data-card/);

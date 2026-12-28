@@ -69,6 +69,9 @@ export function createActions(deps: Deps, get: () => UiState): Actions {
     dismissAfterwards: () => dispatch({ type: 'dismissAfterwards' }),
     dismissFresh: () => dispatch({ type: 'dismissFresh' }),
     accusing: (open) => dispatch({ type: 'accusing', open }),
+    takeIn: () => dispatch({ type: 'takeIn' }),
+    finaleDone: () => dispatch({ type: 'finaleDone' }),
+    watchAgain: () => dispatch({ type: 'watchAgain' }),
     look: (propId, point) => {
       const view = get().view;
       if (working || !view) return;

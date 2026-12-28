@@ -150,10 +150,15 @@ test('no prompt in a long game holds another suspect\'s secrets or a locked clai
   await ask('chet', ['C-scarf']);
   await ask('dev', ['d-roof']);
   await ask('bela', ['c-out']);
-  await ask('asha', ['C-scarf', 'C-photo', 'C-note']);
+  // The last round of talk between suspects comes before the confession, which ends the game.
   await s.end();
   checkFrom(checked);
+  checked = client.requests.length;
+  await ask('asha', ['C-scarf', 'C-photo', 'C-note']);
   assert.ok(s.view.notebook.claims.some((x) => x.id === 'a-confess'));
+  assert.equal(s.view.status, 'solved');
+  await assert.rejects(s.end(), /closed/);
+  await assert.rejects(s.talk('bela', 'Tell me.'), /closed/);
   assert.ok(client.requests.length > 30);
 });
 
@@ -167,7 +172,6 @@ test('over random games no other suspect\'s prompt ever holds the confession', a
   const some = <T>(list: T[], n: number) => [...list].sort(() => random(3) - 1).slice(0, n);
   interface Offer { move: string; claims: { id: string; noteAboutYou?: string; text?: string }[] }
   let confessed = 0;
-  let refused = 0;
 
   for (let game = 0; game < 60; game++) {
     const { s, client, caseFile: c } = session((_req, input) => {
@@ -191,8 +195,7 @@ test('over random games no other suspect\'s prompt ever holds the confession', a
       try {
         await s.talk(who, 'Tell me.', show);
       } catch (err) {
-        if (/Keep the confession/.test((err as Error).message)) refused++;
-        else assert.match((err as Error).message, /No questions left|closed/);
+        assert.match((err as Error).message, /No questions left|closed/);
       }
     };
     lookAround(s, ...some(c.places.map((p) => p.id), 6));
@@ -203,18 +206,25 @@ test('over random games no other suspect\'s prompt ever holds the confession', a
     }
     for (let step = 0; step < 14; step++) {
       const notebook = [...s.view.notebook.clues, ...s.view.notebook.claims].map((x) => x.id);
-      const heard = notebook.includes('a-confess') && random(3) === 0;
-      await attempt(pick(c.suspects).id, heard ? ['a-confess'] : some(notebook, random(4)));
+      await attempt(pick(c.suspects).id, some(notebook, random(4)));
       if (random(3) === 0 && s.view.activeSuspectId) await s.end();
     }
     if (s.view.activeSuspectId) await s.end();
-    if (s.view.notebook.claims.some((x) => x.id === 'a-confess')) confessed++;
+    if (s.view.notebook.claims.some((x) => x.id === 'a-confess')) {
+      confessed++;
+      // Closed: nobody can be shown it or asked anything, so no later prompt can be built.
+      assert.equal(s.view.status, 'solved');
+      assert.equal(s.view.activeSuspectId, null);
+      const calls = client.requests.length;
+      for (const who of c.suspects) await assert.rejects(s.talk(who.id, 'Tell me.', ['a-confess']), /closed/);
+      await assert.rejects(s.end(), /closed/);
+      assert.equal(client.requests.length, calls);
+    }
     for (const r of client.requests.filter((x) => x.suspectId !== c.solution.culpritId)) {
       assert.ok(!`${r.system}${r.input}`.includes(confession.slice(0, 60)), `game ${game}: ${r.suspectId} got the confession`);
     }
   }
   assert.ok(confessed >= 30, `only ${confessed} games reached the confession`);
-  assert.ok(refused > 0);
 });
 
 test('the question comes after the memory, and own claims are marked as notes about "you"', () => {

@@ -4,6 +4,7 @@ import type { Readable, Writable } from 'node:stream';
 import type { GameSession } from '../agents/game.ts';
 import { GameError } from '../engine/errors.ts';
 import type { PlayerView } from '../engine/view.ts';
+import { reportLines } from './report.ts';
 
 const HELP = `Commands:
   go <place>                  see what is there (free)
@@ -50,6 +51,7 @@ export async function runTerminal(
   function ending(view: PlayerView) {
     print(view.status === 'solved' ? '\nCASE SOLVED' : '\nTHE CASE GOES COLD');
     for (const t of view.ending?.timeline ?? []) print(`  ${t.time}  ${t.text}`);
+    if (view.ending) reportLines(view.ending).forEach(print);
   }
 
   async function end() {
@@ -123,7 +125,10 @@ export async function runTerminal(
         const last = after.transcripts[talkingTo]!.at(-1)!;
         print(`${nameOf(after, talkingTo)}: ${last.line}`);
         report(after);
-        return true;
+        if (after.status === 'playing') return true;
+        print('\nCONFESSION');
+        ending(after);
+        return false;
       }
     }
   }

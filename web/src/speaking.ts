@@ -60,6 +60,8 @@ export interface Frame {
 }
 
 export interface Speech extends Frame {
+  /** False while a new line is still being played, even if all of it is already on show. */
+  heard?: boolean;
   skip(): void;
 }
 

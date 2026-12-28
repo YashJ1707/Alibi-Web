@@ -51,7 +51,8 @@ export const baban: Figure = {
 
 export const babanStanding: Standing = {
   crown: 46,
-  body: (skin) => (
+  sleeves: { y: 144, out: 62, lit: SHIRT, dark: '#c2b49c', trim: '#8a7a66', to: 'elbow' },
+  body: (skin, cuffed) => (
     <g>
       <Foot x={106} side={-1} skin={skin} /><Foot x={134} side={1} skin={skin} />
       {/* Bare shins, and shorts that have been in the garden. */}
@@ -62,13 +63,17 @@ export const babanStanding: Standing = {
       <path d="M105 130 C90 136 72 140 68 156 L80 204 L82 250 Q94 236 90 214 Q106 200 98 176 Q110 160 105 130Z M135 130 C150 136 168 140 172 156 L160 204 V262 Q146 246 152 220 Q136 200 144 176 Q134 160 135 130Z M80 344 L80 318 Q100 330 118 320 Q140 332 160 316 V344 Q120 356 80 344Z" fill={WET} opacity="0.75" />
       <path d="M106 128 L120 174 L134 128 Q120 142 106 128Z" fill="#7d4c33" /><path d="M105 130 L119 175 L114 178 L100 138Z M135 130 L121 175 L126 178 L140 138Z" fill="#eee3cd" /><path d="M120 176 V346" stroke="#8a7a66" strokeWidth="1.8" /><g fill="#6d5f48"><circle cx="124" cy="206" r="2.1" /><circle cx="124" cy="246" r="2.1" /><circle cx="124" cy="286" r="2.1" /></g>
       <path d="M92 270 q10 10 22 8 M148 256 q-12 12 -20 10 M96 308 q14 -4 18 -14 M148 300 q-8 4 -10 14" fill="none" stroke="#6f604f" strokeWidth="1.8" strokeLinecap="round" />
-      {/* One arm loose, the other lifted by the chain. */}
-      <path d="M64 236 L82 238 C80 280 78 312 75 340 L65 339 C63 304 62 268 64 236Z" fill={skin} /><path d="M88 144 C72 146 62 156 62 170 C59 196 60 220 62 246 L85 248 C86 216 90 196 94 176Z" fill={SHIRT} /><path d="M62 170 C59 196 60 220 62 246 L74 247 Q70 210 80 184 Q72 164 88 144 C72 146 62 156 62 170Z" fill={WET} opacity="0.7" /><path d="M61 238 L86 240" stroke="#8a7a66" strokeWidth="4" /><Hand x={70} y={338} side={-1} skin={skin} />
-      <path d="M152 144 C168 146 178 156 180 170 C186 194 190 216 190 240 L170 250 C162 222 152 198 146 176Z" fill="#c2b49c" /><path d="M152 144 C168 146 178 156 180 170 C186 194 190 216 190 240 L180 245 Q176 212 166 192 Q166 164 152 144Z" fill={WET} opacity="0.7" />
-      <path d="M189 232 L170 240 C172 262 180 276 192 280 C204 276 214 262 218 248 L206 242 C202 252 198 256 194 256Z" fill={skin} /><path d="M168 236 L191 228 L192 240 L171 250Z" fill="#eee3cd" />
-      <path d="M205 246 C200 232 203 222 203 210 q1 -5 4 -4 l2 10 l1 -18 q1 -5 4 -4 q3 1 3 5 l0 14 l4 -15 q2 -4 5 -3 q2 2 2 5 l-3 17 l5 -9 q3 -3 5 0 q0 10 -9 24 l-5 18Z" fill={skin} stroke="#693d2a" strokeWidth="1" />
-      <path d="M200 242 Q210 250 222 250 L220 260 Q208 258 197 251Z" fill="#a9adb9" stroke="#3f4250" strokeWidth="1.6" /><path d="M202 245 Q210 251 220 253" fill="none" stroke="#f0f2f6" strokeWidth="1.6" />
-      <g fill="none" stroke="#8d92a2" strokeWidth="2.6"><ellipse cx="224" cy="259" rx="5" ry="3.2" transform="rotate(20 224 259)" /><ellipse cx="231" cy="262" rx="5" ry="3.2" transform="rotate(-8 231 262)" /></g>
+      {!cuffed && (
+        <g>
+          {/* One arm loose, the other lifted by the chain. */}
+          <path d="M64 236 L82 238 C80 280 78 312 75 340 L65 339 C63 304 62 268 64 236Z" fill={skin} /><path d="M88 144 C72 146 62 156 62 170 C59 196 60 220 62 246 L85 248 C86 216 90 196 94 176Z" fill={SHIRT} /><path d="M62 170 C59 196 60 220 62 246 L74 247 Q70 210 80 184 Q72 164 88 144 C72 146 62 156 62 170Z" fill={WET} opacity="0.7" /><path d="M61 238 L86 240" stroke="#8a7a66" strokeWidth="4" /><Hand x={70} y={338} side={-1} skin={skin} />
+          <path d="M152 144 C168 146 178 156 180 170 C186 194 190 216 190 240 L170 250 C162 222 152 198 146 176Z" fill="#c2b49c" /><path d="M152 144 C168 146 178 156 180 170 C186 194 190 216 190 240 L180 245 Q176 212 166 192 Q166 164 152 144Z" fill={WET} opacity="0.7" />
+          <path d="M189 232 L170 240 C172 262 180 276 192 280 C204 276 214 262 218 248 L206 242 C202 252 198 256 194 256Z" fill={skin} /><path d="M168 236 L191 228 L192 240 L171 250Z" fill="#eee3cd" />
+          <path d="M205 246 C200 232 203 222 203 210 q1 -5 4 -4 l2 10 l1 -18 q1 -5 4 -4 q3 1 3 5 l0 14 l4 -15 q2 -4 5 -3 q2 2 2 5 l-3 17 l5 -9 q3 -3 5 0 q0 10 -9 24 l-5 18Z" fill={skin} stroke="#693d2a" strokeWidth="1" />
+          <path d="M200 242 Q210 250 222 250 L220 260 Q208 258 197 251Z" fill="#a9adb9" stroke="#3f4250" strokeWidth="1.6" /><path d="M202 245 Q210 251 220 253" fill="none" stroke="#f0f2f6" strokeWidth="1.6" />
+          <g fill="none" stroke="#8d92a2" strokeWidth="2.6"><ellipse cx="224" cy="259" rx="5" ry="3.2" transform="rotate(20 224 259)" /><ellipse cx="231" cy="262" rx="5" ry="3.2" transform="rotate(-8 231 262)" /></g>
+        </g>
+      )}
       <path d="M60 632 q50 10 120 2" stroke="#9fb4d8" strokeWidth="3" opacity="0.4" fill="none" strokeLinecap="round" />
     </g>
   ),

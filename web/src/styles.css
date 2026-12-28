@@ -291,6 +291,27 @@ dialog.enlarged::backdrop { top: var(--banner, 0px); background: rgba(8, 10, 20,
 @keyframes stamp { from { transform: rotate(-3deg) scale(2.2); opacity: 0; } }
 @keyframes flash { 0% { background: rgba(255, 190, 120, 0.22); } 25%, 80% { background: rgba(255, 190, 120, 0); opacity: 1; } 100% { opacity: 0; } }
 
+/* The confession's stamp: ink and brass, over the one who made it (the talk's first cell), and there to stay. */
+.drama.confession { grid-area: 1 / 1 / 2 / 2; align-content: end; padding: 0.75rem; animation: none; }
+.drama.confession p { border: 8px double #c9a24a; background: #14100b; color: #f3e3bd; padding: 0.9rem 2rem 1rem; box-shadow: 0 18px 60px rgba(0, 0, 0, 0.75), inset 0 0 0 2px #6d5524; }
+.drama.confession strong { color: #e8c877; font-size: clamp(1.6rem, 3.6vw, 3rem); letter-spacing: 0.1em; white-space: nowrap; }
+.drama.confession span { font: 1.1rem var(--serif); }
+.custody { flex: none; display: flex; justify-content: center; align-items: center; min-height: 3.8rem; }
+.custody button { font-size: 1.1rem; padding: 0.6em 1.4em; animation: rise 0.35s ease; }
+.notice.confession { border: 3px double #c9a24a; background: #14100b; color: #f3e3bd; }
+
+/* The closing scene fills the window, with its one button in the corner. */
+.finale { position: fixed; inset: var(--banner, 0px) 0 0; z-index: 8; overflow: hidden; background: var(--night-deep); }
+.finale-stage { position: absolute; inset: 0; }
+.finale > button { position: absolute; right: 1rem; bottom: 1rem; z-index: 1; min-width: 7rem; }
+
+/* The detective's report: a slip of paper, the rank stamped on it like a grade. */
+.report { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem 1.2rem; margin: 1rem 0 0; padding: 0.9rem 1.1rem; border-radius: 4px; background: var(--paper); color: var(--ink); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); }
+.report h2 { margin: 0 0 0.3rem; font-size: 1.15rem; }
+.report li { font-family: var(--serif); }
+.rank { margin: 0; padding: 0.35rem 0.9rem; border: 4px double var(--red); border-radius: 6px; color: var(--red); text-align: center; font: 700 1.35rem var(--serif); text-transform: uppercase; letter-spacing: 0.06em; transform: rotate(-4deg); }
+.rank small { display: block; font: 700 0.7rem var(--sans); letter-spacing: 0.14em; }
+
 /* Notebook: warm paper, ruled margin. */
 .notebook { background: var(--paper); color: var(--ink); border-radius: 4px; padding: 1rem 1rem 1rem 1.6rem; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); overflow-y: auto; min-width: 0; background-image: linear-gradient(90deg, transparent 0.85rem, rgba(142, 42, 32, 0.45) 0.85rem, rgba(142, 42, 32, 0.45) calc(0.85rem + 1px), transparent calc(0.85rem + 1px)); }
 .notebook h2 { font-size: 1.4rem; }
@@ -439,6 +460,10 @@ input[type="radio"] { accent-color: var(--haldi); width: 1.1rem; height: 1.1rem;
   .mic-note { font-size: 0.68rem; line-height: 1.2; }
   .composer .quiet.parting { display: none; }
 
+  .drama.confession p { padding: 0.6rem 1.1rem 0.7rem; }
+  /* The picture's own caption runs the width of a phone, so the button gets a strip under it. */
+  .finale-stage { bottom: 4rem; }
+  .finale > button { bottom: 0.7rem; }
   .who { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .who .portrait { max-width: 110px; }
 }

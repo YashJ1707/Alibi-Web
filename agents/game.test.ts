@@ -6,19 +6,57 @@ import { FALLBACK_LINES } from './lineCheck.ts';
 
 const withheld = { line: 'Nothing.', move: 'withhold', claimIds: [] };
 
-test('the case can be played from start to a solved verdict with player actions only', async () => {
+test('the case can be played from start to a confession with player actions only', async () => {
   const { s } = session();
   lookAround(s, 'office', 'wash', 'roof');
   await s.talk('bela', 'What did you see?', ['C-scarf', 'C-log']);
   await s.talk('dev', 'Were you on the terrace?', ['C-cans']);
   await s.talk('dev', 'So you were up there. What did you see?', ['d-roof']);
   await s.talk('asha', 'Explain all of this.', ['C-scarf', 'C-photo', 'C-note']);
-  await s.end();
   const found = [...s.view.notebook.clues, ...s.view.notebook.claims].map((x) => x.id);
   for (const id of ['C-note', 'C-scarf', 'C-photo', 'C-log', 'b-scarf', 'd-photo', 'a-confess']) assert.ok(found.includes(id), id);
-  s.accuse('asha', 'm-forgery');
   assert.equal(s.view.status, 'solved');
-  assert.ok(s.view.ending);
+  assert.equal(s.view.ending!.how, 'confession');
+  assert.equal(s.view.ending!.arrested, 'asha');
+});
+
+test('a confession ends the case with no message round, and every later action is refused', async () => {
+  const { s, client } = session();
+  lookAround(s, 'office', 'wash', 'roof');
+  await s.talk('dev', 'Terrace?', ['C-cans']);
+  await s.talk('dev', 'And?', ['d-roof']);
+  await s.talk('asha', 'Explain.', ['C-scarf', 'C-photo', 'C-note']);
+  assert.equal(s.view.activeSuspectId, null);
+  assert.equal(rounds(client.requests), 4, 'only the round that followed Dev');
+  assert.equal(s.view.transcripts.asha!.at(-1)!.question, 'Explain.', 'the exchange is still shown');
+  assert.equal(s.view.notices.at(-1)!.text, 'Asha has confessed.');
+  const before = { calls: client.requests.length, view: s.view };
+  await assert.rejects(s.talk('bela', 'Listen to this.', ['a-confess']), { code: 'over' });
+  await assert.rejects(s.talk('asha', 'And?'), /This case is closed/);
+  await assert.rejects(s.end(), /This case is closed/);
+  assert.throws(() => s.accuse('asha', 'm-forgery'), /This case is closed/);
+  assert.throws(() => s.examine('shelf'), /This case is closed/);
+  assert.deepEqual({ calls: client.requests.length, view: s.view }, before);
+});
+
+test('a model that fails twice when the confession is due leaves the game on', async () => {
+  let down = false;
+  const { s } = session(() => {
+    if (down) throw new Error('model is down');
+    return undefined;
+  });
+  lookAround(s, 'office', 'wash', 'roof');
+  await s.talk('dev', 'Terrace?', ['C-cans']);
+  await s.talk('dev', 'And?', ['d-roof']);
+  await s.end();
+  down = true;
+  await s.talk('asha', 'Explain.', ['C-scarf', 'C-photo', 'C-note']);
+  assert.equal(s.view.status, 'playing');
+  assert.equal(s.view.ending, null);
+  assert.equal(s.view.activeSuspectId, 'asha');
+  down = false;
+  await s.talk('asha', 'Explain.', ['C-scarf', 'C-photo', 'C-note']);
+  assert.equal(s.view.status, 'solved');
 });
 
 const rounds = (requests: { input: string }[]) => requests.filter((r) => (JSON.parse(r.input) as { task: string }).task === 'message').length;
@@ -51,19 +89,6 @@ test('every message in a round is chosen before any is delivered', async () => {
   assert.equal(inputs.length, 4);
   for (const input of inputs) assert.deepEqual(input.privateTalk, []);
   assert.ok(client.requests.every((r) => !r.input.includes('ROUND-WORDS')));
-});
-
-test('showing the confession to someone else is refused before any call or charge', async () => {
-  const { s, client } = session();
-  lookAround(s, 'office', 'wash', 'roof');
-  await s.talk('dev', 'Terrace?', ['C-cans']);
-  await s.talk('dev', 'And?', ['d-roof']);
-  await s.talk('asha', 'Explain.', ['C-scarf', 'C-photo', 'C-note']);
-  assert.ok(s.view.notebook.claims.some((x) => x.id === 'a-confess'));
-  const before = { calls: client.requests.length, left: s.view.questionsLeft };
-  await assert.rejects(s.talk('bela', 'Listen to this.', ['a-confess']), /Keep the confession/);
-  assert.deepEqual({ calls: client.requests.length, left: s.view.questionsLeft }, before);
-  assert.equal(s.view.activeSuspectId, 'asha');
 });
 
 test('a refused question does not end the interrogation in progress', async () => {

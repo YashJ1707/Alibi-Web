@@ -32,6 +32,15 @@ export interface CloseUpArt {
   paint(state: CloseUpState, id: string): ReactNode;
 }
 
+/** Where an arrest ends: the street outside, and who comes with which car. The ground is at y = 800. */
+export interface ArrestArt {
+  outside: (id: string) => ReactNode;
+  /** Side on and facing right, with a rear door that shuts. `inside` is drawn in the back seat. */
+  car: (parts: { id: string; inside?: ReactNode; moving?: boolean }) => ReactNode;
+  uniform: 'modern' | 'period';
+  rain?: boolean;
+}
+
 /** Everything drawn for one case, by the ids in its file. Whatever is missing falls back to something plain. */
 export interface CaseArt {
   places: Record<string, Place>;
@@ -43,4 +52,6 @@ export interface CaseArt {
   intro: Record<string, (id: string) => ReactNode>;
   /** How the floor plan is laid out, top floor first. Places left out are listed together. */
   floors?: { name: string; places: string[] }[];
+  /** The street and the car for the closing scene. Left out, it is a plain night street. */
+  arrest?: ArrestArt;
 }

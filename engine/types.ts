@@ -127,7 +127,7 @@ export interface MessageRecord {
 
 export interface Notice {
   id: number;
-  kind: 'broken' | 'story' | 'seen' | 'silent' | 'verdict';
+  kind: 'broken' | 'story' | 'confession' | 'seen' | 'silent' | 'verdict';
   text: string;
   /** For 'seen': who was seen going to whom, and after which interrogation. */
   seen?: { round: number; from: string; to: string };

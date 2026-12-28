@@ -49,7 +49,8 @@ const GLOVE = '#f6f3ee';
 
 export const caetanoStanding: Standing = {
   crown: 18,
-  body: () => (
+  sleeves: { y: 114, out: 55, lit: '#2d2b38', dark: '#211f2a', trim: '#ffffff', to: 'wrist', glove: GLOVE },
+  body: (_skin, cuffed) => (
     <g>
       <path d="M84 290 H156 C158 470 150 550 146 622 H125 L120 440 L115 622 H94 C90 550 82 470 84 290Z" fill="#2b2935" />
       <path d="M120 440 L125 622 H146 C150 550 158 470 156 390 H142 C144 470 138 560 134 616Z" fill={SHADE} opacity="0.45" /><path d="M103 420 V614 M137 420 V614" stroke="#484556" strokeWidth="1.6" />
@@ -62,14 +63,18 @@ export const caetanoStanding: Standing = {
       <path d="M103 104 L90 134 L99 140 L98 202 L108 130Z" fill="#3a3747" /><path d="M137 104 L150 134 L141 140 L142 202 L132 130Z" fill="#15131b" />
       <path d="M103 100 L120 112 L137 100 L138 112 L120 122 L102 112Z" fill="#fff" stroke="#bdb6b6" strokeWidth="1.2" /><path d="M119 119 L106 112 V126Z M121 119 L134 112 V126Z" fill="#15131b" />
       <path d="M82 160 h14 l1 8 l-15 1Z" fill={GLOVE} />
-      {/* One arm straight; the other carries a folded napkin. */}
-      <path d="M84 114 C66 116 56 126 55 142 C48 196 48 260 50 318 H72 C72 268 78 222 88 176Z" fill="#2d2b38" /><path d="M60 140 C54 196 53 250 55 308" fill="none" stroke={LAMP} strokeWidth="3" opacity="0.3" strokeLinecap="round" />
-      <path d="M51 314 h20 v8 h-20Z" fill="#fff" />
-      <path d="M53 322 h16 C74 334 74 344 71 354 C68 364 57 364 53 354 C49 344 50 332 53 322Z" fill={GLOVE} /><path d="M58 346 v12 M63 347 v13 M67 345 v10 M56 326 h11" stroke="#a9a4ae" strokeWidth="1.3" />
-      <path d="M156 114 C174 116 184 126 185 142 C192 180 192 214 186 246 L160 244 C160 216 156 196 152 176Z" fill="#211f2a" />
-      <path d="M186 238 C180 262 150 270 116 264 L118 244 C138 246 152 242 160 232Z" fill="#2d2b38" />
-      <path d="M134 244 L166 240 L172 330 L140 334Z" fill="#fff" /><path d="M150 243 L156 331 M140 334 L172 330 M136 262 q16 6 32 -2" stroke="#c9c2c4" strokeWidth="2" fill="none" />
-      <path d="M118 243 l-7 0 v22 l7 0Z" fill="#fff" /><path d="M111 244 q-18 -4 -24 4 q-4 9 2 14 q12 5 22 2Z" fill={GLOVE} /><path d="M88 252 h12 M89 258 h12" stroke="#a9a4ae" strokeWidth="1.3" />
+      {!cuffed && (
+        <g>
+          {/* One arm straight; the other carries a folded napkin. */}
+          <path d="M84 114 C66 116 56 126 55 142 C48 196 48 260 50 318 H72 C72 268 78 222 88 176Z" fill="#2d2b38" /><path d="M60 140 C54 196 53 250 55 308" fill="none" stroke={LAMP} strokeWidth="3" opacity="0.3" strokeLinecap="round" />
+          <path d="M51 314 h20 v8 h-20Z" fill="#fff" />
+          <path d="M53 322 h16 C74 334 74 344 71 354 C68 364 57 364 53 354 C49 344 50 332 53 322Z" fill={GLOVE} /><path d="M58 346 v12 M63 347 v13 M67 345 v10 M56 326 h11" stroke="#a9a4ae" strokeWidth="1.3" />
+          <path d="M156 114 C174 116 184 126 185 142 C192 180 192 214 186 246 L160 244 C160 216 156 196 152 176Z" fill="#211f2a" />
+          <path d="M186 238 C180 262 150 270 116 264 L118 244 C138 246 152 242 160 232Z" fill="#2d2b38" />
+          <path d="M134 244 L166 240 L172 330 L140 334Z" fill="#fff" /><path d="M150 243 L156 331 M140 334 L172 330 M136 262 q16 6 32 -2" stroke="#c9c2c4" strokeWidth="2" fill="none" />
+          <path d="M118 243 l-7 0 v22 l7 0Z" fill="#fff" /><path d="M111 244 q-18 -4 -24 4 q-4 9 2 14 q12 5 22 2Z" fill={GLOVE} /><path d="M88 252 h12 M89 258 h12" stroke="#a9a4ae" strokeWidth="1.3" />
+        </g>
+      )}
     </g>
   ),
 };

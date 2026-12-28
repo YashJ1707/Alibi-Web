@@ -56,6 +56,8 @@ export function World({ view, state, actions, audio, extra }: Props) {
   const at = place.id;
   const [walking, setWalking] = useState(false);
   const busy = state.pending !== null;
+  // A confession has ended the case: the room stays only to hear it out.
+  const over = view.status !== 'playing';
   const stepBack = useCallback(() => actions.closeup(), [actions]);
 
   const selection = suspect && {
@@ -94,7 +96,7 @@ export function World({ view, state, actions, audio, extra }: Props) {
   return (
     <>
     <div className={suspect ? 'shell talking' : 'shell'} style={boardUp ? { visibility: 'hidden' } : undefined}>
-      <Header view={view} busy={busy} muted={audio?.muted ?? false} onMute={() => audio?.onMute()}
+      <Header view={view} busy={busy} over={over} muted={audio?.muted ?? false} onMute={() => audio?.onMute()}
         voice={state.voiceReady && audio?.onVoice ? { on: audio.voiceOn === true, toggle: audio.onVoice } : undefined}
         onLeads={() => actions.leads(!state.leads)} onNotebook={() => actions.notebook(!state.notebook)} onBoard={() => actions.board(true)} onAccuse={() => actions.accusing(true)} />
       {!suspect && <Caption name={place.name} text={place.text} />}
@@ -132,7 +134,7 @@ export function World({ view, state, actions, audio, extra }: Props) {
 
         {suspect && (
           <Talk key={suspect.id} view={view} state={state} suspect={suspect} place={at} actions={actions}
-            onMouth={audio?.onMouth} voice={audio?.voice} extra={extra}
+            onMouth={audio?.onMouth} onStamp={audio?.onStamp} voice={audio?.voice} extra={extra}
             canReplay={state.voiceReady && audio?.voiceOn === true && !audio.muted} />
         )}
         {state.closeup && !suspect && (propsWithin(place, state.closeup.propId).length > 0

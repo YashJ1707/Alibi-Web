@@ -271,6 +271,52 @@ test('the app offers the microphone the server\'s listening once the server has 
   }
 });
 
+/** A sound card that only writes down what it is asked to make: a tone, its loudness, a filter for noise. */
+function soundCard() {
+  const made: string[] = [];
+  const param = (name: string) => ({ setValueAtTime() {}, exponentialRampToValueAtTime: (v: number) => { if (v > 0.001) made.push(`${name} ${v}`); } });
+  const node = () => ({ connect: (next: object) => next, start() {}, stop() {} });
+  class Card {
+    state = 'running';
+    currentTime = 0;
+    sampleRate = 100;
+    destination = {};
+    createGain = () => ({ ...node(), gain: param('gain') });
+    createBuffer = (_: number, length: number) => ({ getChannelData: () => new Float32Array(length) });
+    createBufferSource = () => ({ ...node(), buffer: null });
+    createBiquadFilter = () => ({ ...node(), type: '', frequency: { set value(v: number) { made.push(`noise ${v}`); } } });
+    createOscillator = () => ({ ...node(), type: '', frequency: { set value(v: number) { made.push(`tone ${v}`); } } });
+  }
+  return { Card, heard: (play: () => void) => { made.length = 0; play(); return made.join(', '); } };
+}
+
+test('the app plays the chord under a confession, the sting under other stamps, and the sounds of the scene', async () => {
+  const App = await load('/src/App.tsx', 'App');
+  const { createSound } = await vite.ssrLoadModule('/src/sound.ts');
+  const card = soundCard();
+  Object.assign(globalThis, { AudioContext: card.Card });
+  try {
+    let game!: Element;
+    const app = await mount(() => {
+      game = App({}) as Element;
+      return null;
+    });
+    listeners.get('pointerdown')!.forEach((unlock) => unlock());
+    const audio = (game.props as unknown as { audio: Required<Audio> }).audio;
+    const sound = createSound();
+    sound.unlock();
+    const names = ['chord', 'sting', 'signature', 'stamp', 'camera', 'door', 'seal'] as const;
+    const own = Object.fromEntries(names.map((n) => [n, card.heard(sound[n])]));
+    assert.equal(new Set(Object.values(own)).size, names.length, 'each is its own sound');
+    assert.equal(card.heard(() => audio.onStamp('confession')), own.chord);
+    for (const kind of ['broken', 'story'] as const) assert.equal(card.heard(() => audio.onStamp(kind)), own.sting);
+    for (const cue of names.slice(2)) assert.equal(card.heard(() => audio.onCue(cue as 'door')), own[cue]);
+    await app.unmount();
+  } finally {
+    delete (globalThis as { AudioContext?: unknown }).AudioContext;
+  }
+});
+
 test("the app gives the game its voice, hushed by the microphone, and never the browser's own", async () => {
   const App = await load('/src/App.tsx', 'App');
   let game!: Element;

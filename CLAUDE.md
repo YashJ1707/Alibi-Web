@@ -30,7 +30,7 @@ Flow:
 2. The engine records each claim and move.
 3. When the player ends the interrogation, the engine runs ONE message round between suspects.
 4. The player sees the visible consequences.
-5. The player accuses. The engine judges it against the case file.
+5. The player accuses, or the culprit confesses. Either ends the case; the engine judges it against the case file.
 
 ## Rules that must hold
 - **Code owns the truth.** Culprit, timeline and evidence live in the case file. Agents can lie but never change facts.

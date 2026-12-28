@@ -38,12 +38,32 @@ test('a case can be played to the end one command at a time', async () => {
   }
   await run('talk', 'dev', 'Terrace?', '--show', 'C-cans');
   await run('talk', 'dev', 'What', 'did', 'you', 'see?', '--show', 'd-roof');
-  assert.match((await run('talk', 'asha', 'Explain.', '--show', 'C-scarf,C-photo,C-note')).out, /\[a-confess\]/);
-  await run('end');
-  assert.match((await run('notebook')).out, /Left: 37 questions/);
-  const end = await run('accuse', 'asha', 'm-forgery');
-  assert.match(end.out, /CASE SOLVED[\s\S]*\[C-log\]/);
-  assert.equal((await run('examine', 'tank')).code, 1);
+  const end = await run('talk', 'asha', 'Explain.', '--show', 'C-scarf,C-photo,C-note');
+  assert.match(end.out, /\[a-confess\][\s\S]*CONFESSION\nCASE SOLVED[\s\S]*\[C-log\]/);
+  assert.match(end.out, /Detective's report\n {2}Solved by confession\n {2}Questions to spare: 37 of 40\n {2}Wrong accusations: 0\n {2}Key evidence found: \d+ of \d+\n {2}Rank: Master detective/);
+  assert.doesNotMatch(end.out, /Questions left|still questioning/);
+  const notebook = (await run('notebook')).out;
+  assert.match(notebook, /Left: 37 questions[\s\S]*Detective's report/);
+  for (const command of [['end'], ['accuse', 'asha', 'm-forgery'], ['examine', 'tank'], ['talk', 'bela', 'Well?']]) {
+    const late = await run(...command);
+    assert.equal(late.code, 1, command[0]);
+    assert.equal(late.out, 'This case is closed.\n');
+  }
+});
+
+test('solving by accusation, or losing, prints its own report', async () => {
+  const { run } = game();
+  await run('new', 'fixture');
+  await run('accuse', 'chet', 'm-dues');
+  const won = (await run('accuse', 'asha', 'm-forgery')).out;
+  assert.match(won, /CASE SOLVED[\s\S]*Solved by accusation[\s\S]*Wrong accusations: 1[\s\S]*Rank: Constable/);
+  assert.doesNotMatch(won, /CONFESSION/);
+
+  await run('new', 'fixture');
+  await run('accuse', 'chet', 'm-dues');
+  const lost = (await run('accuse', 'dev', 'm-dues')).out;
+  assert.match(lost, /THE CASE GOES COLD[\s\S]*Detective's report[\s\S]*Wrong accusations: 2/);
+  assert.doesNotMatch(lost, /Solved by|Rank:/);
 });
 
 test('it is always clear who is being questioned and what ends it', async () => {

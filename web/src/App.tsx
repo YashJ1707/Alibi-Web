@@ -2,7 +2,6 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { createActions } from './actions.ts';
 import { createApi } from './api.ts';
 import { focusHome } from './components/focus.ts';
-import { isDramatic } from './components/Drama.tsx';
 import { Game } from './components/Game.tsx';
 import type { Audio } from './components/Game.tsx';
 import { Mic } from './components/Mic.tsx';
@@ -59,9 +58,6 @@ export function App() {
     };
   }, [voice]);
   useEffect(() => {
-    if (state.fresh.some(isDramatic)) sound.sting();
-  }, [sound, state.fresh]);
-  useEffect(() => {
     if (state.closeup?.found.length) sound.paper();
   }, [sound, state.closeup?.found]);
 
@@ -83,6 +79,8 @@ export function App() {
     },
     onMouth: sound.blip,
     onWalk: sound.footsteps,
+    onStamp: (kind) => (kind === 'confession' ? sound.chord() : sound.sting()),
+    onCue: (cue) => sound[cue](),
   }), [muted, sound, voice, voiceOn, choice]);
 
   const mic = (suspectId: string) => (

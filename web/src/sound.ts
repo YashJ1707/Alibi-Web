@@ -12,6 +12,14 @@ export interface Sound {
   footsteps: () => void;
   paper: () => void;
   sting: () => void;
+  /** Under the confession's stamp. */
+  chord: () => void;
+  // The closing scene's, by the names it asks for them.
+  signature: () => void;
+  stamp: () => void;
+  camera: () => void;
+  door: () => void;
+  seal: () => void;
   blip: (suspectId: string) => void;
 }
 
@@ -97,6 +105,30 @@ export function createSound(store: () => Pick<Storage, 'getItem' | 'setItem'> = 
       hit(0, 0.55, 0.09, 110, 'sawtooth');
       hit(0, 0.55, 0.06, 116.5, 'sawtooth');
       hit(0, 0.15, 0.18, 900, 'noise');
+    },
+    chord() {
+      // Low and minor, and slow to die away.
+      for (const [freq, gain] of [[73.4, 0.12], [110, 0.08], [174.6, 0.05]] as const) hit(0, 1.8, gain, freq, 'triangle');
+      hit(0, 0.2, 0.14, 500, 'noise');
+    },
+    signature() {
+      [0, 0.13, 0.24, 0.4].forEach((at) => hit(at, 0.1, 0.035, 2600, 'noise'));
+    },
+    stamp() {
+      hit(0, 0.12, 0.18, 700, 'noise');
+      hit(0, 0.25, 0.12, 85, 'sine');
+    },
+    camera() {
+      hit(0, 0.035, 0.09, 6000, 'noise');
+      hit(0.06, 0.05, 0.06, 3000, 'noise');
+    },
+    door() {
+      hit(0, 0.16, 0.16, 380, 'noise');
+      hit(0.01, 0.2, 0.1, 62, 'sine');
+    },
+    seal() {
+      hit(0, 0.45, 0.16, 70, 'sine');
+      hit(0, 0.09, 0.15, 1100, 'noise');
     },
     blip(suspectId) {
       if (!ctx || Date.now() - lastBlip < 90) return;

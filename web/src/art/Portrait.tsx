@@ -7,6 +7,7 @@ import './characters.css';
 import { Face } from './Face.tsx';
 import { baban, babanStanding } from './baban.tsx';
 import { caetano, caetanoStanding } from './caetano.tsx';
+import { CuffedArms } from './Cuffs.tsx';
 import { dinbai, dinbaiStanding } from './dinbai.tsx';
 import { edulji, eduljiStanding } from './edulji.tsx';
 import { leela, leelaStanding } from './leela.tsx';
@@ -213,7 +214,8 @@ const STANDING: Record<string, Standing> = {
   // Knee-length kurta and churidar.
   meera: {
     crown: 34,
-    body: (skin) => (
+    sleeves: { y: 136, out: 66, lit: '#3b4c5a', dark: '#2c3945', trim: '#a8894f', to: 'forearm' },
+    body: (skin, cuffed) => (
       <g>
         <path d="M92 430 L148 430 C150 490 142 545 135 610 L123 610 C124 560 123 500 120 468 C117 500 116 560 117 610 L105 610 C98 545 90 490 92 430Z" fill="#ddd2ba" />
         <path d="M120 468 C122 500 123 560 123 604 L134 604 C140 540 146 480 147 440 L132 440 C134 500 130 560 128 600 L127 520Z" fill={SHADE} opacity="0.18" />
@@ -229,24 +231,29 @@ const STANDING: Record<string, Standing> = {
         <path d="M106 115 Q120 127 134 115 M106 123 Q120 135 134 123 M120 129 L120 262" fill="none" stroke="#a8894f" strokeWidth="2.2" />
         <g fill="#d9b35a"><circle cx="124" cy="142" r="1.8" /><circle cx="124" cy="158" r="1.8" /><circle cx="124" cy="174" r="1.8" /></g>
         <path d="M92 250 q10 6 20 3 M148 250 q-10 6 -20 3 M96 330 q-6 40 -8 100 M144 330 q6 40 8 100" fill="none" stroke="#202d38" strokeWidth="2" strokeLinecap="round" />
-        {/* Arms: three-quarter sleeves, old-gold cuffs, a thin bangle. */}
-        <g>
-          <path d="M70 252 L85 254 C82 284 79 308 76 330 L65 329 C66 304 68 278 70 252Z M170 252 L155 254 C158 284 161 308 164 330 L175 329 C174 304 172 278 170 252Z" fill={skin} />
-          <path d="M88 136 C74 137 66 146 66 160 C62 196 64 232 68 264 L86 266 C87 232 90 200 94 172Z" fill="#3b4c5a" />
-          <path d="M152 136 C166 137 174 146 174 160 C178 196 176 232 172 264 L154 266 C153 232 150 200 146 172Z" fill="#2c3945" />
-          <path d="M68 260 L86 262 M172 260 L154 262" stroke="#a8894f" strokeWidth="4" />
-          <path d="M88 140 C76 142 70 150 69 162 C66 192 67 224 70 250" fill="none" stroke={ROSE} strokeWidth="3" opacity="0.4" strokeLinecap="round" />
-          <path d="M65 321 l11 1.5 M175 321 l-11 1.5" stroke="#e8c46a" strokeWidth="2.6" />
-          <Hand x={70.5} y={329} side={-1} skin={skin} />
-          <Hand x={169.5} y={329} side={1} skin={skin} />
-        </g>
+        {!cuffed && (
+          <g>
+            {/* Arms: three-quarter sleeves, old-gold cuffs, a thin bangle. */}
+            <g>
+              <path d="M70 252 L85 254 C82 284 79 308 76 330 L65 329 C66 304 68 278 70 252Z M170 252 L155 254 C158 284 161 308 164 330 L175 329 C174 304 172 278 170 252Z" fill={skin} />
+              <path d="M88 136 C74 137 66 146 66 160 C62 196 64 232 68 264 L86 266 C87 232 90 200 94 172Z" fill="#3b4c5a" />
+              <path d="M152 136 C166 137 174 146 174 160 C178 196 176 232 172 264 L154 266 C153 232 150 200 146 172Z" fill="#2c3945" />
+              <path d="M68 260 L86 262 M172 260 L154 262" stroke="#a8894f" strokeWidth="4" />
+              <path d="M88 140 C76 142 70 150 69 162 C66 192 67 224 70 250" fill="none" stroke={ROSE} strokeWidth="3" opacity="0.4" strokeLinecap="round" />
+              <path d="M65 321 l11 1.5 M175 321 l-11 1.5" stroke="#e8c46a" strokeWidth="2.6" />
+              <Hand x={70.5} y={329} side={-1} skin={skin} />
+              <Hand x={169.5} y={329} side={1} skin={skin} />
+            </g>
+          </g>
+        )}
       </g>
     ),
   },
   // A full saree: pleats, border, pallu over her left shoulder.
   kusum: {
     crown: 58,
-    body: (skin) => (
+    sleeves: { y: 156, out: 58, lit: '#7a5480', dark: '#96403a', trim: '#c98a2e', to: 'elbow' },
+    body: (skin, cuffed) => (
       <g transform="translate(-9.6 0) scale(1.08 1)">
         <Foot x={108} side={-1} skin={skin} />
         <Foot x={132} side={1} skin={skin} />
@@ -262,19 +269,23 @@ const STANDING: Record<string, Standing> = {
         <path d="M61 596 Q90 606 120 600 Q150 606 179 596 L180 612 Q150 622 120 616 Q90 622 60 612Z" fill="#c98a2e" />
         <path d="M62 592 Q90 602 120 596 Q150 602 178 592 M80 608 l2 5 M100 611 l1 5 M140 611 l-1 5 M160 608 l-2 5" fill="none" stroke="#c98a2e" strokeWidth="2" />
         <path d="M82 272 Q120 284 158 272" fill="none" stroke="#c98a2e" strokeWidth="4" />
-        {/* Left arm in front of the saree. */}
-        <path d="M67 250 L84 252 C83 290 80 330 77 356 L66 355 C65 322 65 288 67 250Z" fill={skin} />
-        <path d="M88 156 C72 158 63 166 62 182 C60 214 62 244 65 268 L86 270 C87 236 90 210 94 188Z" fill="#7a5480" />
-        <path d="M65 263 L86 265" stroke="#c98a2e" strokeWidth="4" />
-        <path d="M86 160 C72 162 66 172 66 184 C64 212 65 238 68 258" fill="none" stroke={LAMP} strokeWidth="3" opacity="0.4" strokeLinecap="round" />
-        <path d="M66 343 l11 1 M66 348 l11 1" stroke="#e3b64f" strokeWidth="2.2" />
-        <Hand x={71.5} y={355} side={-1} skin={skin} />
-        {/* Right arm; the pallu falls over the top of it. */}
-        <path d="M173 250 L156 252 C157 290 160 330 163 356 L174 355 C175 322 175 288 173 250Z" fill={skin} />
-        <path d="M152 156 C168 158 177 166 178 182 C180 214 178 244 175 268 L154 270 C153 236 150 210 146 188Z" fill="#5f3f66" />
-        <path d="M175 263 L154 265" stroke="#c98a2e" strokeWidth="4" />
-        <path d="M174 343 l-11 1 M174 348 l-11 1" stroke="#e3b64f" strokeWidth="2.2" />
-        <Hand x={168.5} y={355} side={1} skin={skin} />
+        {!cuffed && (
+          <g>
+            {/* Left arm in front of the saree. */}
+            <path d="M67 250 L84 252 C83 290 80 330 77 356 L66 355 C65 322 65 288 67 250Z" fill={skin} />
+            <path d="M88 156 C72 158 63 166 62 182 C60 214 62 244 65 268 L86 270 C87 236 90 210 94 188Z" fill="#7a5480" />
+            <path d="M65 263 L86 265" stroke="#c98a2e" strokeWidth="4" />
+            <path d="M86 160 C72 162 66 172 66 184 C64 212 65 238 68 258" fill="none" stroke={LAMP} strokeWidth="3" opacity="0.4" strokeLinecap="round" />
+            <path d="M66 343 l11 1 M66 348 l11 1" stroke="#e3b64f" strokeWidth="2.2" />
+            <Hand x={71.5} y={355} side={-1} skin={skin} />
+            {/* Right arm; the pallu falls over the top of it. */}
+            <path d="M173 250 L156 252 C157 290 160 330 163 356 L174 355 C175 322 175 288 173 250Z" fill={skin} />
+            <path d="M152 156 C168 158 177 166 178 182 C180 214 178 244 175 268 L154 270 C153 236 150 210 146 188Z" fill="#5f3f66" />
+            <path d="M175 263 L154 265" stroke="#c98a2e" strokeWidth="4" />
+            <path d="M174 343 l-11 1 M174 348 l-11 1" stroke="#e3b64f" strokeWidth="2.2" />
+            <Hand x={168.5} y={355} side={1} skin={skin} />
+          </g>
+        )}
         <path d="M137 148 C154 148 172 154 180 170 C182 190 178 214 172 232 C150 262 118 282 84 292 L80 270 C110 240 130 200 137 148Z" fill="#96403a" />
         <path d="M137 148 C130 200 110 240 80 270 L84 279 C118 250 140 204 148 150Z" fill="#c98a2e" />
         <path d="M143 151 C135 204 114 244 82 275" fill="none" stroke="#5e2423" strokeWidth="1.6" strokeDasharray="3 4" />
@@ -287,7 +298,8 @@ const STANDING: Record<string, Standing> = {
   // A crumpled kurta and loose pyjama.
   anand: {
     crown: 18,
-    body: (skin) => (
+    sleeves: { y: 116, out: 52, lit: '#c2b293', dark: '#a8987a', trim: '#7d6e55', to: 'wrist' },
+    body: (skin, cuffed) => (
       <g>
         <path d="M84 400 L156 400 C156 470 150 540 140 606 L124 606 C124 550 123 490 120 456 C117 490 116 550 116 606 L100 606 C90 540 84 470 84 400Z" fill="#cfc6b2" />
         <path d="M120 456 C123 490 124 550 124 606 L140 606 C150 540 156 470 156 420 L140 420 C142 480 136 550 130 602 L129 500Z" fill={SHADE} opacity="0.2" />
@@ -304,20 +316,25 @@ const STANDING: Record<string, Standing> = {
         <path d="M120 142 L121 250" stroke="#7d6e55" strokeWidth="2" />
         <circle cx="125" cy="168" r="2.2" fill="#6d5f48" /><circle cx="125" cy="210" r="2.2" fill="#6d5f48" />
         <path d="M86 212 q12 10 20 12 M92 262 q18 8 36 2 M150 246 q-10 16 -2 34 M100 300 q4 24 -8 44 M142 318 q-18 12 -6 28 M82 372 q18 12 34 8 M158 388 q-14 2 -24 16 M92 180 q8 8 6 20" fill="none" stroke="#7d6e55" strokeWidth="1.7" strokeLinecap="round" />
-        {/* Arms: sleeves hanging loose, bunched at the elbow. */}
-        <path d="M84 116 C66 118 54 128 52 144 C46 200 44 262 46 326 L68 327 C68 276 76 224 84 180 L90 140Z" fill="#c2b293" />
-        <path d="M156 116 C174 118 186 128 188 144 C194 200 196 262 194 326 L172 327 C172 276 164 224 156 180 L150 140Z" fill="#a8987a" />
-        <path d="M49 226 q10 10 19 8 M51 240 q8 2 14 -2 M48 318 L68 320 M191 226 q-10 10 -19 8 M189 240 q-8 2 -14 -2 M192 318 L172 320" fill="none" stroke="#7d6e55" strokeWidth="1.8" strokeLinecap="round" />
-        <path d="M78 122 C64 124 57 134 56 146 C50 200 48 260 49 316" fill="none" stroke={LAMP} strokeWidth="3.4" opacity="0.45" strokeLinecap="round" />
-        <Hand x={57} y={327} side={-1} skin={skin} />
-        <Hand x={183} y={327} side={1} skin={skin} />
+        {!cuffed && (
+          <g>
+            {/* Arms: sleeves hanging loose, bunched at the elbow. */}
+            <path d="M84 116 C66 118 54 128 52 144 C46 200 44 262 46 326 L68 327 C68 276 76 224 84 180 L90 140Z" fill="#c2b293" />
+            <path d="M156 116 C174 118 186 128 188 144 C194 200 196 262 194 326 L172 327 C172 276 164 224 156 180 L150 140Z" fill="#a8987a" />
+            <path d="M49 226 q10 10 19 8 M51 240 q8 2 14 -2 M48 318 L68 320 M191 226 q-10 10 -19 8 M189 240 q-8 2 -14 -2 M192 318 L172 320" fill="none" stroke="#7d6e55" strokeWidth="1.8" strokeLinecap="round" />
+            <path d="M78 122 C64 124 57 134 56 146 C50 200 48 260 49 316" fill="none" stroke={LAMP} strokeWidth="3.4" opacity="0.45" strokeLinecap="round" />
+            <Hand x={57} y={327} side={-1} skin={skin} />
+            <Hand x={183} y={327} side={1} skin={skin} />
+          </g>
+        )}
       </g>
     ),
   },
   // Open shirt over a T-shirt, jeans, the camera hanging from its strap.
   rohit: {
     crown: 12,
-    body: (skin) => (
+    sleeves: { y: 111, out: 56, lit: '#9a463b', dark: '#6c2d29', trim: '#a44c40', to: 'elbow' },
+    body: (skin, cuffed) => (
       <g>
         <path d="M86 290 L154 290 C158 350 156 420 150 480 C148 530 144 570 142 606 L125 606 C125 560 124 520 124 480 C124 430 122 390 120 352 C118 390 116 430 116 480 C116 520 115 560 115 606 L98 606 C96 570 92 530 90 480 C84 420 82 350 86 290Z" fill="#3b5076" />
         <path d="M120 352 C122 390 124 430 124 480 L125 606 L142 606 C144 570 148 530 150 480 C156 420 158 350 154 300 L142 300 C144 380 140 480 134 600 L130 470Z" fill={SHADE} opacity="0.3" />
@@ -334,26 +351,30 @@ const STANDING: Record<string, Standing> = {
         <path d="M134 101 C152 106 176 110 180 126 L160 176 C154 220 158 276 162 316 Q148 322 132 316 C134 260 138 200 132 154 L128 110Z" fill="#7a332e" />
         <path d="M106 101 L93 124 L108 124 L111 112Z M134 101 L147 124 L132 124 L129 112Z" fill="#a44c40" />
         <path d="M84 186 L104 188 M82 220 L103 222 M82 254 L104 256 M80 288 L106 290 M94 126 C92 180 92 250 92 318 M156 186 L136 188 M158 220 L137 222 M158 254 L136 256 M160 288 L134 290 M146 126 C148 180 148 250 148 318" fill="none" stroke="#e0a58a" strokeWidth="1" opacity="0.35" />
-        {/* Arms: sleeves rolled to the elbow. */}
-        <path d="M51 218 L72 220 C69 254 66 290 64 322 L51 321 C49 288 49 252 51 218Z" fill={skin} />
-        <path d="M189 218 L168 220 C171 254 174 290 176 322 L189 321 C191 288 191 252 189 218Z" fill={skin} />
-        <path d="M84 111 C68 113 58 122 56 138 C52 170 48 198 49 224 L73 228 C76 200 82 176 88 160 L92 130Z" fill="#9a463b" />
-        <path d="M156 111 C172 113 182 122 184 138 C188 170 192 198 191 224 L167 228 C164 200 158 176 152 160 L148 130Z" fill="#6c2d29" />
-        <path d="M49 214 L75 219 L73 230 L48 225Z M191 214 L165 219 L167 230 L192 225Z" fill="#a44c40" />
-        <path d="M80 116 C68 119 61 128 60 140 C56 170 53 192 53 210" fill="none" stroke={LAMP} strokeWidth="3.4" opacity="0.4" strokeLinecap="round" />
-        <Hand x={57.5} y={322} side={-1} skin={skin} />
-        <Hand x={182.5} y={322} side={1} skin={skin} />
-        {/* Strap from the left shoulder down to the camera at the right hip. */}
-        <path d="M82 108 L96 103 L158 262 L146 268Z" fill="#20222b" />
-        <path d="M89 108 L151 264" fill="none" stroke="#c98a2e" strokeWidth="1.3" strokeDasharray="4 4" />
-        <g transform="rotate(8 154 282)">
-          <rect x="137" y="266" width="36" height="27" rx="4" fill="#23252e" />
-          <rect x="143" y="261" width="14" height="7" rx="2" fill="#3a3d49" />
-          <circle cx="155" cy="280" r="10.5" fill="#4a4f5e" />
-          <circle cx="155" cy="280" r="6.5" fill="#141a2e" />
-          <circle cx="152.5" cy="277.5" r="2" fill="#9fb4d8" />
-          <circle cx="142" cy="271" r="1.8" fill="#c94a36" />
-        </g>
+        {!cuffed && (
+          <g>
+            {/* Arms: sleeves rolled to the elbow. */}
+            <path d="M51 218 L72 220 C69 254 66 290 64 322 L51 321 C49 288 49 252 51 218Z" fill={skin} />
+            <path d="M189 218 L168 220 C171 254 174 290 176 322 L189 321 C191 288 191 252 189 218Z" fill={skin} />
+            <path d="M84 111 C68 113 58 122 56 138 C52 170 48 198 49 224 L73 228 C76 200 82 176 88 160 L92 130Z" fill="#9a463b" />
+            <path d="M156 111 C172 113 182 122 184 138 C188 170 192 198 191 224 L167 228 C164 200 158 176 152 160 L148 130Z" fill="#6c2d29" />
+            <path d="M49 214 L75 219 L73 230 L48 225Z M191 214 L165 219 L167 230 L192 225Z" fill="#a44c40" />
+            <path d="M80 116 C68 119 61 128 60 140 C56 170 53 192 53 210" fill="none" stroke={LAMP} strokeWidth="3.4" opacity="0.4" strokeLinecap="round" />
+            <Hand x={57.5} y={322} side={-1} skin={skin} />
+            <Hand x={182.5} y={322} side={1} skin={skin} />
+            {/* Strap from the left shoulder down to the camera at the right hip. */}
+            <path d="M82 108 L96 103 L158 262 L146 268Z" fill="#20222b" />
+            <path d="M89 108 L151 264" fill="none" stroke="#c98a2e" strokeWidth="1.3" strokeDasharray="4 4" />
+            <g transform="rotate(8 154 282)">
+              <rect x="137" y="266" width="36" height="27" rx="4" fill="#23252e" />
+              <rect x="143" y="261" width="14" height="7" rx="2" fill="#3a3d49" />
+              <circle cx="155" cy="280" r="10.5" fill="#4a4f5e" />
+              <circle cx="155" cy="280" r="6.5" fill="#141a2e" />
+              <circle cx="152.5" cy="277.5" r="2" fill="#9fb4d8" />
+              <circle cx="142" cy="271" r="1.8" fill="#c94a36" />
+            </g>
+          </g>
+        )}
       </g>
     ),
   },
@@ -446,9 +467,9 @@ export function Bust({ look, mood, mouth = 'rest', speaking = false, label }: {
   );
 }
 
-/** Head to toe in a 240 x 640 box with the feet at (120, 636), for drawing inside a scene. */
-export function FullBody({ look, mood, mouth = 'rest', speaking = false }: {
-  look: string; mood: Mood; mouth?: Mouth; speaking?: boolean;
+/** Head to toe in a 240 x 640 box with the feet at (120, 636), for drawing inside a scene. `cuffed` puts the hands in front, in handcuffs. */
+export function FullBody({ look, mood, mouth = 'rest', speaking = false, cuffed = false }: {
+  look: string; mood: Mood; mouth?: Mouth; speaking?: boolean; cuffed?: boolean;
 }) {
   const id = useId();
   const { f, standing } = figure(look);
@@ -463,7 +484,8 @@ export function FullBody({ look, mood, mouth = 'rest', speaking = false }: {
           <g className="ch-head">{f.back}</g>
           <Neck f={f} />
         </g>
-        {standing.body(f.skin)}
+        {standing.body(f.skin, cuffed)}
+        {cuffed && <CuffedArms skin={f.skin} skinDark={f.skinDark} sleeves={standing.sleeves} />}
         <g transform={head}>
           <g className="ch-head"><Head f={f} id={id} mood={mood} mouth={mouth} /></g>
         </g>

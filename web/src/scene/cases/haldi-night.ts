@@ -1,5 +1,7 @@
 import { createElement } from 'react';
 import { Wada } from '../../art/Wada.tsx';
+import { Jeep } from '../../finale/cars.tsx';
+import { WadaStreet } from '../../finale/outside.tsx';
 import type { CaseArt } from '../art.ts';
 import { haldiCloseups } from '../closeups/haldi.tsx';
 import { backDoor } from '../places/back-door.tsx';
@@ -27,4 +29,5 @@ export const art: CaseArt = {
     { name: 'Upstairs', places: ['study', 'terrace'] },
     { name: 'Ground floor', places: ['kitchen', 'courtyard', 'laundry', 'back-door'] },
   ],
+  arrest: { outside: (id) => createElement(WadaStreet, { id }), car: (parts) => createElement(Jeep, parts), uniform: 'modern' },
 };

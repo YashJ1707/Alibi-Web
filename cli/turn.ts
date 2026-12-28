@@ -13,6 +13,7 @@ import { GameError } from '../engine/errors.ts';
 import { loadCase } from '../engine/loader.ts';
 import { checkState } from '../engine/save.ts';
 import type { PlayerView } from '../engine/view.ts';
+import { reportLines } from './report.ts';
 
 const SAVE_DIR = fileURLToPath(new URL('../state/turns', import.meta.url));
 const SAVE_NAME = /^[a-z0-9-]{1,40}$/;
@@ -140,6 +141,7 @@ function ending(print: Print, view: PlayerView) {
   const missed = view.ending.explain.filter((x) => !x.found);
   if (missed.length) print('What you missed:');
   for (const e of missed) print(`  [${e.id}] ${e.name}. ${e.text}`);
+  reportLines(view.ending).forEach(print);
 }
 
 /** What the last action changed: notices, notebook entries and leads. */
@@ -229,6 +231,12 @@ async function play(game: Game, command: string, rest: string[], show: string[],
       print(`${who.name}: ${said.line}`);
       for (const id of said.revealedIds) print(`Handed to you: ${after.notebook.clues.find((c) => c.id === id)!.name} [${id}]`);
       changes(print, before, after);
+      // Only a confession can end the game on a question.
+      if (after.ending) {
+        print('CONFESSION');
+        ending(print, after);
+        return true;
+      }
       print(`Questions left: ${after.questionsLeft}`);
       questioning(print, after);
       return true;

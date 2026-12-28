@@ -2,10 +2,12 @@
 import type { ReactNode } from 'react';
 import { roomOf } from '../state.ts';
 import type { SpeechDriver } from '../speaking.ts';
-import type { UiState } from '../state.ts';
+import type { Notice, UiState } from '../state.ts';
+import type { FinaleSound } from '../finale/Scene.tsx';
 import { Accuse } from './Accuse.tsx';
 import { CaseList } from './CaseList.tsx';
 import { Ending } from './Ending.tsx';
+import { Finale } from './Finale.tsx';
 import { Intro } from './Intro.tsx';
 import { World } from './World.tsx';
 import type { WorldActions } from './World.tsx';
@@ -16,6 +18,9 @@ export interface Actions extends WorldActions {
   accusing: (open: boolean) => void;
   accuse: (suspectId: string, motiveId: string) => void;
   retry: () => void;
+  /** The closing scene is over, or was skipped. */
+  finaleDone: () => void;
+  watchAgain: () => void;
 }
 
 export interface Audio {
@@ -23,6 +28,10 @@ export interface Audio {
   onMute: () => void;
   onMouth: (suspectId: string) => void;
   onWalk: () => void;
+  /** A stamp has fallen across a talk. */
+  onStamp?: (kind: Notice['kind']) => void;
+  /** Something in the closing scene should be heard. */
+  onCue?: (sound: FinaleSound) => void;
   voice?: SpeechDriver;
   /** The player's choice; offered only while the server can speak. */
   voiceOn?: boolean;
@@ -63,7 +72,10 @@ function screen({ state, actions, extra, audio }: Props) {
       </main>
     );
   }
-  if (view.status !== 'playing') return <Ending view={view} board={state.boardOpen ? state.board : null} onBoard={actions.board} onArrange={actions.arrange} onNew={actions.newGame} />;
+  if (view.status !== 'playing' && state.finale !== 'room') {
+    if (state.finale === 'scene') return <Finale view={view} onCue={audio?.onCue} onDone={actions.finaleDone} />;
+    return <Ending view={view} board={state.boardOpen ? state.board : null} onBoard={actions.board} onArrange={actions.arrange} onNew={actions.newGame} onWatch={actions.watchAgain} />;
+  }
   if (!state.opened) return <Intro view={view} onOpen={actions.open} onLeave={actions.newGame} />;
 
   const busy = state.pending !== null;

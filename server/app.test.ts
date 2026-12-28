@@ -84,16 +84,19 @@ test('a full game through every route leaks no secret', async () => {
   await post('end', {});
   await post('talk', { suspectId: 'dev', text: 'Terrace?', showIds: ['C-cans'] });
   await post('talk', { suspectId: 'dev', text: 'And?', showIds: ['d-roof'] });
-  await post('talk', { suspectId: 'asha', text: 'Explain.', showIds: ['C-scarf', 'C-photo', 'C-note'] });
-  await post('end', {});
   await post('accuse', { suspectId: 'chet', motiveId: 'm-dues' });
-  const done = await post('accuse', { suspectId: 'asha', motiveId: 'm-forgery' });
+  const done = await post('talk', { suspectId: 'asha', text: 'Explain.', showIds: ['C-scarf', 'C-photo', 'C-note'] });
   assert.equal(done.status, 'solved');
+  assert.equal(done.ending.how, 'confession');
   assert.ok(done.ending.timeline.length);
 
-  const late = await call('POST', `/api/games/${id}/accuse`, { suspectId: 'asha', motiveId: 'm-forgery' });
-  assert.equal(late.status, 409);
-  assert.equal((await call('POST', `/api/games/${id}/examine`, { propId: 'rug' })).status, 409);
+  const late: [string, object][] = [
+    ['talk', { suspectId: 'asha', text: 'And?' }], ['end', {}], ['accuse', { suspectId: 'asha', motiveId: 'm-forgery' }],
+    ['examine', { propId: 'rug' }],
+  ];
+  for (const [action, body] of late) {
+    assert.equal((await call('POST', `/api/games/${id}/${action}`, body)).status, 409, action);
+  }
 });
 
 test('bad input is refused with a plain message', async () => {

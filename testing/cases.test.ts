@@ -12,9 +12,10 @@ import * as game from '../engine/game.ts';
 import { clueLabel } from '../engine/game.ts';
 import { loadCase, readBlocks } from '../engine/loader.ts';
 import { propList } from '../engine/props.ts';
-import { MAX_SHOWN } from '../engine/rules.ts';
+import { howSolved } from '../engine/report.ts';
+import { isConfession, MAX_SHOWN } from '../engine/rules.ts';
 import { validateCase } from '../engine/validate.ts';
-import type { CaseFile, GameState } from '../engine/types.ts';
+import type { CaseFile, Claim, GameState } from '../engine/types.ts';
 import type { PlayerView } from '../engine/view.ts';
 import { offered, searchAll, turn } from './support.ts';
 
@@ -42,43 +43,52 @@ function showAll(c: CaseFile, state: GameState, who: string, shown: string[]): G
 }
 
 /**
- * Plays with looking and showing only: no messages between suspects. Asks for every statement it can
- * force, one question each, until the notebook holds every proof.
+ * Plays with looking and showing only: no messages between suspects. Asks, one question each, for the
+ * statements the proofs rest on, and only then for what the confession still needs, since the
+ * confession ends the game.
  */
-function playByShowing(c: CaseFile): GameState {
+function playByShowing(c: CaseFile): { proven: GameState; confessed: GameState } {
   let state = searchAll(c, game.newGame(c, 'g'), ...c.places.map((p) => p.id));
   const notebook = () => [...state.notebook.clueIds, ...state.notebook.claimIds];
-  const proven = () => c.solution.proofIds.every((id) => notebook().includes(id));
-  // What needs nothing shown comes first, so that no breaker is shown before its lie is told.
-  const open = c.claims.filter((x) => !x.unlock?.length);
-  const gated = c.claims.filter((x) => x.unlock?.length);
-  for (let grew = true; grew && !proven();) {
-    grew = false;
-    for (const claim of [...open, ...gated]) {
-      if (proven() || state.notebook.claimIds.includes(claim.id)) continue;
-      const ways = claim.unlock?.length ? claim.unlock : [[]];
-      for (const shown of ways.filter((w) => w.every((id) => notebook().includes(id)))) {
-        const who = claim.speakerId;
-        const free = state.active && state.active.suspectId !== who ? game.endInterrogation(state).state : state;
-        let options: ReturnType<typeof offered>;
-        try {
-          // What the suspect would be offered once all of it had been put to them.
-          options = offered(c, showAll(c, free, who, shown.slice(0, -MAX_SHOWN)), who, shown.slice(-MAX_SHOWN));
-        } catch {
-          continue; // the confession may not be shown to anyone else
-        }
-        if (!Object.values(options).flat().includes(claim.id)) continue;
-        // More than one question holds: put the first ones on their own, then ask with the rest.
-        let asked = free;
-        let rest = shown;
-        for (; rest.length > MAX_SHOWN; rest = rest.slice(MAX_SHOWN)) asked = turn(c, asked, who, rest.slice(0, MAX_SHOWN));
-        state = turn(c, asked, who, rest, [claim.id]);
-        grew = true;
-        break;
-      }
+  const confession = c.claims.find((x) => isConfession(c, x))!;
+
+  /** Whether the statement could be got out of its speaker with what the notebook holds. */
+  function force(claim: Claim): boolean {
+    for (const shown of (claim.unlock?.length ? claim.unlock : [[]]).filter((w) => w.every((id) => notebook().includes(id)))) {
+      const who = claim.speakerId;
+      const free = state.active && state.active.suspectId !== who ? game.endInterrogation(state).state : state;
+      // What the suspect would be offered once all of it had been put to them.
+      const options = offered(c, showAll(c, free, who, shown.slice(0, -MAX_SHOWN)), who, shown.slice(-MAX_SHOWN));
+      if (!Object.values(options).flat().includes(claim.id)) continue;
+      // More than one question holds: put the first ones on their own, then ask with the rest.
+      let asked = free;
+      let rest = shown;
+      for (; rest.length > MAX_SHOWN; rest = rest.slice(MAX_SHOWN)) asked = turn(c, asked, who, rest.slice(0, MAX_SHOWN));
+      state = turn(c, asked, who, rest, [claim.id]);
+      return true;
     }
+    return false;
   }
-  return state;
+
+  /** Gets an item into the notebook, and first whatever it rests on. */
+  function get(id: string, seeking = new Set<string>()): boolean {
+    if (notebook().includes(id)) return true;
+    const sources = c.claims.filter((x) => x.id === id || x.reveals?.includes(id));
+    return sources.some((claim) => {
+      if (seeking.has(claim.id)) return false;
+      const path = new Set(seeking).add(claim.id);
+      const ways = claim.unlock?.length ? claim.unlock : [[]];
+      // An ungated change of story first needs the old one told.
+      const told = () => !!claim.unlock?.length || !claim.replaces?.length || claim.replaces.some((x) => get(x, path));
+      return ways.some((way) => way.every((x) => !x.startsWith('msg:') && get(x, path)) && told() && force(claim));
+    });
+  }
+
+  for (const id of c.solution.proofIds) assert.ok(get(id), `proof ${id} can be forced`);
+  const proven = state;
+  assert.equal(proven.status, 'playing');
+  assert.ok(get(confession.id), 'the confession can be forced');
+  return { proven, confessed: state };
 }
 
 /** Looks at everything, then asks everyone, showing a random handful each time, with rounds between. */
@@ -132,9 +142,14 @@ async function randomGame(c: CaseFile, seed: number) {
     try {
       await session.talk(pick(c.suspects).id, 'Tell me.', shown);
     } catch (err) {
-      assert.match((err as Error).message, /Keep the confession|No questions left/);
+      assert.match((err as Error).message, /No questions left/);
     }
     views.push(session.view);
+    // A confession closes the game.
+    if (session.view.status !== 'playing') {
+      await assert.rejects(session.talk(c.suspects[0]!.id, 'Tell me.'), /closed/);
+      break;
+    }
     if (random(3) === 0 && session.view.activeSuspectId) {
       shown = [];
       views.push(await session.end());
@@ -159,10 +174,14 @@ for (const id of ids) {
 
   test(`${id}: can be solved by looking and showing alone, within the questions allowed`, () => {
     const c = loadCase(id);
-    const state = playByShowing(c);
-    const found = [...state.notebook.clueIds, ...state.notebook.claimIds];
+    const { proven, confessed } = playByShowing(c);
+    const found = [...proven.notebook.clueIds, ...proven.notebook.claimIds];
     for (const proof of c.solution.proofIds) assert.ok(found.includes(proof), `proof ${proof}`);
-    assert.equal(game.accuse(c, state, c.solution.culpritId, c.solution.motiveId).status, 'solved');
+    const accused = game.accuse(c, proven, c.solution.culpritId, c.solution.motiveId);
+    assert.equal(accused.status, 'solved');
+    assert.equal(howSolved(accused), 'accusation');
+    assert.equal(confessed.status, 'solved');
+    assert.equal(howSolved(confessed), 'confession');
   });
 
   test(`${id}: no prompt holds another suspect's private words or an item the suspect was never given`, async () => {

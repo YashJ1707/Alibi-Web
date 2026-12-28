@@ -1,4 +1,6 @@
 import { createElement } from 'react';
+import { Saloon } from '../../finale/cars.tsx';
+import { BungalowDrive } from '../../finale/outside.tsx';
 import type { CaseArt } from '../art.ts';
 import { bedroom } from '../bungalow/bedroom.tsx';
 import { drawingRoom } from '../bungalow/drawing-room.tsx';
@@ -32,4 +34,5 @@ export const art: CaseArt = {
     { name: 'Upstairs', places: ['bedroom'] },
     { name: 'Ground floor', places: ['pantry', 'hall', 'office', 'drawing-room'] },
   ],
+  arrest: { outside: (id) => createElement(BungalowDrive, { id }), car: (parts) => createElement(Saloon, parts), uniform: 'period', rain: true },
 };

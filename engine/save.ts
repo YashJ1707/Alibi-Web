@@ -60,7 +60,7 @@ export function checkState(c: CaseFile, data: unknown): GameState {
   };
   const notice = (v: unknown): Notice => {
     const o = obj(v, ['id', 'kind', 'text'], ['seen']);
-    const out: Notice = { id: int(o.id), kind: oneOf(o.kind, ['broken', 'story', 'seen', 'silent', 'verdict'] as const), text: text(o.text) };
+    const out: Notice = { id: int(o.id), kind: oneOf(o.kind, ['broken', 'story', 'confession', 'seen', 'silent', 'verdict'] as const), text: text(o.text) };
     if (o.seen !== undefined) {
       const s = obj(o.seen, ['round', 'from', 'to']);
       out.seen = { round: int(s.round), from: oneOf<string>(s.from, suspectIds), to: oneOf<string>(s.to, suspectIds) };
