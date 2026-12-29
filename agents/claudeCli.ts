@@ -5,18 +5,29 @@ import type { ChildProcess, SpawnOptions } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { findClaude } from './claudePath.ts';
 import type { LlmClient, LlmRequest, LlmResult } from './llm.ts';
 
 export type Spawn = (command: string, args: string[], options: SpawnOptions) => ChildProcess;
 
 const TIMEOUT_MS = 60_000;
 
+/** The program to start. When none was found, the plain name, so the call fails and says so. */
+export function claudeCommand(): string {
+  const found = findClaude();
+  return 'command' in found ? found.command : 'claude';
+}
+
 export class ClaudeCliClient implements LlmClient {
   private spawn: Spawn;
   private timeoutMs: number;
+  private command: string;
 
-  constructor({ spawn = nodeSpawn, timeoutMs = TIMEOUT_MS }: { spawn?: Spawn; timeoutMs?: number } = {}) {
+  constructor({ spawn = nodeSpawn, timeoutMs = TIMEOUT_MS, command = claudeCommand() }: {
+    spawn?: Spawn; timeoutMs?: number; command?: string;
+  } = {}) {
     this.spawn = spawn;
+    this.command = command;
     this.timeoutMs = timeoutMs;
   }
 
@@ -41,7 +52,7 @@ export class ClaudeCliClient implements LlmClient {
 
   private run(args: string[], cwd: string, input: string): Promise<string> {
     return new Promise((resolve, reject) => {
-      const child = this.spawn('claude', args, { cwd, shell: false, windowsHide: true });
+      const child = this.spawn(this.command, args, { cwd, shell: false, windowsHide: true });
       let out = '';
       let err = '';
       const timer = setTimeout(() => {

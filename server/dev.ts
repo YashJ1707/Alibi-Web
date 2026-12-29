@@ -1,8 +1,12 @@
 // `npm run dev`: the game server and Vite together. No shell, so nothing to quote.
+// `--open` (npm start) opens the browser; `--demo` (npm run demo) is test mode.
+// Only node built-ins and our own files that use nothing else: preflight reports missing packages.
 import { spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { launch } from './flags.ts';
 import { settings } from './ports.ts';
+import { preflight } from './preflight.ts';
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -41,10 +45,13 @@ process.on('SIGINT', () => stop(0));
 process.on('SIGTERM', () => stop(0));
 
 try {
-  settings();
+  // Before settings(): demo mode has its own ports.
+  const { vite } = launch(process.argv.slice(2), process.env);
+  const problem = await preflight({ testMode: settings().testMode });
+  if (problem) throw new Error(problem);
   // The page only starts once our own game server holds its port: never proxy to someone else's.
   start('game server', [at('./main.ts')], () => {
-    if (!stopping) start('web server', [at('../node_modules/vite/bin/vite.js'), '--config', at('../web/vite.config.ts')]);
+    if (!stopping) start('web server', vite);
   });
 } catch (err) {
   console.error((err as Error).message);

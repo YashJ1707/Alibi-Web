@@ -12,6 +12,8 @@ orchestration. Single player, runs locally.
 
 ## Commands
 The repo is new. Create these npm scripts when scaffolding and keep this list exact.
+- `npm start`: `npm run dev`, and open the browser
+- `npm run demo`: play with scripted suspects, no Claude needed (test mode)
 - `npm run dev`: backend and frontend
 - `npm run play -- <caseId>`: play a case in the terminal
 - `npm test`: all tests

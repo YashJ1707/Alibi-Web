@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { PassThrough } from 'node:stream';
 import { test } from 'node:test';
 import { haldi } from '../testing/support.ts';
-import { ClaudeCliClient, parseOutput } from './claudeCli.ts';
+import { ClaudeCliClient, claudeCommand, parseOutput } from './claudeCli.ts';
 import type { Spawn } from './claudeCli.ts';
 import { GameSession } from './game.ts';
 
@@ -44,13 +44,13 @@ const answer = JSON.stringify({
 
 test('runs claude with exactly the required flags, from a temp dir, with text on stdin', async () => {
   const { spawn, calls } = fakeSpawn(answer);
-  const session = new GameSession({ caseFile: haldi(), client: new ClaudeCliClient({ spawn }), logger: () => {} });
+  const session = new GameSession({ caseFile: haldi(), client: new ClaudeCliClient({ spawn, command: 'the-claude' }), logger: () => {} });
   const question = 'PLAYERWORDS"; rm -rf / & echo %PATH%';
   await session.talk('kusum', question);
   assert.equal(session.view.transcripts.kusum![0]!.line, 'Saheb...');
   const [call] = calls;
   assert.ok(call);
-  assert.equal(call.command, 'claude');
+  assert.equal(call.command, 'the-claude');
   assert.equal(call.shell, false);
   const [persona, schema] = [call.args[call.args.indexOf('--system-prompt-file') + 1]!, call.args.at(-1)!];
   assert.deepEqual(call.args, [
@@ -67,6 +67,12 @@ test('runs claude with exactly the required flags, from a temp dir, with text on
 });
 
 const request = { suspectId: 'kusum', system: 's', input: '{}', schema: {} };
+
+test('starts the claude found on this computer unless told otherwise', async () => {
+  const { spawn, calls } = fakeSpawn(answer);
+  await new ClaudeCliClient({ spawn }).complete(request);
+  assert.equal(calls[0]!.command, claudeCommand());
+});
 
 test('a hung call is killed after the timeout', async () => {
   const { spawn, calls, killed } = fakeSpawn(null);

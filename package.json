@@ -1,11 +1,19 @@
 {
   "name": "alibi-web",
   "private": true,
+  "description": "A browser detective game where you question AI suspects by voice.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/YashJ1707/Alibi-Web.git"
+  },
   "type": "module",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
+    "start": "node server/dev.ts --open",
+    "demo": "node server/dev.ts --demo --open",
     "dev": "node server/dev.ts",
     "play": "node cli/play.ts",
     "test": "node --test",
